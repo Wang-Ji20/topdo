@@ -39,7 +39,7 @@ long term.
 - [x] Subtasks: `core` edit, `topdo add --under`, Shift+Enter in the panel.
 - [x] Remove with Shift+Backspace too; Ctrl+Z puts removed todos back.
 - [x] The todo file is a todo.txt file (docs/design/format.md), with a manual in the folder.
-- [ ] Check the badge centring and the new keys in the real top bar.
+- [x] Check the badge centring and the new keys in the real top bar.
 
 ## Milestone 5: project and today
 
@@ -47,4 +47,4 @@ long term.
 - [x] Project: `core` query for a project's milestones and steps; the column; choosing the project.
 - [x] Today: install the calendar development packages (maintainer's approval).
 - [x] Today: `src/calendar/` reads today's events from Akonadi; the column; the next event on the badge.
-- [ ] Check the project and today columns in the real top bar.
+- [x] Check the project and today columns in the real top bar.

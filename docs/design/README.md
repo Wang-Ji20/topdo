@@ -9,3 +9,4 @@ One document per design decision. Each starts with its status: `Draft`,
 | [cli.md](cli.md): the `topdo` command | Decided |
 | [widget.md](widget.md): the Plasma widget | Decided |
 | [project-today.md](project-today.md): where the project and today columns get their data | Decided |
+| [mcp.md](mcp.md): the `topdo mcp` server for AI assistants | Decided |
