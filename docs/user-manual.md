@@ -86,12 +86,12 @@ Then add the widget "topdo" to the top bar, in place of a spacer.
 
 ## Use the `topdo` command
 
-Without installing, the build puts the command at `build/dev/src/cli/topdo`.
+Without installing, the build puts the command at `build/dev/topdo`.
 
 ```sh
 topdo list                         # open todos, numbered, as written
 topdo list --all                   # done todos too
-topdo add Pay rent due:2026-12-01  # add a todo after the first run of todos
+topdo add Pay rent due:2026-12-01  # add a todo at the end
 topdo add Water plants --project Home  # adds +Home
 topdo add Book hotel --under 3     # add a subtask of todo 3
 topdo done 2 5                     # tick todos 2 and 5
@@ -110,6 +110,21 @@ isn't a todo, they print an error and change nothing.
 The todo folder is `~/Documents/todo` unless `~/.config/topdo/topdo.conf`
 says otherwise (`dir=~/somewhere`). The full design of the command is in
 [design/cli.md](design/cli.md).
+
+## Let an AI assistant use your list
+
+`topdo mcp` is an MCP server: an AI assistant starts it and calls its
+tools to list, add, tick, edit and remove todos in the same `todo.txt`.
+For Claude Code:
+
+```sh
+claude mcp add topdo -- topdo mcp
+```
+
+Use the full path (`~/.local/bin/topdo`, or `build/dev/topdo` without
+installing) if `topdo` is not on the `PATH` the assistant sees. `topdo mcp
+--dir <folder>` serves another todo folder. The tools are listed in
+[design/mcp.md](design/mcp.md).
 
 ## Editor support
 

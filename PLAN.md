@@ -41,6 +41,11 @@ long term.
 - [x] The todo file is a todo.txt file (docs/design/format.md), with a manual in the folder.
 - [x] Check the badge centring and the new keys in the real top bar.
 
+## Milestone 4: MCP server
+
+- [x] Decide the design: [docs/design/mcp.md](docs/design/mcp.md).
+- [x] `topdo mcp`: the six tools over stdio.
+
 ## Milestone 5: project and today
 
 - [x] Decide the data sources: [docs/design/project-today.md](docs/design/project-today.md).

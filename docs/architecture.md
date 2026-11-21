@@ -102,7 +102,11 @@ logic of their own:
   `WindowEffects` asks KWin to blur behind the panel.
 - `cli` maps command-line arguments to store calls.
 - `mcp` maps MCP tool calls (JSON-RPC over standard input and output) to
-  store calls.
+  store calls; see [design/mcp.md](design/mcp.md).
+
+One executable holds both the CLI and the MCP server: `src/main.cpp`
+hands `topdo mcp ...` to `runMcp` and every other command line to
+`runCli`, so neither frontend includes the other.
 
 The frontends never use each other, so each one can change without
 touching the rest.
@@ -124,6 +128,4 @@ which ends a watch on the old one.
 
 The CLI and the MCP server follow the same path from `store` down.
 
-So far `core`, `store`, `cli` and `qml` exist; the plasmoid is a
-placeholder, and `mcp` doesn't exist yet.
-See [../PLAN.md](../PLAN.md).
+Every layer above exists; see [../PLAN.md](../PLAN.md) for current work.

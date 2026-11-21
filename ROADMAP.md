@@ -14,8 +14,8 @@ Each milestone ends in something usable. Bigger scope changes go here first.
    other todo.txt apps share it: subtasks by `id:`/`p:` tags, groups by
    `+project`, a manual in the todo folder. See
    [docs/design/format.md](docs/design/format.md).
-4. **MCP server.** `topdo mcp` offers list, add and tick-off tools to AI
-   assistants.
+4. ~~**MCP server.**~~ Done. `topdo mcp` offers list, add, tick, edit and
+   remove tools to AI assistants.
 5. ~~**Project and today cards with real data.**~~ Done: the project card
    shows a +project of todo.txt, the today card the KDE calendar. See
    [docs/design/project-today.md](docs/design/project-today.md).

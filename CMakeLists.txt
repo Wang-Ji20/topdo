@@ -27,8 +27,14 @@ add_subdirectory(src/core)
 add_subdirectory(src/store)
 add_subdirectory(src/calendar)
 add_subdirectory(src/cli)
+add_subdirectory(src/mcp)
 add_subdirectory(src/qml)
 add_subdirectory(tests)
+
+# The `topdo` command: the CLI, and the MCP server as `topdo mcp`.
+add_executable(topdo src/main.cpp)
+target_link_libraries(topdo PRIVATE topdocli topdomcp)
+install(TARGETS topdo)
 
 # The Plasma widget: its package goes where Plasma looks for user widgets.
 install(DIRECTORY plasmoid/package/
