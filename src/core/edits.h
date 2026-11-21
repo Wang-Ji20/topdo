@@ -6,6 +6,8 @@
 #include <QList>
 #include <QString>
 
+#include <expected>
+#include <functional>
 #include <optional>
 
 namespace topdo {
@@ -44,5 +46,15 @@ addTodo(const Document &document, const QString &text, const std::optional<QStri
 
 // Adds "text p:ID" after the last subtask of a todo, giving the todo an id: tag if it has none.
 Document addSubtask(const Document &document, qsizetype todo, const QString &text);
+
+// An edit of one todo, given by its index.
+using TodoEdit = std::function<Document(const Document &, qsizetype)>;
+
+// Applies `edit` to each todo that `numbers` name, counting from 1 as `topdo list` does. The
+// numbers refer to the document as given: they are applied from the highest down, each once, so a
+// removal doesn't shift the ones still to come. Fails with "no todo N", changing nothing, if a
+// number names no todo.
+std::expected<Document, QString>
+editTodos(const Document &document, const QList<qsizetype> &numbers, const TodoEdit &edit);
 
 } // namespace topdo

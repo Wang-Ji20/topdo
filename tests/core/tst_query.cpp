@@ -122,6 +122,19 @@ class TestQuery : public QObject {
         QCOMPARE(topdo::subtasksOf(list, 4), QList<qsizetype>{});
     }
 
+    void printsTheListLines() {
+        QStringList lines;
+        for (int i = 1; i <= 10; ++i) {
+            lines.append(i == 2 ? "x done" : "t" + QString::number(i));
+        }
+        const Document document{.lines = lines};
+
+        QCOMPARE(topdo::listLines(document, false).first(), QString(" 1  t1"));
+        QCOMPARE(topdo::listLines(document, false).size(), 9);
+        QCOMPARE(topdo::listLines(document, true).at(1), QString(" 2  x done"));
+        QCOMPARE(topdo::listLines(document, true).last(), QString("10  t10"));
+    }
+
     void countsDepth() {
         const TodoList list = todosIn({"a id:1", "b id:2 p:1", "c p:2", "d"});
 

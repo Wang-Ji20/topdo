@@ -80,17 +80,16 @@ std::expected<void, QString> save(const QString &path, const Document &document)
     return {};
 }
 
-std::expected<Document, QString> update(const QString &path,
-                                        const std::function<Document(const Document &)> &change) {
+std::expected<Document, QString> update(const QString &path, const Change &change) {
     const std::expected<Document, QString> loaded = load(path);
     if (!loaded) {
         return std::unexpected(loaded.error());
     }
-    Document changed = change(*loaded);
-    if (changed == *loaded) {
+    const std::expected<Document, QString> changed = change(*loaded);
+    if (!changed || *changed == *loaded) {
         return changed;
     }
-    const std::expected<void, QString> saved = save(path, changed);
+    const std::expected<void, QString> saved = save(path, *changed);
     if (!saved) {
         return std::unexpected(saved.error());
     }

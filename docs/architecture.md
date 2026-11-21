@@ -48,6 +48,7 @@ Edits are plain functions from a `Document` to the edited copy:
 | `removeTodo(document, todo)` | deletes the todo's line and its subtasks' lines |
 | `restoreBlock(document, block)` | puts back lines that `todoBlock(document, todo)` named before a removal |
 | `addTodo(document, text, project)` | appends the text, with ` +project` if given |
+| `editTodos(document, numbers, edit)` | applies an edit to the todos that `topdo list` numbers name, highest first; fails on a number that names no todo |
 | `addSubtask(document, todo, text)` | inserts `text p:ID` after the todo's last subtask, giving it an `id:` |
 
 `todo` is an index into what `findTodos` returns for the same
@@ -58,7 +59,8 @@ Small functions in `query.h` decide what the widget shows:
 parent), `shownTags` (the small tags beside a title), `nextTodo` (the
 todo on the badge: late, then due today, then the first open one),
 `depthOf` (how deep a subtask is nested), and `milestonesOf` and
-`subtasksOf` (a project's milestones and their steps). The rules for where each edit acts are in
+`subtasksOf` (a project's milestones and their steps); `listLines` prints
+the list as `topdo list` does, for the CLI and the MCP server. The rules for where each edit acts are in
 [design/format.md](design/format.md), rules 11 to 14. The line rules that
 both `findTodos` and the edits use live in one place, `todoline.h`.
 
@@ -68,7 +70,7 @@ both `findTodos` and the edits use live in one place, `todoline.h`.
 |---|---|
 | `load(path)` | reads the todo file; a missing file reads as an empty document |
 | `save(path, document)` | writes it atomically (`QSaveFile`), creating the folder; a new file also gets the `README.md` manual beside it |
-| `update(path, change)` | `load`, apply an edit from core, `save` if anything changed |
+| `update(path, change)` | `load`, apply an edit from core, `save` if it succeeded and changed anything |
 | `configuredDir(configFile)` | the todo folder from `~/.config/topdo/topdo.conf` |
 
 Because `update` reads the file again for every edit, an edit made

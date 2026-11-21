@@ -40,4 +40,8 @@ QList<qsizetype> milestonesOf(const TodoList &list, qsizetype section);
 // The direct subtasks of a todo, in file order: the steps of a milestone.
 QList<qsizetype> subtasksOf(const TodoList &list, qsizetype todo);
 
+// The lines of `topdo list` (docs/design/cli.md): "<number>  <line as written>" for each open
+// todo, or each todo with `all`, the numbers right-aligned to the widest.
+QStringList listLines(const Document &document, bool all);
+
 } // namespace topdo

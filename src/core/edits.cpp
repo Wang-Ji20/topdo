@@ -163,4 +163,24 @@ Document addSubtask(const Document &document, qsizetype todo, const QString &tex
     return edited;
 }
 
+std::expected<Document, QString>
+editTodos(const Document &document, const QList<qsizetype> &numbers, const TodoEdit &edit) {
+    const qsizetype count = findTodos(document).todos.size();
+    QList<qsizetype> indexes;
+    for (const qsizetype number : numbers) {
+        if (number < 1 || number > count) {
+            return std::unexpected(QStringLiteral("no todo %1").arg(number));
+        }
+        indexes.append(number - 1);
+    }
+    std::ranges::sort(indexes, std::greater{});
+    const auto repeats = std::ranges::unique(indexes);
+    indexes.erase(repeats.begin(), repeats.end());
+    Document edited = document;
+    for (const qsizetype index : indexes) {
+        edited = edit(edited, index);
+    }
+    return edited;
+}
+
 } // namespace topdo

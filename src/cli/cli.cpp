@@ -1,5 +1,6 @@
 #include "cli.h"
 #include "edits.h"
+#include "query.h"
 #include "store.h"
 #include "todos.h"
 
@@ -25,16 +26,11 @@ struct Request {
     std::optional<QString> under;   // add: the number of the todo to add a subtask to
 };
 
-// A change to the todo file that can fail, for example on a number that isn't a todo.
-using Edit = std::function<std::expected<Document, QString>(const Document &)>;
+using Edit = Change;
 
 int fail(QTextStream &err, const QString &message) {
     err << "topdo: " << message << '\n';
     return Failure;
-}
-
-QString numberColumn(qsizetype number, int width) {
-    return QString::number(number).rightJustified(width) + u"  ";
 }
 
 int listCommand(const Request &request, QTextStream &out, QTextStream &err) {
@@ -42,13 +38,8 @@ int listCommand(const Request &request, QTextStream &out, QTextStream &err) {
     if (!document) {
         return fail(err, document.error());
     }
-    const TodoList list = findTodos(*document);
-    const int width = static_cast<int>(QString::number(list.todos.size()).size());
-    for (qsizetype i = 0; i < list.todos.size(); ++i) {
-        const Todo &todo = list.todos.at(i);
-        if (request.all || !todo.done) {
-            out << numberColumn(i + 1, width) << document->lines.at(todo.line) << '\n';
-        }
+    for (const QString &line : listLines(*document, request.all)) {
+        out << line << '\n';
     }
     return 0;
 }
@@ -58,58 +49,36 @@ int pathCommand(const Request &request, QTextStream &out) {
     return 0;
 }
 
-// Loads the file, applies the edit, and saves once, only if the edit succeeded and changed it.
+// Applies the edit to the file on disk, and saves only if it succeeded and changed something.
 int editCommand(const Request &request, const Edit &edit, QTextStream &err) {
-    const std::expected<Document, QString> document = load(request.path);
-    if (!document) {
-        return fail(err, document.error());
-    }
-    const std::expected<Document, QString> edited = edit(*document);
+    const std::expected<Document, QString> edited = update(request.path, edit);
     if (!edited) {
         return fail(err, edited.error());
-    }
-    if (*edited == *document) {
-        return 0;
-    }
-    const std::expected<void, QString> saved = save(request.path, *edited);
-    if (!saved) {
-        return fail(err, saved.error());
     }
     return 0;
 }
 
-// The todo indexes that numbers (counting from 1) name, highest first and without repeats.
-std::expected<QList<qsizetype>, QString> todoIndexes(const QStringList &numbers, qsizetype count) {
-    QList<qsizetype> indexes;
-    for (const QString &number : numbers) {
+// The todo numbers given as arguments; anything that isn't a number fails like a missing todo.
+std::expected<QList<qsizetype>, QString> parseNumbers(const QStringList &arguments) {
+    QList<qsizetype> numbers;
+    for (const QString &argument : arguments) {
         bool ok = false;
-        const qsizetype value = number.toLongLong(&ok);
-        if (!ok || value < 1 || value > count) {
-            return std::unexpected(QStringLiteral("no todo %1").arg(number));
+        const qsizetype number = argument.toLongLong(&ok);
+        if (!ok) {
+            return std::unexpected(QStringLiteral("no todo %1").arg(argument));
         }
-        indexes.append(value - 1);
+        numbers.append(number);
     }
-    std::ranges::sort(indexes, std::greater{});
-    const auto repeats = std::ranges::unique(indexes);
-    indexes.erase(repeats.begin(), repeats.end());
-    return indexes;
+    return numbers;
 }
 
-// Applies `edit` to each numbered todo, highest first, so that removing a todo doesn't shift the
-// numbers of the ones still to come.
-Edit eachTodo(const QStringList &numbers,
-              const std::function<Document(const Document &, qsizetype)> &edit) {
+Edit eachTodo(const QStringList &arguments, const TodoEdit &edit) {
     return [=](const Document &document) -> std::expected<Document, QString> {
-        const TodoList list = findTodos(document);
-        const auto indexes = todoIndexes(numbers, list.todos.size());
-        if (!indexes) {
-            return std::unexpected(indexes.error());
+        const std::expected<QList<qsizetype>, QString> numbers = parseNumbers(arguments);
+        if (!numbers) {
+            return std::unexpected(numbers.error());
         }
-        Document edited = document;
-        for (const qsizetype index : *indexes) {
-            edited = edit(edited, index);
-        }
-        return edited;
+        return editTodos(document, *numbers, edit);
     };
 }
 

@@ -123,4 +123,18 @@ QList<qsizetype> dueOn(const TodoList &list, QDate day) {
     return due;
 }
 
+QStringList listLines(const Document &document, bool all) {
+    const TodoList list = findTodos(document);
+    const auto width = static_cast<int>(QString::number(list.todos.size()).size());
+    QStringList lines;
+    for (qsizetype i = 0; i < list.todos.size(); ++i) {
+        const Todo &todo = list.todos.at(i);
+        if (all || !todo.done) {
+            const QString number = QString::number(i + 1).rightJustified(width);
+            lines.append(number + u"  " + document.lines.at(todo.line));
+        }
+    }
+    return lines;
+}
+
 } // namespace topdo

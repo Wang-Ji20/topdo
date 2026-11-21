@@ -108,6 +108,20 @@ class TestStore : public QObject {
         QCOMPARE(readFile(path), QByteArray("x 2026-11-21 a\n"));
     }
 
+    void updateWritesNothingWhenTheChangeFails() {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("todo.txt");
+        writeFile(path, "a\n");
+
+        const auto updated =
+            topdo::update(path, [](const Document &) -> std::expected<Document, QString> {
+                return std::unexpected(QString("no todo 9"));
+            });
+
+        QCOMPARE(updated.error(), QString("no todo 9"));
+        QCOMPARE(readFile(path), QByteArray("a\n"));
+    }
+
     void updateLeavesAnUnchangedFileAlone() {
         const QTemporaryDir dir;
         const QString path = dir.filePath("todo.txt");

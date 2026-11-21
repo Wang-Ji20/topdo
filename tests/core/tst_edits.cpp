@@ -212,6 +212,19 @@ class TestEdits : public QObject {
         QCOMPARE(edited.lines, expected);
     }
 
+    // Numbers refer to the document as given, apply once each, and a bad one changes nothing.
+    void editsTodosByNumber() {
+        const Document document{.lines = {"a", "b", "c"}};
+
+        const auto removed = topdo::editTodos(document, {1, 3, 1}, topdo::removeTodo);
+        const auto wrong = topdo::editTodos(document, {2, 4}, topdo::removeTodo);
+        const auto zero = topdo::editTodos(document, {0}, topdo::removeTodo);
+
+        QCOMPARE(removed.value().lines, QStringList{"b"});
+        QCOMPARE(wrong.error(), QString("no todo 4"));
+        QCOMPARE(zero.error(), QString("no todo 0"));
+    }
+
     void restoresAtTheEndOfAShorterFile() {
         const topdo::Block block{{.line = 5, .text = "a"}, {.line = 7, .text = "b"}};
 

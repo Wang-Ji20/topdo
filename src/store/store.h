@@ -27,9 +27,12 @@ std::expected<Document, QString> load(const QString &path);
 // is either the old one or the new one, never half of each.
 std::expected<void, QString> save(const QString &path, const Document &document);
 
+// A change to the todo file that can fail, for example on a number that isn't a todo.
+using Change = std::function<std::expected<Document, QString>(const Document &)>;
+
 // Reads the file, applies `change`, and writes the result if it differs. Every edit starts from
-// what is on disk at that moment, so an edit made elsewhere in between isn't lost.
-std::expected<Document, QString> update(const QString &path,
-                                        const std::function<Document(const Document &)> &change);
+// what is on disk at that moment, so an edit made elsewhere in between isn't lost. A change that
+// fails writes nothing and returns its message.
+std::expected<Document, QString> update(const QString &path, const Change &change);
 
 } // namespace topdo
