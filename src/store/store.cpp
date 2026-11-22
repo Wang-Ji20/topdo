@@ -58,6 +58,31 @@ QString defaultTokenFile() {
     return configHome + u"/topdo/token";
 }
 
+std::expected<void, QString> setSyncServer(const QString &configFile, const QString &server) {
+    QDir().mkpath(QFileInfo(configFile).absolutePath());
+    QSettings settings(configFile, QSettings::IniFormat);
+    settings.setValue("sync", server);
+    settings.sync();
+    if (settings.status() != QSettings::NoError) {
+        return std::unexpected(QStringLiteral("cannot write %1").arg(configFile));
+    }
+    return {};
+}
+
+std::expected<void, QString> saveToken(const QString &tokenFile, const QString &token) {
+    QDir().mkpath(QFileInfo(tokenFile).absolutePath());
+    QSaveFile file(tokenFile);
+    const QByteArray bytes = token.trimmed().toUtf8() + '\n';
+    const bool written = file.open(QIODevice::WriteOnly) &&
+                         file.setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner) &&
+                         file.write(bytes) == bytes.size() && file.commit();
+    if (!written) {
+        return std::unexpected(
+            QStringLiteral("cannot write %1: %2").arg(tokenFile, file.errorString()));
+    }
+    return {};
+}
+
 QString configuredTheme(const QString &configFile) {
     const QSettings settings(configFile, QSettings::IniFormat);
     const QString theme = settings.value("theme").toString();

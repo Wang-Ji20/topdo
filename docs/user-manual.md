@@ -181,6 +181,40 @@ devices, both versions stay in the file, one under the other, and you
 delete the one you don't want. topdo remembers the last synced version in
 `~/.local/state/topdo/`. Every device needs the same token file.
 
+## Build the phone app
+
+The Android app lives in `android/` (see [design/phone.md](design/phone.md)).
+It needs tools that openSUSE doesn't package, installed under your home
+folder:
+
+| Tool | Where |
+|---|---|
+| JDK 17 | `~/.sdkman/candidates/java/17.0.21.1+2-tem` (SDKMAN) |
+| Android SDK: platform 36, build-tools 36.0.0, platform-tools | `~/Android/Sdk` |
+| Android NDK r27c (27.2.12479018), the one Qt 6.12 was built with | `~/Android/Sdk/ndk/` |
+| Qt 6.12.0 for Android arm64 and for the desktop host, from `aqtinstall` | `~/Qt/6.12.0/` |
+
+Build, sign with a local debug key, and install:
+
+```sh
+export JAVA_HOME=~/.sdkman/candidates/java/17.0.21.1+2-tem
+export ANDROID_SDK_ROOT=~/Android/Sdk ANDROID_NDK_ROOT=~/Android/Sdk/ndk/27.2.12479018
+~/Qt/6.12.0/android_arm64_v8a/bin/qt-cmake -S android -B build/android -G Ninja \
+    -DCMAKE_BUILD_TYPE=Release -DQT_HOST_PATH=$HOME/Qt/6.12.0/gcc_64 \
+    -DQT_ANDROID_SDK_BUILD_TOOLS_REVISION=36.0.0
+cmake --build build/android --target apk
+BT=~/Android/Sdk/build-tools/36.0.0
+$BT/zipalign -f -p 4 build/android/android-build/topdoapp.apk build/android/aligned.apk
+$BT/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android \
+    --out build/android/topdo.apk build/android/aligned.apk
+~/Android/Sdk/platform-tools/adb install -r build/android/topdo.apk
+```
+
+Without a USB cable, send `build/android/topdo.apk` to the phone with KDE
+Connect and open it there (Android asks to allow installing apps from
+KDE Connect once). On first start, the app asks for the sync server's
+address and token.
+
 ## Let an AI assistant use your list
 
 `topdo mcp` is an MCP server: an AI assistant starts it and calls its

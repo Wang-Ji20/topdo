@@ -77,10 +77,12 @@ long term.
 
 ## Milestone 8: phone
 
-- [ ] Decide the design: [docs/design/phone.md](docs/design/phone.md) (draft).
-- [ ] Install the tools: Android SDK and NDK, JDK 17, Qt 6.12 for Android, `adb`.
-- [ ] Spike: core, store and sync in a bare Qt app on the phone, against
-      the Worker. Atomic save in the app's storage works.
+- [x] Decide the design: [docs/design/phone.md](docs/design/phone.md).
+- [x] Install the tools: Android SDK and NDK, JDK 17, Qt 6.12 for Android, `adb`.
+- [x] Spike: core, store and sync build for Android into a first app (setup,
+      list, add, tick, sync).
+- [ ] On the phone, against the deployed Worker: atomic save in the app's
+      storage works, edits meet the desktop's.
 - [ ] `Style.qml` without Kirigami: colours and unit as properties.
 - [ ] The app: the three columns as tabs, the paper theme, sync.
 - [ ] Today on the phone: Android's calendar; ActivityWatch if its

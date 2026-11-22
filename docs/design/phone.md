@@ -1,6 +1,6 @@
 # topdo on an Android phone
 
-Status: Draft, 2026-11-22. Roadmap milestone 8.
+Status: Decided, 2026-11-22. Roadmap milestone 8.
 
 The Plasma widget can't run on Android: there is no Plasma there. This
 design brings topdo to the phone as an app built from the same code,
@@ -34,6 +34,12 @@ with the list kept in sync through Cloudflare ([sync.md](sync.md)).
   QML. The app writes the badge's line (next todo, open count, next
   event) into a small file that the widget reads, so the widget doesn't
   parse todo.txt.
+- **The build** is a CMake project of its own, `android/`, that adds
+  `src/core`, `src/store`, `src/sync` and `src/qml` as subdirectories.
+  On Android, `src/qml` builds a static module without `TodayModel` and
+  `WindowEffects`, which need KDE's desktop libraries.
+- **Setup:** the phone has no `topdo.conf` to edit, so the first screen
+  asks for the server and token and writes both through the store.
 - **Install** by sideloading the APK (the Android app package) with `adb`
   or KDE Connect; no app store.
 
@@ -43,8 +49,8 @@ The maintainer approved installing these (2026-11-22):
 
 | Tool | For |
 |---|---|
-| Android SDK command-line tools, platform 35, build-tools, platform-tools (`adb`) | building and installing the APK |
-| Android NDK (the version Qt 6.12 requires) | compiling the C++ for the phone's ARM CPU |
+| Android SDK command-line tools, platform 36, build-tools 36.0.0, platform-tools (`adb`) | building and installing the APK |
+| Android NDK r27c, the version Qt 6.12 for Android was built with | compiling the C++ for the phone's ARM CPU |
 | JDK 17 (through SDKMAN) | Android's Gradle build; the installed JDK 25 is too new for it |
 | Qt 6.12.0 for Android arm64, through `aqtinstall` | Qt built for Android, same version as the desktop's Qt |
 | Node.js (installed) and `wrangler` (npm) | building, testing and deploying the Worker |

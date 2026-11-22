@@ -28,6 +28,13 @@ QString configuredSyncServer(const QString &configFile);
 // can sit in a dotfiles repository.
 QString defaultTokenFile();
 
+// Sets the `sync` key of the config file, keeping its other keys. For devices without a text
+// editor at hand, such as the phone.
+std::expected<void, QString> setSyncServer(const QString &configFile, const QString &server);
+
+// Writes the sync token into its file, readable only by the user.
+std::expected<void, QString> saveToken(const QString &tokenFile, const QString &token);
+
 // The todo file in a todo folder.
 QString todoFilePath(const QString &dir);
 

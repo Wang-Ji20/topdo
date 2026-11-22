@@ -12,4 +12,4 @@ One document per design decision. Each starts with its status: `Draft`,
 | [mcp.md](mcp.md): the `topdo mcp` server for AI assistants | Decided |
 | [activity.md](activity.md): how the day really went, from ActivityWatch | Decided |
 | [sync.md](sync.md): sync between devices through Cloudflare R2 and Workers | Decided |
-| [phone.md](phone.md): topdo as an Android app | Draft |
+| [phone.md](phone.md): topdo as an Android app | Decided |

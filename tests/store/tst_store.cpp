@@ -177,6 +177,23 @@ class TestStore : public QObject {
         QCOMPARE(topdo::configuredSyncServer(configFile), "https://topdo.example.workers.dev");
     }
 
+    void writesTheSyncSettings() {
+        const QTemporaryDir temporary;
+        const QString configFile = temporary.filePath("topdo/topdo.conf");
+        const QString tokenFile = temporary.filePath("topdo/token");
+        QDir().mkpath(temporary.filePath("topdo"));
+        writeFile(configFile, "theme=paper\n");
+        QVERIFY(topdo::setSyncServer(configFile, "https://topdo.example.workers.dev").has_value());
+        QVERIFY(topdo::saveToken(tokenFile, " abc123 ").has_value());
+        QCOMPARE(topdo::configuredSyncServer(configFile), "https://topdo.example.workers.dev");
+        QCOMPARE(topdo::configuredTheme(configFile), "paper");
+        QFile token(tokenFile);
+        QVERIFY(token.open(QIODevice::ReadOnly));
+        QCOMPARE(token.readAll(), QByteArray("abc123\n"));
+        QCOMPARE(token.permissions() & (QFileDevice::ReadGroup | QFileDevice::ReadOther),
+                 QFileDevice::Permissions());
+    }
+
     void readsTheThemeFromTheConfig_data() {
         QTest::addColumn<QByteArray>("config");
         QTest::addColumn<QString>("theme");
