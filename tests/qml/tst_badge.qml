@@ -74,6 +74,20 @@ Item {
             badge.event = "";
         }
 
+        function test_showsOnlySyncTrouble() {
+            const sync = findChild(badge, "sync");
+            for (const quiet of ["off", "syncing", "synced"]) {
+                badge.syncState = quiet;
+                verify(!sync.visible, quiet);
+            }
+            badge.syncState = "offline";
+            verify(sync.visible);
+            compare(sync.text, "offline");
+            badge.syncState = "failed";
+            compare(sync.text, "sync failed");
+            badge.syncState = "off";
+        }
+
         function test_staysCentredWhenTheAppMenuShrinks() {
             appMenu.implicitWidth = 50;
             tryVerify(() => {

@@ -15,6 +15,8 @@ Item {
     required property TodoModel todos
     // The day's next event, as "15:00 Review"; empty for none.
     property string event: ""
+    // Sync's state: "off", "syncing", "synced", "offline" or "failed". Only trouble shows.
+    property string syncState: "off"
     // The pill, at the screen's centre: the panel opens under it, not under the whole badge,
     // which spans the free space of the bar.
     readonly property alias pillItem: pill
@@ -119,6 +121,15 @@ Item {
                 visible: badge.todos.lateCount > 0
                 text: `${badge.todos.lateCount} late`
                 color: Kirigami.Theme.negativeTextColor
+                font.family: "JetBrains Mono"
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
+            }
+
+            Text {
+                objectName: "sync"
+                visible: badge.syncState === "offline" || badge.syncState === "failed"
+                text: badge.syncState === "failed" ? "sync failed" : "offline"
+                color: badge.syncState === "failed" ? Kirigami.Theme.negativeTextColor : badge.withAlpha(Kirigami.Theme.textColor, 0.7)
                 font.family: "JetBrains Mono"
                 font.pointSize: Kirigami.Theme.smallFont.pointSize
             }

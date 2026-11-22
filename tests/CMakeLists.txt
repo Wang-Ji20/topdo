@@ -46,6 +46,10 @@ add_executable(tst_todomodel qml/tst_todomodel.cpp)
 target_link_libraries(tst_todomodel PRIVATE topdoqml Qt6::Test)
 add_test(NAME tst_todomodel COMMAND tst_todomodel)
 
+add_executable(tst_syncobject qml/tst_syncobject.cpp)
+target_link_libraries(tst_syncobject PRIVATE topdoqml topdotestsupport Qt6::Test)
+add_test(NAME tst_syncobject COMMAND tst_syncobject)
+
 # The plasmoid's QML, driven by real key presses (Qt Quick Test), offscreen, with a fixture for
 # todo files; the tests are tests/qml/tst_*.qml.
 find_package(Qt6 REQUIRED COMPONENTS QuickTest)

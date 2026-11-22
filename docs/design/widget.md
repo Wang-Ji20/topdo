@@ -21,6 +21,9 @@ large, built from circle, square and line.
   (see below), the number of open top-level todos, and, if any, the
   number of late todos in the theme's warning colour, then, after a
   hairline, the day's next event (`15:00 Review`) if there is one.
+- With a sync server set up ([sync.md](sync.md)), the badge says
+  `offline` when the server can't be reached and `sync failed` in the
+  warning colour when it refused; otherwise sync stays out of sight.
 - The next todo is the most urgent one: the earliest late or due-today
   todo, otherwise the first open todo (`nextTodo()` in core).
 - It sits at the exact centre of the screen, whatever the width of the app

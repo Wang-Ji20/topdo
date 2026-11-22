@@ -16,6 +16,7 @@ PlasmoidItem {
 
     fullRepresentation: Badge {
         todos: todoModel
+        syncState: sync.state
         event: {
             const next = todayModel.next >= 0 ? todayModel.events[todayModel.next] : null;
             return next ? `${Qt.formatTime(next.start, "HH:mm")} ${next.title}` : "";
@@ -25,6 +26,13 @@ PlasmoidItem {
 
     TodoModel {
         id: todoModel
+    }
+
+    // Keeps the todo file in sync with the server in topdo.conf, if there is one.
+    Sync {
+        id: sync
+
+        path: todoModel.path
     }
 
     // Today's events from the KDE calendar, for the today column and the badge.

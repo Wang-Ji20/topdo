@@ -7,6 +7,8 @@ qt_add_qml_module(topdoqml
         config.h
         projectmodel.cpp
         projectmodel.h
+        sync.cpp
+        sync.h
         todaymodel.cpp
         todaymodel.h
         todomodel.cpp
@@ -14,7 +16,7 @@ qt_add_qml_module(topdoqml
         windoweffects.cpp
         windoweffects.h
 )
-target_link_libraries(topdoqml PUBLIC topdostore topdocalendar topdoactivitywatch Qt6::Quick PRIVATE KF6::WindowSystem)
+target_link_libraries(topdoqml PUBLIC topdostore topdocalendar topdoactivitywatch topdosync Qt6::Quick PRIVATE KF6::WindowSystem)
 target_include_directories(topdoqml PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
 # Installed in the layout of Qt's own modules: <prefix>/lib64/qt6/qml/io/github/wangji20/topdo/.

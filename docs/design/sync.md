@@ -93,7 +93,7 @@ repository without leaking it.
 src/core/merge.{h,cpp}     merge3(): pure, with property tests
 src/sync/                  SyncClient: GET/PUT with Qt Network, the base file
 src/cli/                   topdo sync
-src/qml/                   the widget syncs; the badge shows "offline" or "synced"
+src/qml/                   Sync: the widget syncs; the badge shows "offline" or "sync failed"
 worker/                    the Worker (JavaScript), its wrangler.toml and tests
 ```
 

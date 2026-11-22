@@ -108,7 +108,7 @@ merges it with core's `merge3()` and the last agreed version, saves the
 result through the store's `update()`, and sends it back over the version
 it fetched, starting again if another device wrote in between.
 `syncstate.h` keeps the last agreed version in `~/.local/state/topdo/`
-and reads the token file. The CLI uses this layer; the widget will.
+and reads the token file. The CLI and the QML plugin use this layer.
 
 **Frontends** translate between their world and the store, and hold no
 logic of their own:
@@ -127,6 +127,9 @@ logic of their own:
   `ActivityWatch`, with a clock that moves on, and asks ActivityWatch
   again, every 30 seconds.
   `Config` offers the config file's `theme` to the panel's `Style`.
+  `Sync` runs a `SyncClient` for the widget's todo file at start, a few
+  seconds after the file changes and every minute, and offers its state
+  to the badge.
   `WindowEffects` asks KWin to blur behind the panel.
 - `cli` maps command-line arguments to store calls.
 - `mcp` maps MCP tool calls (JSON-RPC over standard input and output) to
