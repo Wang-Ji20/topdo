@@ -157,6 +157,25 @@ app, the events and the todos due today. The data is in
   88 %), so text stays readable over any wallpaper; secondary text is a light grey, not a dim
   one.
 
+### Themes
+
+The `theme` key of `~/.config/topdo/topdo.conf` picks the panel's look
+(decided 2026-11-22):
+
+| `theme=` | Panel |
+|---|---|
+| `plasma` (default) | the glass above, in the Plasma theme's colours |
+| `paper` | pale yellow paper, opaque, with a faint grain; text in blue-black ink, the accent a brighter blue ink, late in red ink, soon in ochre |
+
+- An unknown value means `plasma`.
+- The theme is read when the widget starts; restart Plasma
+  (`systemctl --user restart plasma-plasmashell`) after a change.
+- Only the panel follows the theme. The badge sits in the Plasma bar and
+  keeps the Plasma theme's colours.
+- `paper` is the one place with fixed colours: paper and ink have no
+  equivalent in the Plasma theme. Rejected: a light Plasma colour scheme,
+  which changes every app, not just topdo.
+
 ## How it is built
 
 - The widget is a plasmoid. The badge is shown inline in the bar; the

@@ -73,6 +73,7 @@ both `findTodos` and the edits use live in one place, `todoline.h`.
 | `save(path, document)` | writes it atomically (`QSaveFile`), creating the folder; a new file also gets the `README.md` manual beside it |
 | `update(path, change)` | `load`, apply an edit from core, `save` if it succeeded and changed anything |
 | `configuredDir(configFile)` | the todo folder from `~/.config/topdo/topdo.conf` |
+| `configuredTheme(configFile)` | the panel's theme from the same file: `plasma` or `paper` |
 
 Because `update` reads the file again for every edit, an edit made
 elsewhere in the meantime (a text editor, a sync tool) is kept, not
@@ -110,6 +111,7 @@ logic of their own:
   one and its countdown, and the day's blocks and time per app from
   `ActivityWatch`, with a clock that moves on, and asks ActivityWatch
   again, every 30 seconds.
+  `Config` offers the config file's `theme` to the panel's `Style`.
   `WindowEffects` asks KWin to blur behind the panel.
 - `cli` maps command-line arguments to store calls.
 - `mcp` maps MCP tool calls (JSON-RPC over standard input and output) to

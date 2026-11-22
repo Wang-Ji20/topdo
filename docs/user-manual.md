@@ -108,9 +108,25 @@ the same until todos above it are added or removed. Commands print nothing
 when they succeed. When an argument is wrong, for example a number that
 isn't a todo, they print an error and change nothing.
 
-The todo folder is `~/Documents/todo` unless `~/.config/topdo/topdo.conf`
-says otherwise (`dir=~/somewhere`). The full design of the command is in
-[design/cli.md](design/cli.md).
+The todo folder is `~/Documents/todo` unless the config file says
+otherwise (see [Configure topdo](#configure-topdo)). The full design of the
+command is in [design/cli.md](design/cli.md).
+
+## Configure topdo
+
+`~/.config/topdo/topdo.conf` is a plain `key=value` file, shared by the
+widget, the command and the MCP server. Every key is optional:
+
+```ini
+# Where todo.txt lives.
+dir=~/Documents/todo
+# The panel's look: plasma (the Plasma theme's colours, the default)
+# or paper (pale yellow paper, blue-black ink).
+theme=paper
+```
+
+The widget reads the file when it starts; after a change, restart Plasma
+with `systemctl --user restart plasma-plasmashell`.
 
 ## Let an AI assistant use your list
 

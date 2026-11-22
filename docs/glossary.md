@@ -16,6 +16,9 @@ records in 15-minute slots.
 **CMake preset.** A named set of build settings in `CMakePresets.json`, used
 as `cmake --preset dev`.
 
+**Config file.** `~/.config/topdo/topdo.conf`: the todo folder and the
+panel's theme. See [user-manual.md](user-manual.md#configure-topdo).
+
 **Context.** A word that starts with `@` in a todo, such as `@phone`:
 where or how you do it.
 

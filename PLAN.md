@@ -59,4 +59,5 @@ long term.
 - [x] Decide the design: [docs/design/activity.md](docs/design/activity.md).
 - [x] `src/activity/`: blocks from ActivityWatch's records, and the client.
 - [x] Today, open: the day as planned and as it happened, and a summary.
-- [ ] Check the open today column in the real top bar.
+- [x] A paper theme (pale yellow paper, blue-black ink), set by `theme=` in topdo.conf.
+- [ ] Check the open today column and the paper theme in the real top bar.

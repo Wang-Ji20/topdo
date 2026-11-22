@@ -3,6 +3,8 @@ qt_add_qml_module(topdoqml
     URI io.github.wangji20.topdo
     VERSION 1.0
     SOURCES
+        config.cpp
+        config.h
         projectmodel.cpp
         projectmodel.h
         todaymodel.cpp

@@ -168,6 +168,27 @@ class TestStore : public QObject {
 
         QCOMPARE(topdo::configuredDir(configFile), dir);
     }
+
+    void readsTheThemeFromTheConfig_data() {
+        QTest::addColumn<QByteArray>("config");
+        QTest::addColumn<QString>("theme");
+
+        QTest::newRow("no config file") << QByteArray() << QString("plasma");
+        QTest::newRow("paper") << QByteArray("dir=~/todo\ntheme=paper\n") << QString("paper");
+        QTest::newRow("unknown") << QByteArray("theme=neon\n") << QString("plasma");
+    }
+
+    void readsTheThemeFromTheConfig() {
+        QFETCH(QByteArray, config);
+        QFETCH(QString, theme);
+        const QTemporaryDir temporary;
+        const QString configFile = temporary.filePath("topdo.conf");
+        if (!config.isEmpty()) {
+            writeFile(configFile, config);
+        }
+
+        QCOMPARE(topdo::configuredTheme(configFile), theme);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestStore)

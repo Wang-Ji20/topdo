@@ -16,6 +16,10 @@ QString defaultConfigFile();
 // leading "~/" means the home folder.
 QString configuredDir(const QString &configFile);
 
+// The panel's look: the `theme` key of the config file, "plasma" or "paper"; anything else, or
+// none, is "plasma". See docs/design/widget.md, "Themes".
+QString configuredTheme(const QString &configFile);
+
 // The todo file in a todo folder.
 QString todoFilePath(const QString &dir);
 

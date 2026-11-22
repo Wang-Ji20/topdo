@@ -47,6 +47,12 @@ QString configuredDir(const QString &configFile) {
     return expandHome(dir);
 }
 
+QString configuredTheme(const QString &configFile) {
+    const QSettings settings(configFile, QSettings::IniFormat);
+    const QString theme = settings.value("theme").toString();
+    return theme == u"paper" ? theme : QStringLiteral("plasma");
+}
+
 QString todoFilePath(const QString &dir) { return dir + u"/todo.txt"; }
 
 std::expected<Document, QString> load(const QString &path) {

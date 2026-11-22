@@ -121,6 +121,33 @@ FocusScope {
         radius: theme.radius - 1
         color: theme.glass
 
+        // The paper theme's grain: a light fall-off to the edges and fine fibres of ink-coloured
+        // dust, drawn once per size.
+        Canvas {
+            id: grain
+
+            anchors.fill: parent
+            visible: theme.paper
+            onWidthChanged: requestPaint()
+            onHeightChanged: requestPaint()
+            onPaint: {
+                const context = getContext("2d");
+                context.reset();
+                context.beginPath();
+                context.roundedRect(0, 0, width, height, glass.radius, glass.radius);
+                context.clip();
+                const fallOff = context.createRadialGradient(width / 2, height / 3, 0, width / 2, height / 3, Math.max(width, height) * 0.75);
+                fallOff.addColorStop(0, Qt.rgba(1, 1, 1, 0.18));
+                fallOff.addColorStop(1, theme.withAlpha("#8a6d2f", 0.09));
+                context.fillStyle = fallOff;
+                context.fillRect(0, 0, width, height);
+                for (let i = 0; i < width * height / 220; ++i) {
+                    context.fillStyle = theme.withAlpha("#6b5428", Math.random() * 0.07);
+                    context.fillRect(Math.random() * width, Math.random() * height, 1 + Math.random() * 2, 1);
+                }
+            }
+        }
+
         ColumnLayout {
             anchors.fill: parent
             spacing: 0
