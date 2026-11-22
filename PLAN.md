@@ -61,3 +61,28 @@ long term.
 - [x] Today, open: the day as planned and as it happened, and a summary.
 - [x] A paper theme (pale yellow paper, blue-black ink), set by `theme=` in topdo.conf.
 - [ ] Check the open today column and the paper theme in the real top bar.
+
+## Milestone 7: sync through Cloudflare
+
+- [ ] Decide the design: [docs/design/sync.md](docs/design/sync.md) (draft;
+      open: end-to-end encryption).
+- [ ] `core`: `merge3()` with its property tests.
+- [ ] `worker/`: the Worker, its tests, deployed with `wrangler` to the
+      maintainer's account; an R2 bucket and the token as a Worker secret.
+- [ ] `src/sync/`: the client and the base file; `topdo sync`.
+- [ ] The widget syncs at start, after edits and every minute; the badge
+      shows when it is offline.
+- [ ] Two desktops (or a desktop and a script) editing at once lose nothing.
+
+## Milestone 8: phone
+
+- [ ] Decide the design: [docs/design/phone.md](docs/design/phone.md) (draft).
+- [ ] Install the tools: Android SDK and NDK, JDK 17, Qt 6.12 for Android, `adb`.
+- [ ] Spike: core, store and sync in a bare Qt app on the phone, against
+      the Worker. Atomic save in the app's storage works.
+- [ ] `Style.qml` without Kirigami: colours and unit as properties.
+- [ ] The app: the three columns as tabs, the paper theme, sync.
+- [ ] Today on the phone: Android's calendar; ActivityWatch if its
+      Android app serves the query API.
+- [ ] The home-screen badge (Kotlin `AppWidget`).
+- [ ] Install on the phone and use it for a week.

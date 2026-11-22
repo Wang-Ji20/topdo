@@ -1,0 +1,70 @@
+# topdo on an Android phone
+
+Status: Draft, 2026-11-22. Roadmap milestone 8.
+
+The Plasma widget can't run on Android: there is no Plasma there. This
+design brings topdo to the phone as an app built from the same code,
+with the list kept in sync through Cloudflare ([sync.md](sync.md)).
+
+## Decision: a Qt app that reuses core, store and the panel's QML
+
+```
+                  desktop                    phone
+ core, store      same C++                   same C++, built for Android
+ sync             same C++                   same C++
+ activity         ActivityWatch on the PC    ActivityWatch's Android app, if it serves the same API
+ calendar         Akonadi                    Android's calendar (CalendarContract)
+ columns (QML)    TodoOpen, ProjectColumn, TodayColumn, DayView: the same files
+ shell            Plasma widget: badge + panel   full-screen app; a home-screen widget
+```
+
+- **The app** is a Qt 6 for Android program. It shows the three columns
+  as tabs, in the paper or a dark theme, and syncs like the widget.
+- **The file** lives in the app's private storage, where Qt's atomic save
+  works as on the desktop. Sync replaces Syncthing, so the app needs no
+  storage permission.
+- **The panel's QML** depends on Plasma only in `Style.qml`, which takes
+  colours and the grid unit from Kirigami. `Style` gets those values from
+  a property instead, so the columns run without Kirigami or Plasma.
+- **The calendar** comes from Android's own calendar provider, which
+  already syncs Google. A small Java class reads today's events and hands
+  them to a `TodayModel` with the same properties as the desktop's.
+- **The home-screen widget** (the badge on the phone) is a small Kotlin
+  `AppWidget`. Android draws home-screen widgets itself and can't show
+  QML. The app writes the badge's line (next todo, open count, next
+  event) into a small file that the widget reads, so the widget doesn't
+  parse todo.txt.
+- **Install** by sideloading the APK (the Android app package) with `adb`
+  or KDE Connect; no app store.
+
+## Tools
+
+The maintainer approved installing these (2026-11-22):
+
+| Tool | For |
+|---|---|
+| Android SDK command-line tools, platform 35, build-tools, platform-tools (`adb`) | building and installing the APK |
+| Android NDK (the version Qt 6.12 requires) | compiling the C++ for the phone's ARM CPU |
+| JDK 17 (through SDKMAN) | Android's Gradle build; the installed JDK 25 is too new for it |
+| Qt 6.12.0 for Android arm64, through `aqtinstall` | Qt built for Android, same version as the desktop's Qt |
+| Node.js (installed) and `wrangler` (npm) | building, testing and deploying the Worker |
+
+They install under the home folder (`~/Android`, `~/Qt`), not into the
+system, and nothing is vendored into the repository. The repository's
+desktop build and tests keep working with the distribution's packages
+alone.
+
+## Rejected options
+
+| Option | Why not |
+|---|---|
+| A web app served by the Worker | The format rules would move into JavaScript, a second home for the contract; no home-screen badge |
+| A native Kotlin app | Same problem: todo.txt parsing and editing written twice |
+| A todo.txt app (Markor, Simpletask) with sync | Fine as a stopgap; no project or today column, no topdo look |
+
+## Open questions
+
+- Does ActivityWatch's Android app answer the same query API on the
+  phone? If so, `src/activity/` works unchanged; if not, the phone's
+  today column shows the plan only.
+- Should the phone's ActivityWatch data reach the desktop's day view?

@@ -23,3 +23,9 @@ Each milestone ends in something usable. Bigger scope changes go here first.
    went, from ActivityWatch ([docs/design/activity.md](docs/design/activity.md)).
    Candidates: priorities in the panel, a global
    shortcut, more widgets in the popup.
+7. **Sync** (2026-11-22). Every device keeps a copy of todo.txt and syncs
+   it through a Cloudflare Worker and R2, with a line-by-line three-way
+   merge that never drops a line. See [docs/design/sync.md](docs/design/sync.md).
+8. **Phone.** topdo as an Android app from the same core, store and QML
+   columns, synced by milestone 7, with a home-screen badge. See
+   [docs/design/phone.md](docs/design/phone.md).
