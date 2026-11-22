@@ -4,6 +4,8 @@ add_library(topdocore STATIC
     document.h
     edits.cpp
     edits.h
+    merge.cpp
+    merge.h
     query.cpp
     query.h
     todoline.cpp

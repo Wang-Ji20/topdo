@@ -20,6 +20,7 @@ topdo_add_test(tst_edits core/tst_edits.cpp)
 topdo_add_test(tst_store store/tst_store.cpp)
 topdo_add_test(tst_cli cli/tst_cli.cpp)
 topdo_add_test(tst_query core/tst_query.cpp)
+topdo_add_test(tst_merge core/tst_merge.cpp)
 
 add_executable(tst_mcp mcp/tst_mcp.cpp)
 target_link_libraries(tst_mcp PRIVATE topdomcp Qt6::Test)

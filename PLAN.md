@@ -64,9 +64,9 @@ long term.
 
 ## Milestone 7: sync through Cloudflare
 
-- [ ] Decide the design: [docs/design/sync.md](docs/design/sync.md) (draft;
-      open: end-to-end encryption).
-- [ ] `core`: `merge3()` with its property tests.
+- [x] Decide the design: [docs/design/sync.md](docs/design/sync.md); no
+      end-to-end encryption for now.
+- [x] `core`: `merge3()` with its property tests.
 - [ ] `worker/`: the Worker, its tests, deployed with `wrangler` to the
       maintainer's account; an R2 bucket and the token as a Worker secret.
 - [ ] `src/sync/`: the client and the base file; `topdo sync`.

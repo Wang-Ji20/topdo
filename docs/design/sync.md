@@ -1,6 +1,6 @@
 # Sync between devices through Cloudflare
 
-Status: Draft, 2026-11-22. Roadmap milestone 7.
+Status: Decided, 2026-11-22. Roadmap milestone 7.
 
 topdo keeps the list in one `todo.txt` on one computer. This design keeps
 a copy on every device (the desktop, later the phone; see

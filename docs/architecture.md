@@ -45,6 +45,7 @@ Edits are plain functions from a `Document` to the edited copy:
 | Function | Changes |
 |---|---|
 | `setDone(document, todo, done, today)` | writes or removes `x <today> `; moves a priority to `pri:` and back |
+| `merge3(base, local, remote)` | merges two edited copies line by line, keeping both versions of a line changed on both sides; see [design/sync.md](design/sync.md) |
 | `setText(document, todo, text)` | the text after the priority and the dates |
 | `removeTodo(document, todo)` | deletes the todo's line and its subtasks' lines |
 | `restoreBlock(document, block)` | puts back lines that `todoBlock(document, todo)` named before a removal |
