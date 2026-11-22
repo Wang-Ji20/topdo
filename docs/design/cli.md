@@ -44,6 +44,7 @@ $ $EDITOR "$(topdo path)"
 | `topdo edit <n> <text>...` | replaces a todo's text |
 | `topdo rm <n>...` | removes todos with their subtasks and notes |
 | `topdo path` | prints the path of the todo file |
+| `topdo sync` | syncs the todo file with the sync server; see [sync.md](sync.md) |
 | `topdo mcp` | runs the MCP server for AI assistants; see [mcp.md](mcp.md) |
 
 - `--dir <folder>` before or after any command uses that todo folder
@@ -67,6 +68,8 @@ $ $EDITOR "$(topdo path)"
 |---|---|---|
 | A number that isn't a todo | `topdo: no todo 9` | 1 |
 | `--project` and `--under` together | the usage text | 2 |
+| `sync` without `sync=` in topdo.conf, a missing token, or a server that refuses | `topdo: no sync server: ...`, or the reason | 1 |
+| `sync` can't reach the server | `topdo: cannot reach <server>: ...` | 1 |
 | The file can't be read or written | the store's message, e.g. `topdo: cannot write /path/todo.txt: ...` | 1 |
 | Unknown command or option | the usage text | 2 |
 

@@ -2,10 +2,13 @@
 #include "edits.h"
 #include "query.h"
 #include "store.h"
+#include "syncclient.h"
+#include "syncstate.h"
 #include "todos.h"
 
 #include <QCommandLineParser>
 #include <QDate>
+#include <QEventLoop>
 
 #include <algorithm>
 #include <functional>
@@ -56,6 +59,43 @@ int editCommand(const Request &request, const Edit &edit, QTextStream &err) {
         return fail(err, edited.error());
     }
     return 0;
+}
+
+// Syncs the todo file with the server in topdo.conf and waits until it is done; see
+// docs/design/sync.md.
+int syncCommand(const Request &request, QTextStream &err) {
+    const QString server = configuredSyncServer(defaultConfigFile());
+    if (server.isEmpty()) {
+        return fail(err,
+                    QStringLiteral("no sync server: set sync= in %1").arg(defaultConfigFile()));
+    }
+    const std::expected<QString, QString> token = readToken(defaultTokenFile());
+    if (!token) {
+        return fail(err, token.error());
+    }
+    SyncClient client({
+        .server = QUrl(server),
+        .token = *token,
+        .todoFile = request.path,
+        .stateDir = defaultStateDir(),
+    });
+    SyncResult result;
+    QEventLoop loop;
+    QObject::connect(&client, &SyncClient::finished, &loop, [&](const SyncResult &finished) {
+        result = finished;
+        loop.quit();
+    });
+    client.sync();
+    loop.exec();
+    switch (result.outcome) {
+    case SyncOutcome::Synced:
+        return 0;
+    case SyncOutcome::Offline:
+        return fail(err, QStringLiteral("cannot reach %1: %2").arg(server, result.message));
+    case SyncOutcome::Failed:
+        return fail(err, result.message);
+    }
+    return Failure;
 }
 
 // The todo numbers given as arguments; anything that isn't a number fails like a missing todo.
@@ -115,6 +155,9 @@ int runCommand(const QString &command,
     }
     if (command == u"path") {
         return pathCommand(request, out);
+    }
+    if (command == u"sync") {
+        return syncCommand(request, err);
     }
     if (command == u"add") {
         const QString text = joinText(arguments);
@@ -178,7 +221,8 @@ int runCli(const QStringList &arguments, QTextStream &out, QTextStream &err) {
                        "  undone <n>...        untick todos\n"
                        "  edit <n> <text>...   replace a todo's text\n"
                        "  rm <n>...            remove todos with their subtasks\n"
-                       "  path                 the path of the todo file"));
+                       "  path                 the path of the todo file\n"
+                       "  sync                 sync the todo file with the sync server"));
     parser.addPositionalArgument(QStringLiteral("command"), QStringLiteral("What to do."));
     parser.addOption(
         {QStringLiteral("dir"), QStringLiteral("Use this todo folder."), QStringLiteral("folder")});

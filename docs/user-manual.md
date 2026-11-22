@@ -100,6 +100,7 @@ topdo undone 2                     # untick todo 2
 topdo edit 3 Call the bank today   # replace the text of todo 3
 topdo rm 4                         # remove todo 4 with its subtasks and notes
 topdo path                         # where the file is: $EDITOR "$(topdo path)"
+topdo sync                         # sync with your sync server (see below)
 topdo --dir ~/x list               # use another todo folder for one command
 ```
 
@@ -123,7 +124,13 @@ dir=~/Documents/todo
 # The panel's look: plasma (the Plasma theme's colours, the default)
 # or paper (pale yellow paper, blue-black ink).
 theme=paper
+# Your sync server; without it, topdo doesn't sync.
+sync=https://topdo.<account>.workers.dev
 ```
+
+The sync server's token is not in this file but in
+`~/.config/topdo/token`, so `topdo.conf` can live in a dotfiles
+repository.
 
 The widget reads the file when it starts; after a change, restart Plasma
 with `systemctl --user restart plasma-plasmashell`.
@@ -160,6 +167,19 @@ Check it:
 curl -H "Authorization: Bearer $(cat ~/.config/topdo/token)" \
     https://topdo.<account>.workers.dev/todo.txt     # 404 until the first sync
 ```
+
+Then add `sync=https://topdo.<account>.workers.dev` to
+`~/.config/topdo/topdo.conf` and sync:
+
+```sh
+topdo sync
+```
+
+The first sync uploads your list. Each later sync merges your edits with
+those from other devices line by line; when one todo was changed on two
+devices, both versions stay in the file, one under the other, and you
+delete the one you don't want. topdo remembers the last synced version in
+`~/.local/state/topdo/`. Every device needs the same token file.
 
 ## Let an AI assistant use your list
 

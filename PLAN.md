@@ -70,7 +70,7 @@ long term.
 - [x] `worker/`: the Worker and its tests.
 - [ ] Deploy the Worker with `wrangler` to the maintainer's account; an R2
       bucket and the token as a Worker secret.
-- [ ] `src/sync/`: the client and the base file; `topdo sync`.
+- [x] `src/sync/`: the client and the base file; `topdo sync`.
 - [ ] The widget syncs at start, after edits and every minute; the badge
       shows when it is offline.
 - [ ] Two desktops (or a desktop and a script) editing at once lose nothing.

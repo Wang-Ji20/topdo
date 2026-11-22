@@ -1,6 +1,8 @@
 #include "cli.h"
+#include "fakesyncserver.h"
 
 #include <QDate>
+#include <QDir>
 #include <QFile>
 #include <QTemporaryDir>
 #include <QTest>
@@ -25,6 +27,14 @@ struct Result {
     QString out;
     QString err;
 };
+
+void writeConfig(const QString &path, const QByteArray &bytes) {
+    QFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) {
+        qFatal("cannot write %s", qPrintable(path));
+    }
+    file.write(bytes);
+}
 
 // Runs topdo with `--dir` pointing at a temporary todo folder.
 class Cli {
@@ -69,6 +79,30 @@ class TestCli : public QObject {
     Q_OBJECT
 
   private Q_SLOTS:
+    // `topdo sync` reads the server from topdo.conf and the token from its own file.
+    void syncsWithTheConfiguredServer() {
+        const QTemporaryDir home;
+        qputenv("XDG_CONFIG_HOME", home.filePath("config").toUtf8());
+        qputenv("XDG_STATE_HOME", home.filePath("state").toUtf8());
+        QDir().mkpath(home.filePath("config/topdo"));
+        topdo::test::FakeSyncServer server("secret");
+        const Cli cli("Buy milk\n");
+
+        const Result unset = cli.run({"sync"});
+        QCOMPARE(unset.status, 1);
+        QVERIFY(unset.err.contains("no sync server"));
+
+        writeConfig(home.filePath("config/topdo/topdo.conf"),
+                    "sync=" + server.url().toEncoded() + "\n");
+        writeConfig(home.filePath("config/topdo/token"), "secret\n");
+        const Result synced = cli.run({"sync"});
+        QCOMPARE(synced.err, QString());
+        QCOMPARE(synced.status, 0);
+        QCOMPARE(server.content, QByteArray("Buy milk\n"));
+        qunsetenv("XDG_CONFIG_HOME");
+        qunsetenv("XDG_STATE_HOME");
+    }
+
     void listsOpenTodosAsWritten() {
         const Result result = Cli(exampleFile()).run({"list"});
 
