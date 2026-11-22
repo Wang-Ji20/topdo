@@ -46,7 +46,8 @@ QByteArray dayQuery(QDate day);
 // The spans of the server's answer to dayQuery(), or why it isn't one.
 std::expected<QList<Span>, QString> parseReply(const QByteArray &reply);
 
-// The last dot-separated part of an app id, capitalised: "org.kde.konsole" is "Konsole".
+// The last dot-separated part of an app id, capitalised: "org.kde.konsole" is "Konsole". A last
+// part "app" says nothing, so the one before it counts: "org.kde.kdeconnect.app" is "Kdeconnect".
 QString appName(const QString &app);
 
 // A window title cut at the first " - " or " — ": "paper.tex - Overleaf" is "paper.tex".

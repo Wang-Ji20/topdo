@@ -14,7 +14,8 @@ queries on `http://localhost:5600`. See <https://activitywatch.net>.
 
 ## Decision: ask the ActivityWatch server, read-only
 
-topdo sends the server one query per minute for today's window records
+topdo sends the server a query every 30 seconds, with the today
+column's clock, for today's window records
 while the user was not AFK. It never writes to ActivityWatch.
 
 ```
@@ -51,7 +52,8 @@ blocks   | Edge 10:00–10:30                         |      | Konsole 10:45– 
 ```
 
 An app's name is the last part of its id, capitalised:
-`org.kde.konsole` is `Konsole`, `com.microsoft.VSCode` is `VSCode`.
+`org.kde.konsole` is `Konsole`, `com.microsoft.VSCode` is `VSCode`. A
+last part `app` is skipped: `org.kde.kdeconnect.app` is `Kdeconnect`.
 
 ## What the open column shows
 
@@ -70,10 +72,9 @@ An app's name is the last part of its id, capitalised:
                                          ○ Call the bank
 ```
 
-- Left, the **day**: an hour ruler with two lanes, the calendar's events
-  as planned and the blocks as they happened, and a line at now. The
-  hours run from 08:00 to 20:00, stretched to include every event and
-  block of the day.
+- Left, the **day**: an hour ruler from 00:00 to 24:00 with two lanes,
+  the calendar's events as planned and the blocks as they happened, and
+  a line at now. It scrolls and opens with now a third of the way down.
 - Right, the **summary**: the time at the computer so far and the top
   apps with a bar each, then the events as a list, then the todos due
   today.
@@ -92,7 +93,7 @@ An app's name is the last part of its id, capitalised:
 
 | Decision | Rejected |
 |---|---|
-| Query the server for today, every minute | Read its SQLite database: an internal schema |
+| Query the server for today, every 30 seconds | Read its SQLite database: an internal schema |
 | 15-minute slots, 5 active minutes, the top app | Every record as a bar: noise |
 
 ## Open questions

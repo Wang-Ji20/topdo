@@ -150,7 +150,9 @@ std::expected<QList<Span>, QString> parseReply(const QByteArray &reply) {
 }
 
 QString appName(const QString &app) {
-    const QString last = app.section(u'.', -1);
+    const QStringList parts = app.split(u'.');
+    const bool generic = parts.size() > 1 && parts.last() == u"app";
+    const QString &last = parts.at(parts.size() - (generic ? 2 : 1));
     return last.isEmpty() ? last : last.front().toUpper() + last.mid(1);
 }
 

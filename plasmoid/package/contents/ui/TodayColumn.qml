@@ -5,14 +5,16 @@ import QtQuick.Layouts
 import io.github.wangji20.topdo
 
 // The today column: the day's events from the KDE calendar. At rest, the next event large with a
-// countdown, and the day as a strip from 08:00 to 20:00 with a ring at now. Open, one row per
-// event with a line at now, then the todos due today. See docs/design/project-today.md.
+// countdown, and the day as a strip from 08:00 to 20:00 with a ring at now. Open, the day from
+// 00:00 to 24:00 as planned and as ActivityWatch saw it, and a summary: time per app, the events,
+// the todos due today. See docs/design/project-today.md and docs/design/activity.md.
 ColumnLayout {
     id: today
 
     required property Style style
     required property TodoModel todos
-    // A TodayModel, or in tests any object with its properties: events, now, next, countdown.
+    // A TodayModel, or in tests any object with its properties: events, now, next, countdown,
+    // tracked, activity, apps, activeSeconds.
     required property var day
     property bool active: false
     property bool open: false
@@ -31,6 +33,15 @@ ColumnLayout {
 
     function clock(when: date): string {
         return Qt.formatTime(when, "HH:mm");
+    }
+
+    // "3 h 02", "18 min".
+    function duration(seconds: real): string {
+        const minutes = Math.round(seconds / 60);
+        if (minutes < 60) {
+            return `${minutes} min`;
+        }
+        return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
     }
 
     spacing: style.unit * 0.95
@@ -90,100 +101,166 @@ ColumnLayout {
         visible: !today.open
     }
 
-    // The timeline, open: one row per timed event, a line at now.
-    ListView {
-        id: timeline
-
+    // Open: the day as planned and as it happened, and a summary beside it.
+    RowLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
         visible: today.open
-        clip: true
-        boundsBehavior: Flickable.StopAtBounds
-        model: today.open ? today.timed : []
+        spacing: today.style.unit * 1.6
 
-        delegate: ColumnLayout {
-            id: event
-
-            required property int index
-            required property var modelData
-            readonly property bool past: modelData.end <= today.day.now
-            readonly property bool current: modelData.start <= today.day.now && today.day.now < modelData.end
-            readonly property bool nowBefore: today.day.now < modelData.start && (index === 0 || today.timed[index - 1].start <= today.day.now)
-
-            width: ListView.view.width
-            spacing: 0
-
-            RowLayout {
-                visible: event.nowBefore
-                Layout.fillWidth: true
-                spacing: today.style.unit * 0.8
-
-                Text {
-                    Layout.preferredWidth: today.style.unit * 2.6
-                    text: today.clock(today.day.now)
-                    color: today.style.accent
-                    font.family: today.style.mono
-                    font.pixelSize: today.style.unit * 0.6
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 1
-                    color: today.style.accent
-                }
-            }
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            spacing: today.style.unit * 0.3
 
             RowLayout {
                 Layout.fillWidth: true
-                Layout.topMargin: today.style.unit * 0.35
-                Layout.bottomMargin: today.style.unit * 0.35
-                opacity: event.past ? 0.6 : 1
+                Layout.leftMargin: dayView.rulerWidth
                 spacing: today.style.unit * 0.8
 
-                Text {
-                    Layout.preferredWidth: today.style.unit * 2.6
-                    text: today.clock(event.modelData.start)
-                    color: event.current ? today.style.accent : today.style.dim
-                    font.family: today.style.mono
-                    font.pixelSize: today.style.unit * 0.6
-                }
+                Repeater {
+                    model: ["PLANNED", "ACTUAL"]
 
-                Text {
-                    Layout.fillWidth: true
-                    text: event.modelData.title
-                    elide: Text.ElideRight
-                    color: event.current ? today.style.accent : today.style.text
-                    font.family: today.style.geometric
-                    font.pixelSize: today.style.unit * 0.9
-                }
+                    Text {
+                        required property string modelData
 
-                Text {
-                    text: `${today.clock(event.modelData.start)}–${today.clock(event.modelData.end)}`
-                    color: today.style.dim
-                    font.family: today.style.mono
-                    font.pixelSize: today.style.unit * 0.55
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: 1
+                        text: modelData
+                        color: today.style.dim
+                        font.family: today.style.mono
+                        font.pixelSize: today.style.unit * 0.55
+                        font.letterSpacing: today.style.unit * 0.1
+                    }
                 }
             }
 
-            Rectangle {
+            DayView {
+                id: dayView
+
+                objectName: "dayView"
                 Layout.fillWidth: true
-                implicitHeight: 1
-                color: today.style.hair
+                Layout.fillHeight: true
+                style: today.style
+                day: today.day
+                timed: today.timed
             }
         }
 
-        footer: ColumnLayout {
-            width: ListView.view.width
+        ColumnLayout {
+            Layout.fillWidth: false
+            Layout.preferredWidth: today.width * 0.36
+            Layout.fillHeight: true
             spacing: today.style.unit * 0.3
 
+            SectionLabel {
+                text: "SO FAR TODAY"
+            }
+
             Text {
-                visible: today.todos.dueToday.length > 0
-                topPadding: today.style.unit * 0.8
-                text: "DUE TODAY"
+                text: today.day.tracked ? `${today.duration(today.day.activeSeconds)} at the computer` : "not tracked"
+                color: today.style.text
+                font.family: today.style.geometric
+                font.pixelSize: today.style.unit * 1.0
+            }
+
+            Repeater {
+                model: today.day.apps.slice(0, 5)
+
+                RowLayout {
+                    id: app
+
+                    required property var modelData
+
+                    Layout.fillWidth: true
+                    spacing: today.style.unit * 0.6
+
+                    Text {
+                        Layout.preferredWidth: today.style.unit * 6
+                        text: app.modelData.app
+                        elide: Text.ElideRight
+                        color: today.style.mid
+                        font.family: today.style.geometric
+                        font.pixelSize: today.style.unit * 0.7
+                    }
+
+                    Item {
+                        Layout.fillWidth: true
+                        implicitHeight: today.style.unit * 0.35
+
+                        Rectangle {
+                            width: parent.width * app.modelData.seconds / today.day.apps[0].seconds
+                            height: parent.height
+                            radius: height / 2
+                            color: today.style.withAlpha(today.style.text, 0.3)
+                        }
+                    }
+
+                    Text {
+                        Layout.preferredWidth: today.style.unit * 3.6
+                        horizontalAlignment: Text.AlignRight
+                        text: today.duration(app.modelData.seconds)
+                        color: today.style.dim
+                        font.family: today.style.mono
+                        font.pixelSize: today.style.unit * 0.55
+                    }
+                }
+            }
+
+            SectionLabel {
+                text: "EVENTS"
+            }
+
+            Text {
+                visible: today.timed.length === 0
+                text: "nothing planned"
                 color: today.style.dim
-                font.family: today.style.mono
-                font.pixelSize: today.style.unit * 0.55
-                font.letterSpacing: today.style.unit * 0.1
+                font.family: today.style.geometric
+                font.pixelSize: today.style.unit * 0.7
+            }
+
+            Repeater {
+                model: today.timed
+
+                RowLayout {
+                    id: event
+
+                    required property var modelData
+                    readonly property bool past: modelData.end <= today.day.now
+                    readonly property bool current: modelData.start <= today.day.now && today.day.now < modelData.end
+
+                    Layout.fillWidth: true
+                    opacity: past ? 0.6 : 1
+                    spacing: today.style.unit * 0.6
+
+                    Text {
+                        text: today.clock(event.modelData.start)
+                        color: event.current ? today.style.accent : today.style.dim
+                        font.family: today.style.mono
+                        font.pixelSize: today.style.unit * 0.55
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: event.modelData.title
+                        elide: Text.ElideRight
+                        color: event.current ? today.style.accent : today.style.text
+                        font.family: today.style.geometric
+                        font.pixelSize: today.style.unit * 0.75
+                    }
+
+                    Text {
+                        text: `${today.clock(event.modelData.start)}–${today.clock(event.modelData.end)}`
+                        color: today.style.dim
+                        font.family: today.style.mono
+                        font.pixelSize: today.style.unit * 0.5
+                    }
+                }
+            }
+
+            SectionLabel {
+                visible: today.todos.dueToday.length > 0
+                text: "DUE TODAY"
             }
 
             Repeater {
@@ -197,10 +274,22 @@ ColumnLayout {
                     elide: Text.ElideRight
                     color: today.style.mid
                     font.family: today.style.geometric
-                    font.pixelSize: today.style.unit * 0.8
+                    font.pixelSize: today.style.unit * 0.75
                 }
             }
+
+            Item {
+                Layout.fillHeight: true
+            }
         }
+    }
+
+    component SectionLabel: Text {
+        Layout.topMargin: today.style.unit * 0.8
+        color: today.style.dim
+        font.family: today.style.mono
+        font.pixelSize: today.style.unit * 0.55
+        font.letterSpacing: today.style.unit * 0.1
     }
 
     // The day strip, at rest.

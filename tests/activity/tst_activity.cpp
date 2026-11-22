@@ -116,6 +116,7 @@ class TestActivity : public QObject {
         QTest::newRow("reverse domain") << "org.kde.konsole" << "Konsole";
         QTest::newRow("mixed case") << "com.microsoft.VSCode" << "VSCode";
         QTest::newRow("plain") << "microsoft-edge" << "Microsoft-edge";
+        QTest::newRow("ends in app") << "org.kde.kdeconnect.app" << "Kdeconnect";
         QTest::newRow("empty") << "" << "";
     }
 

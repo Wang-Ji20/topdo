@@ -107,7 +107,9 @@ logic of their own:
   shows one project of the same `TodoModel` for the project column: its
   milestones with their steps, and the list of projects to choose from.
   `TodayModel` offers today's events from `AkonadiCalendar`, the next
-  one and its countdown, with a clock that moves on every 30 seconds.
+  one and its countdown, and the day's blocks and time per app from
+  `ActivityWatch`, with a clock that moves on, and asks ActivityWatch
+  again, every 30 seconds.
   `WindowEffects` asks KWin to blur behind the panel.
 - `cli` maps command-line arguments to store calls.
 - `mcp` maps MCP tool calls (JSON-RPC over standard input and output) to

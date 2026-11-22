@@ -127,10 +127,11 @@ pick another project. The data and the keys are in
 
 The day's events from the KDE calendar: the next event with a countdown,
 all-day events in one line, and the day as a strip from 08:00 to 20:00
-with a ring at the current time. Open, it shows the day as a timeline:
-one row per event, past ones faded, the current one in the accent colour,
-a line at the current time, and the todos due today under it. The data
-is in [project-today.md](project-today.md).
+with a ring at the current time. Open, it shows the day from 00:00 to
+24:00 in two lanes, the events as planned and ActivityWatch's blocks as
+it happened, with a line at the current time; beside it, the time per
+app, the events and the todos due today. The data is in
+[project-today.md](project-today.md) and [activity.md](activity.md).
 
 ## Look
 

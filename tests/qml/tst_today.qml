@@ -52,6 +52,27 @@ Item {
         property date now: root.at(14, 32)
         property int next: 2
         property string countdown: "in 28 min"
+        property bool tracked: true
+        property var activity: [
+            {
+                "app": "Konsole",
+                "title": "topdo",
+                "start": root.at(9, 0),
+                "end": root.at(11, 20),
+                "active": 7800
+            }
+        ]
+        property var apps: [
+            {
+                "app": "Konsole",
+                "seconds": 7800
+            },
+            {
+                "app": "Edge",
+                "seconds": 1200
+            }
+        ]
+        property real activeSeconds: 9000
     }
 
     TodayColumn {
@@ -78,6 +99,21 @@ Item {
 
         function test_listsTodosDueToday() {
             compare(todoModel.dueToday, ["Call the bank"]);
+        }
+
+        function test_writesDurations() {
+            compare(column.duration(18 * 60), "18 min");
+            compare(column.duration(3 * 3600 + 2 * 60), "3 h 02");
+        }
+
+        function test_opensOnTheWholeDay() {
+            column.open = true;
+            const view = findChild(column, "dayView");
+            verify(view.visible);
+            compare(view.yOf(root.at(12, 0)), view.hourHeight * 12);
+            compare(view.yOf(root.at(23, 59)) < view.contentHeight, true);
+            verify(view.contentY > 0, "now is in view, not midnight");
+            column.open = false;
         }
 
         function test_nothingPlanned() {
