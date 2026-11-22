@@ -101,6 +101,13 @@ Item {
             compare(todoModel.dueToday, ["Call the bank"]);
         }
 
+        function test_stripCoversTheWholeDay() {
+            const strip = findChild(column, "strip");
+            compare(strip.xOf(0), 0);
+            compare(strip.xOf(12), strip.width / 2);
+            compare(strip.xOf(24), strip.width);
+        }
+
         function test_writesDurations() {
             compare(column.duration(18 * 60), "18 min");
             compare(column.duration(3 * 3600 + 2 * 60), "3 h 02");

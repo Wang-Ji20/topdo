@@ -54,7 +54,7 @@ large, built from circle, square and line.
   then due today, then the first), the current milestone, the next
   event's name and countdown.
 - **Then quiet details**, small and dim: a few more todos, milestone
-  squares, the day as a strip from 08:00 to 20:00 with a circle at now.
+  squares, the day as a strip from 00:00 to 24:00 with a circle at now.
 - Nothing is editable here. **← →**, **Tab** or **1 2 3** pick a column;
   **Enter** or a click opens it. In an open column, **Tab** always moves to
   the next one, as in rofi; **← →** do too, except while the todo input
@@ -126,7 +126,7 @@ pick another project. The data and the keys are in
 ### Today
 
 The day's events from the KDE calendar: the next event with a countdown,
-all-day events in one line, and the day as a strip from 08:00 to 20:00
+all-day events in one line, and the day as a strip from 00:00 to 24:00
 with a ring at the current time. Open, it shows the day from 00:00 to
 24:00 in two lanes, the events as planned and ActivityWatch's blocks as
 it happened, with a line at the current time; beside it, the time per

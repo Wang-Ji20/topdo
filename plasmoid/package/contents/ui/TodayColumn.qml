@@ -5,7 +5,7 @@ import QtQuick.Layouts
 import io.github.wangji20.topdo
 
 // The today column: the day's events from the KDE calendar. At rest, the next event large with a
-// countdown, and the day as a strip from 08:00 to 20:00 with a ring at now. Open, the day from
+// countdown, and the day as a strip from 00:00 to 24:00 with a ring at now. Open, the day from
 // 00:00 to 24:00 as planned and as ActivityWatch saw it, and a summary: time per app, the events,
 // the todos due today. See docs/design/project-today.md and docs/design/activity.md.
 ColumnLayout {
@@ -296,8 +296,9 @@ ColumnLayout {
     Item {
         id: strip
 
+        objectName: "strip"
         function xOf(hour: real): real {
-            return Math.max(0, Math.min(1, (hour - 8) / 12)) * strip.width;
+            return Math.max(0, Math.min(1, hour / 24)) * strip.width;
         }
 
         visible: !today.open
@@ -337,7 +338,7 @@ ColumnLayout {
         }
 
         Repeater {
-            model: [8, 14, 20]
+            model: [0, 6, 12, 18, 24]
 
             Text {
                 required property int modelData

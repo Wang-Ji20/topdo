@@ -64,7 +64,7 @@ empty, so topdo doesn't use it.
 |---|---|
 | focal | the time of the next event, `15:00` |
 | next | its title and a countdown, `in 28 min` |
-| details | the day as a strip from 08:00 to 20:00, events as bars, a circle at now |
+| details | the day as a strip from 00:00 to 24:00, events as bars, a circle at now |
 | open | one row per event, past ones faded, the current one in the accent colour, a line at now; todos due today listed under the events |
 
 - The badge gains the next event once this works (see widget.md).
