@@ -19,5 +19,7 @@ Each milestone ends in something usable. Bigger scope changes go here first.
 5. ~~**Project and today cards with real data.**~~ Done: the project card
    shows a +project of todo.txt, the today card the KDE calendar. See
    [docs/design/project-today.md](docs/design/project-today.md).
-6. **Grow with use.** Candidates: priorities in the panel, a global
+6. **Grow with use.** Under way: the today column shows how the day really
+   went, from ActivityWatch ([docs/design/activity.md](docs/design/activity.md)).
+   Candidates: priorities in the panel, a global
    shortcut, more widgets in the popup.

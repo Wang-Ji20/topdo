@@ -1,7 +1,17 @@
 # Glossary
 
+**ActivityWatch.** A time tracker that records which window has focus
+and whether you are away. The today column shows its records as blocks;
+see [design/activity.md](design/activity.md).
+
+**AFK (away from keyboard).** ActivityWatch's word for a time without
+keyboard or mouse input.
+
 **Badge.** The small label topdo shows in the top bar, for example
 `● Write report · 3`. Clicking it opens the popup.
+
+**Block.** A stretch of the day spent in one app, made from ActivityWatch's
+records in 15-minute slots.
 
 **CMake preset.** A named set of build settings in `CMakePresets.json`, used
 as `cmake --preset dev`.
