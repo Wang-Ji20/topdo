@@ -1,0 +1,62 @@
+#pragma once
+
+#include <QByteArray>
+#include <QDate>
+#include <QDateTime>
+#include <QList>
+#include <QString>
+
+#include <expected>
+
+namespace topdo {
+
+// A window record from ActivityWatch: an app had focus while the user was at the computer.
+struct Span {
+    QDateTime start;
+    QDateTime end;
+    QString app;
+    QString title;
+
+    friend bool operator==(const Span &, const Span &) = default;
+};
+
+// A stretch of the day spent in one app, as the today column draws it. See
+// docs/design/activity.md, "From records to blocks".
+struct ActivityBlock {
+    QDateTime start;
+    QDateTime end;
+    QString app;   // appName() of the app
+    QString title; // shortTitle() of the window with the most time in the block
+    qint64 activeSeconds = 0;
+
+    friend bool operator==(const ActivityBlock &, const ActivityBlock &) = default;
+};
+
+// The time spent in an app over the day.
+struct AppTime {
+    QString app; // appName() of the app
+    qint64 seconds = 0;
+
+    friend bool operator==(const AppTime &, const AppTime &) = default;
+};
+
+// The body of the query request for `day`'s window records while not AFK, in local time.
+QByteArray dayQuery(QDate day);
+
+// The spans of the server's answer to dayQuery(), or why it isn't one.
+std::expected<QList<Span>, QString> parseReply(const QByteArray &reply);
+
+// The last dot-separated part of an app id, capitalised: "org.kde.konsole" is "Konsole".
+QString appName(const QString &app);
+
+// A window title cut at the first " - " or " — ": "paper.tex - Overleaf" is "paper.tex".
+QString shortTitle(const QString &title);
+
+// The blocks of `day`: 15-minute slots with at least 5 minutes of records, each led by its app
+// with the most time, neighbouring slots of one app merged. Sorted, never overlapping.
+QList<ActivityBlock> activityBlocks(const QList<Span> &spans, QDate day);
+
+// The time per app within `day`, most first; apps with equal time by name.
+QList<AppTime> appTimes(const QList<Span> &spans, QDate day);
+
+} // namespace topdo

@@ -57,6 +57,6 @@ long term.
 ## Milestone 6: how the day really went
 
 - [x] Decide the design: [docs/design/activity.md](docs/design/activity.md).
-- [ ] `src/activity/`: blocks from ActivityWatch's records, and the client.
+- [x] `src/activity/`: blocks from ActivityWatch's records, and the client.
 - [ ] Today, open: the day as planned and as it happened, and a summary.
 - [ ] Check the open today column in the real top bar.

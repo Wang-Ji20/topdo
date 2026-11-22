@@ -9,7 +9,7 @@ On openSUSE Tumbleweed, to build and run:
 
 ```sh
 sudo zypper install cmake ninja gcc-c++ \
-    qt6-base-devel qt6-declarative-devel kf6-kwindowsystem-devel \
+    qt6-base-devel qt6-network-devel qt6-declarative-devel kf6-kwindowsystem-devel \
     akonadi-calendar-devel kf6-kcalendarcore-devel \
     google-poppins-fonts jetbrains-mono-fonts
 ```
@@ -23,6 +23,7 @@ sudo zypper install clang qt6-declarative-tools plasma6-sdk
 | Package | Gives |
 |---|---|
 | `qt6-base-devel` | Qt Core, and QTest for the tests |
+| `qt6-network-devel` | Qt Network, to ask ActivityWatch how the day went |
 | `qt6-declarative-devel` | QML and Qt Quick, and Qt Quick Test for the QML tests |
 | `kf6-kwindowsystem-devel` | `KWindowEffects`, to ask KWin for blur behind the panel |
 | `akonadi-calendar-devel`, `kf6-kcalendarcore-devel` | Today's events from the KDE calendar (Akonadi) |

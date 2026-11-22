@@ -11,8 +11,9 @@ src/core/               parse, edit and render a todo file; pure functions
 src/store/              read and write the file on disk, read the config
         |
         |   src/calendar/  today's events: pure day rules, read from Akonadi
+        |   src/activity/  how the day went: blocks from ActivityWatch
         |       |
-        +-- src/qml/    exposes the store and the calendar to QML
+        +-- src/qml/    exposes the store, the calendar and the activity to QML
         +-- src/cli/    the `topdo` command
         +-- src/mcp/    `topdo mcp`: tools for AI assistants
 plasmoid/               the badge and popup in the top bar (QML)
@@ -84,6 +85,14 @@ that names the file.
 also syncs Google calendars, read-only, and signals when they change. Only
 the QML plugin uses this layer; core, store, the CLI and the MCP server
 don't depend on it.
+
+**activity** shows how the day really went, from ActivityWatch (see
+[design/activity.md](design/activity.md)). `activity.h` is pure: the
+query for a day (`dayQuery`), the server's answer as `Span`s
+(`parseReply`), and the rules that turn spans into `ActivityBlock`s and
+`AppTime`s. `ActivityWatch` posts the query to the local server and
+signals when the answer arrives. Like calendar, only the QML plugin uses
+it.
 
 **Frontends** translate between their world and the store, and hold no
 logic of their own:
