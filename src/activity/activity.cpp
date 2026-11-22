@@ -23,6 +23,13 @@ RETURN = sort_by_timestamp(filter_period_intersect(win, afk));)";
 
 QDateTime dayStart(QDate day) { return {day, QTime(0, 0)}; }
 
+// "2026-11-22T00:00:00+01:00": the server rejects a time without its offset from UTC, which Qt
+// leaves out for local time.
+QString withOffset(const QDateTime &time) {
+    const QDateTime fixed = time.toOffsetFromUtc(time.offsetFromUtc());
+    return fixed.toString(Qt::ISODate);
+}
+
 std::expected<Span, QString> parseEvent(const QJsonValue &value) {
     const QJsonObject event = value.toObject();
     const QJsonObject data = event.value(QStringLiteral("data")).toObject();
@@ -116,8 +123,8 @@ void addTitles(QMap<QString, qint64> &into, const QMap<QString, qint64> &titles)
 } // namespace
 
 QByteArray dayQuery(QDate day) {
-    const QString from = dayStart(day).toString(Qt::ISODate);
-    const QString to = dayStart(day.addDays(1)).toString(Qt::ISODate);
+    const QString from = withOffset(dayStart(day));
+    const QString to = withOffset(dayStart(day.addDays(1)));
     const QJsonObject request{
         {QStringLiteral("timeperiods"), QJsonArray{from + u'/' + to}},
         {QStringLiteral("query"), QJsonArray{QString::fromUtf8(Query)}},

@@ -72,6 +72,9 @@ class TestActivity : public QObject {
         const QString period = request.value("timeperiods").toArray().first().toString();
         const QStringList ends = period.split(u'/');
         QCOMPARE(ends.size(), 2);
+        // The server rejects times without an offset from UTC.
+        const QDateTime from = QDateTime::fromString(ends.at(0), Qt::ISODate);
+        QCOMPARE_NE(from.timeSpec(), Qt::LocalTime);
         QCOMPARE(QDateTime::fromString(ends.at(0), Qt::ISODate), at(0));
         QCOMPARE(QDateTime::fromString(ends.at(1), Qt::ISODate), at(0).addDays(1));
         const QString query = request.value("query").toArray().first().toString();
