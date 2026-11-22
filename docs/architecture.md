@@ -19,6 +19,11 @@ src/store/              read and write the file on disk, read the config
 plasmoid/               the badge and popup in the top bar (QML)
 ```
 
+Apart from the layers, `worker/` holds the sync server: a Cloudflare
+Worker in JavaScript that stores one `todo.txt` in R2 and writes it only
+over the version the writer last read. It knows nothing of the format;
+the devices merge. See [design/sync.md](design/sync.md).
+
 ## Layers
 
 **core** turns text into a `Document` and back, and applies edits to a

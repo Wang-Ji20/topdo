@@ -128,6 +128,39 @@ theme=paper
 The widget reads the file when it starts; after a change, restart Plasma
 with `systemctl --user restart plasma-plasmashell`.
 
+## Run your own sync server
+
+topdo can keep `todo.txt` in sync between devices through a small server
+on your Cloudflare account (a Worker and an R2 bucket; see
+[design/sync.md](design/sync.md)). Its code is in `worker/`. It needs
+Node.js and the npm packages in `worker/package.json`; the rest of topdo
+doesn't.
+
+Test it locally:
+
+```sh
+cd worker
+npm install
+npm test
+```
+
+Set it up once (the login opens a browser):
+
+```sh
+npx wrangler login
+npx wrangler r2 bucket create topdo
+(umask 077 && openssl rand -hex 32 > ~/.config/topdo/token)
+npx wrangler secret put TOKEN < ~/.config/topdo/token
+npx wrangler deploy        # prints the address: https://topdo.<account>.workers.dev
+```
+
+Check it:
+
+```sh
+curl -H "Authorization: Bearer $(cat ~/.config/topdo/token)" \
+    https://topdo.<account>.workers.dev/todo.txt     # 404 until the first sync
+```
+
 ## Let an AI assistant use your list
 
 `topdo mcp` is an MCP server: an AI assistant starts it and calls its

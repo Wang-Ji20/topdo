@@ -1,0 +1,63 @@
+// The sync server, run in Cloudflare's local Workers runtime with an in-memory R2 bucket.
+import { env, SELF } from "cloudflare:test";
+import { beforeEach, describe, expect, it } from "vitest";
+
+const Url = "https://topdo.test/todo.txt";
+const Auth = { Authorization: "Bearer test-token" };
+
+function get(headers = Auth) {
+  return SELF.fetch(Url, { headers });
+}
+
+function put(body, headers) {
+  return SELF.fetch(Url, { method: "PUT", body, headers: { ...Auth, ...headers } });
+}
+
+describe("the sync server", () => {
+  beforeEach(async () => {
+    await env.BUCKET.delete("todo.txt");
+  });
+
+  it("refuses a missing or wrong token", async () => {
+    expect((await get({})).status).toBe(401);
+    expect((await get({ Authorization: "Bearer guess" })).status).toBe(401);
+  });
+
+  it("has nothing before the first write", async () => {
+    expect((await get()).status).toBe(404);
+  });
+
+  it("creates the file once", async () => {
+    const created = await put("Buy milk\n", { "If-None-Match": "*" });
+    expect(created.status).toBe(200);
+    const again = await put("Other\n", { "If-None-Match": "*" });
+    expect(again.status).toBe(412);
+    const read = await get();
+    expect(await read.text()).toBe("Buy milk\n");
+    expect(read.headers.get("ETag")).toBe(created.headers.get("ETag"));
+  });
+
+  it("writes over the version the writer read, and only that one", async () => {
+    const created = await put("Buy milk\n", { "If-None-Match": "*" });
+    const first = created.headers.get("ETag");
+    const desktop = await put("x Buy milk\n", { "If-Match": first });
+    expect(desktop.status).toBe(200);
+    const phone = await put("Buy milk +Shop\n", { "If-Match": first });
+    expect(phone.status).toBe(412);
+    expect(await (await get()).text()).toBe("x Buy milk\n");
+  });
+
+  it("refuses a blind write", async () => {
+    expect((await put("Buy milk\n", {})).status).toBe(428);
+  });
+
+  it("refuses a file far too large for a todo list", async () => {
+    const huge = "x".repeat(2 * 1024 * 1024);
+    expect((await put(huge, { "If-None-Match": "*" })).status).toBe(413);
+  });
+
+  it("serves only todo.txt, by GET and PUT", async () => {
+    expect((await SELF.fetch("https://topdo.test/other", { headers: Auth })).status).toBe(404);
+    expect((await SELF.fetch(Url, { method: "DELETE", headers: Auth })).status).toBe(405);
+  });
+});

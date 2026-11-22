@@ -67,8 +67,9 @@ long term.
 - [x] Decide the design: [docs/design/sync.md](docs/design/sync.md); no
       end-to-end encryption for now.
 - [x] `core`: `merge3()` with its property tests.
-- [ ] `worker/`: the Worker, its tests, deployed with `wrangler` to the
-      maintainer's account; an R2 bucket and the token as a Worker secret.
+- [x] `worker/`: the Worker and its tests.
+- [ ] Deploy the Worker with `wrangler` to the maintainer's account; an R2
+      bucket and the token as a Worker secret.
 - [ ] `src/sync/`: the client and the base file; `topdo sync`.
 - [ ] The widget syncs at start, after edits and every minute; the badge
       shows when it is offline.
