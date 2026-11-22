@@ -169,6 +169,14 @@ class TestStore : public QObject {
         QCOMPARE(topdo::configuredDir(configFile), dir);
     }
 
+    void readsTheSyncServerFromTheConfig() {
+        const QTemporaryDir temporary;
+        const QString configFile = temporary.filePath("topdo.conf");
+        QCOMPARE(topdo::configuredSyncServer(configFile), QString());
+        writeFile(configFile, "sync=https://topdo.example.workers.dev\n");
+        QCOMPARE(topdo::configuredSyncServer(configFile), "https://topdo.example.workers.dev");
+    }
+
     void readsTheThemeFromTheConfig_data() {
         QTest::addColumn<QByteArray>("config");
         QTest::addColumn<QString>("theme");

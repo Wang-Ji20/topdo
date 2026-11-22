@@ -1,10 +1,13 @@
-# Generator of random todo files for property tests; see AGENTS.md, "Testing".
+# Generator of random todo files for property tests (see AGENTS.md, "Testing"), and a fake sync
+# server for tests of the sync client.
 add_library(topdotestsupport STATIC
+    support/fakesyncserver.cpp
+    support/fakesyncserver.h
     support/randomfile.cpp
     support/randomfile.h
 )
 target_include_directories(topdotestsupport PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/support)
-target_link_libraries(topdotestsupport PUBLIC Qt6::Core)
+target_link_libraries(topdotestsupport PUBLIC Qt6::Core Qt6::Network)
 
 # A QTest executable registered with CTest. Golden files are read from tests/data/.
 function(topdo_add_test name)
@@ -29,6 +32,10 @@ add_test(NAME tst_mcp COMMAND tst_mcp)
 add_executable(tst_day calendar/tst_day.cpp)
 target_link_libraries(tst_day PRIVATE topdoday Qt6::Test)
 add_test(NAME tst_day COMMAND tst_day)
+
+add_executable(tst_sync sync/tst_sync.cpp)
+target_link_libraries(tst_sync PRIVATE topdosync topdotestsupport Qt6::Test)
+add_test(NAME tst_sync COMMAND tst_sync)
 
 add_executable(tst_activity activity/tst_activity.cpp)
 target_link_libraries(tst_activity PRIVATE topdoactivity Qt6::Test)

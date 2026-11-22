@@ -20,6 +20,14 @@ QString configuredDir(const QString &configFile);
 // none, is "plasma". See docs/design/widget.md, "Themes".
 QString configuredTheme(const QString &configFile);
 
+// The sync server's address: the `sync` key of the config file, or empty for no sync. See
+// docs/design/sync.md.
+QString configuredSyncServer(const QString &configFile);
+
+// ~/.config/topdo/token: the sync server's secret token, kept out of the config file so that it
+// can sit in a dotfiles repository.
+QString defaultTokenFile();
+
 // The todo file in a todo folder.
 QString todoFilePath(const QString &dir);
 

@@ -47,6 +47,17 @@ QString configuredDir(const QString &configFile) {
     return expandHome(dir);
 }
 
+QString configuredSyncServer(const QString &configFile) {
+    const QSettings settings(configFile, QSettings::IniFormat);
+    return settings.value("sync").toString();
+}
+
+QString defaultTokenFile() {
+    const QString configHome =
+        QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation);
+    return configHome + u"/topdo/token";
+}
+
 QString configuredTheme(const QString &configFile) {
     const QSettings settings(configFile, QSettings::IniFormat);
     const QString theme = settings.value("theme").toString();

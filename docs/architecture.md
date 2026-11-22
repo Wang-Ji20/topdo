@@ -12,9 +12,10 @@ src/store/              read and write the file on disk, read the config
         |
         |   src/calendar/  today's events: pure day rules, read from Akonadi
         |   src/activity/  how the day went: blocks from ActivityWatch
+        |   src/sync/      sync the todo file with the server on Cloudflare
         |       |
         +-- src/qml/    exposes the store, the calendar and the activity to QML
-        +-- src/cli/    the `topdo` command
+        +-- src/cli/    the `topdo` command (uses sync)
         +-- src/mcp/    `topdo mcp`: tools for AI assistants
 plasmoid/               the badge and popup in the top bar (QML)
 ```
@@ -100,6 +101,14 @@ query for a day (`dayQuery`), the server's answer as `Span`s
 `AppTime`s. `ActivityWatch` posts the query to the local server and
 signals when the answer arrives. Like calendar, only the QML plugin uses
 it.
+
+**sync** syncs the todo file with the sync server (see
+[design/sync.md](design/sync.md)). `SyncClient` fetches the server's file,
+merges it with core's `merge3()` and the last agreed version, saves the
+result through the store's `update()`, and sends it back over the version
+it fetched, starting again if another device wrote in between.
+`syncstate.h` keeps the last agreed version in `~/.local/state/topdo/`
+and reads the token file. The CLI uses this layer; the widget will.
 
 **Frontends** translate between their world and the store, and hold no
 logic of their own:
