@@ -47,6 +47,13 @@ describe("the sync server", () => {
     expect(await (await get()).text()).toBe("x Buy milk\n");
   });
 
+  // Cloudflare weakens the ETag of a compressed answer to W/"...", and clients send it back so.
+  it("accepts the version Cloudflare weakened", async () => {
+    const created = await put("Buy milk\n", { "If-None-Match": "*" });
+    const weak = `W/${created.headers.get("ETag")}`;
+    expect((await put("x Buy milk\n", { "If-Match": weak })).status).toBe(200);
+  });
+
   it("refuses a blind write", async () => {
     expect((await put("Buy milk\n", {})).status).toBe(428);
   });

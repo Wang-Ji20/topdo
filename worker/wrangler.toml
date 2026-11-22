@@ -5,4 +5,4 @@ compatibility_date = "2026-11-01"
 
 [[r2_buckets]]
 binding = "BUCKET"
-bucket_name = "topdo"
+bucket_name = "topdo-sync"

@@ -155,7 +155,7 @@ Set it up once (the login opens a browser):
 
 ```sh
 npx wrangler login
-npx wrangler r2 bucket create topdo
+npx wrangler r2 bucket create topdo-sync
 (umask 077 && openssl rand -hex 32 > ~/.config/topdo/token)
 npx wrangler secret put TOKEN < ~/.config/topdo/token
 npx wrangler deploy        # prints the address: https://topdo.<account>.workers.dev

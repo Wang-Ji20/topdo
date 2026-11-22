@@ -24,6 +24,12 @@ function authorized(request, env) {
   return crypto.subtle.timingSafeEqual(given, expected);
 }
 
+// abc from "abc" or W/"abc": Cloudflare weakens the ETag of a compressed answer, and the
+// version is the same either way.
+function bareEtag(etag) {
+  return etag.replace(/^W\//, "").replaceAll('"', "");
+}
+
 async function read(env) {
   const file = await env.BUCKET.get(Key);
   if (file === null) {
@@ -49,7 +55,7 @@ async function write(request, env) {
   if (ifNoneMatch === "*" && (await env.BUCKET.head(Key)) !== null) {
     return answer(412, "todo.txt exists");
   }
-  const onlyIf = ifMatch === null ? undefined : { etagMatches: ifMatch.replaceAll('"', "") };
+  const onlyIf = ifMatch === null ? undefined : { etagMatches: bareEtag(ifMatch) };
   const written = await env.BUCKET.put(Key, body, { onlyIf });
   if (written === null) {
     return answer(412, "todo.txt has changed since that version");
