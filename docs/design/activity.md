@@ -82,8 +82,15 @@ last part `app` is skipped: `org.kde.kdeconnect.app` is `Kdeconnect`.
 - Left, the **day**: an hour ruler from 00:00 to 24:00 with two lanes,
   the calendar's events as planned and the blocks as they happened, and
   a line at now. It scrolls and opens with now a third of the way down.
+- **A colour per app**: the first app of the day takes the first
+  colour, the next app the next, so colours stay put as the day goes
+  on. The colours share the accent's saturation and lightness, their
+  hues a golden angle apart from it and from each other, so they belong
+  to the theme (Plasma or paper) and stand apart from the planned
+  lane, which is in the accent colour. A block is a pale fill with a
+  stripe of its colour at the left edge.
 - Right, the **summary**: the time at the computer so far and the top
-  apps with a bar each, then the events as a list, then the day's todos
+  apps with a bar each, in their colours, so the bars are the legend, then the events as a list, then the day's todos
   (see [project-today.md](project-today.md#the-days-todos)).
 - The column at rest is unchanged.
 

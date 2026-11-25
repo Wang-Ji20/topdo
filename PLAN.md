@@ -106,7 +106,7 @@ long term.
 ## Milestone 10: a clearer today column, folding, deadlines
 
 - [x] ActivityWatch: up to two apps per slot, overlapping blocks side by side.
-- [ ] ActivityWatch: a colour per app, from the theme, the summary bars as legend.
+- [x] ActivityWatch: a colour per app, from the theme, the summary bars as legend.
 - [ ] The today column at rest: the date and the time.
 - [ ] The todo column: fold groups and subtasks.
 - [ ] Deadlines: `ddl.txt` in the todo folder, entered in the panel, the

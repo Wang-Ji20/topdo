@@ -248,6 +248,16 @@ QList<ActivityBlock> activityBlocks(const QList<Span> &spans, QDate day) {
     return laidOut(result);
 }
 
+QStringList appsInOrder(const QList<ActivityBlock> &blocks) {
+    QStringList apps;
+    for (const ActivityBlock &block : blocks) {
+        if (!apps.contains(block.app)) {
+            apps.append(block.app);
+        }
+    }
+    return apps;
+}
+
 QList<AppTime> appTimes(const QList<Span> &spans, QDate day) {
     QMap<QString, qint64> seconds;
     for (const Span &span : spans) {

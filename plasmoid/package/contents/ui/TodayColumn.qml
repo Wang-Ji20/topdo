@@ -192,7 +192,7 @@ ColumnLayout {
                             width: parent.width * app.modelData.seconds / today.day.apps[0].seconds
                             height: parent.height
                             radius: height / 2
-                            color: today.style.withAlpha(today.style.text, 0.3)
+                            color: today.style.appColour(app.modelData.colour) // the legend of the actual lane
                         }
                     }
 

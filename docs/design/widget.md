@@ -202,7 +202,9 @@ day. The data is in
   `google-poppins-fonts`.)
 - **Colour:** greys, plus the Plasma theme's highlight colour as the only
   accent (selection, progress, now). Red and amber only for late and soon
-  due dates; the theme's positive green only for the done dots.
+  due dates; the theme's positive green only for the done dots; a
+  colour per app in the today column's actual lane (see
+  [activity.md](activity.md)).
 - **Height:** about 430 px for the overview. Opening a column grows the
   panel to the full height of the screen below the top bar, so a long
   todo list or a whole day fits.

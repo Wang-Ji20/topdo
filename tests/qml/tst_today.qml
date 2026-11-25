@@ -61,7 +61,8 @@ Item {
                 "end": root.at(11, 20),
                 "active": 7800,
                 "lane": 0,
-                "shared": true
+                "shared": true,
+                "colour": 0
             },
             {
                 "app": "Edge",
@@ -70,17 +71,20 @@ Item {
                 "end": root.at(10, 30),
                 "active": 1200,
                 "lane": 1,
-                "shared": true
+                "shared": true,
+                "colour": 1
             }
         ]
         property var apps: [
             {
                 "app": "Konsole",
-                "seconds": 7800
+                "seconds": 7800,
+                "colour": 0
             },
             {
                 "app": "Edge",
-                "seconds": 1200
+                "seconds": 1200,
+                "colour": 1
             }
         ]
         property real activeSeconds: 9000
@@ -139,6 +143,13 @@ Item {
             compare(view.yOf(root.at(23, 59)) < view.contentHeight, true);
             verify(view.contentY > 0, "now is in view, not midnight");
             column.open = false;
+        }
+
+        function test_appsHaveTheirOwnColours() {
+            const style = column.style;
+            verify(!Qt.colorEqual(style.appColour(0), style.appColour(1)));
+            verify(!Qt.colorEqual(style.appColour(0), style.accent), "blocks stand apart from the planned events");
+            compare(style.appColour(-1).a, 0.3, "an app without a block is grey");
         }
 
         function test_overlappingBlocksSitSideBySide() {

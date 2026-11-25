@@ -27,6 +27,19 @@ QtObject {
     readonly property real unit: Kirigami.Units.gridUnit
     readonly property real radius: unit
 
+    // The colour of the app at place `index` in the day (TodayModel's colour), or a grey for -1.
+    // Hues step from the accent's by the golden angle, so neighbours differ most; saturation and
+    // lightness are the accent's, kept readable, so the colours belong to the theme.
+    function appColour(index: int): color {
+        if (index < 0) {
+            return withAlpha(text, 0.3);
+        }
+        const hue = (accent.hslHue + (index + 1) * 0.381966) % 1;
+        const saturation = Math.max(0.45, Math.min(0.75, accent.hslSaturation));
+        const lightness = Math.max(0.4, Math.min(0.6, accent.hslLightness));
+        return Qt.hsla(hue, saturation, lightness, 1);
+    }
+
     function withAlpha(colour: color, alpha: real): color {
         return Qt.rgba(colour.r, colour.g, colour.b, alpha);
     }

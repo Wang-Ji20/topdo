@@ -126,18 +126,26 @@ Flickable {
                 width: modelData.shared ? half : view.laneWidth
                 height: Math.max(2, view.yOf(modelData.end) - y)
                 radius: view.style.unit * 0.2
-                color: view.style.withAlpha(view.style.text, 0.14)
+                color: view.style.withAlpha(view.style.appColour(modelData.colour), 0.3)
+
+                // A stripe of the app's colour at the left edge.
+                Rectangle {
+                    width: Math.max(2, view.style.unit * 0.18)
+                    height: parent.height
+                    radius: parent.radius
+                    color: view.style.appColour(actual.modelData.colour)
+                }
 
                 Text {
                     anchors.fill: parent
-                    anchors.leftMargin: view.style.unit * 0.3
+                    anchors.leftMargin: view.style.unit * 0.45
                     anchors.rightMargin: view.style.unit * 0.3
                     visible: parent.height >= view.style.unit * 0.7
                     text: `${actual.modelData.app} · ${actual.modelData.title}`
                     elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
                     clip: true
-                    color: view.style.mid
+                    color: view.style.text
                     font.family: view.style.geometric
                     font.pixelSize: view.style.unit * 0.55
                 }

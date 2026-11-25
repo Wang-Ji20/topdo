@@ -208,6 +208,18 @@ class TestActivity : public QObject {
         QCOMPARE(blocks.first().app, QString("VSCode"));
     }
 
+    void ordersAppsByTheirFirstBlock() {
+        const QList<Span> spans{
+            span("org.kde.konsole", "a", at(11), 20),
+            span("microsoft-edge", "b", at(9), 20),
+            span("org.kde.konsole", "a", at(13), 20),
+        };
+
+        const QList<ActivityBlock> blocks = topdo::activityBlocks(spans, testDay());
+
+        QCOMPARE(topdo::appsInOrder(blocks), (QStringList{"Microsoft-edge", "Konsole"}));
+    }
+
     void skipsSlotsWithLittleTime() {
         const QList<Span> spans{span("org.kde.konsole", "fish", at(9, 0), 4)};
         QVERIFY(topdo::activityBlocks(spans, testDay()).isEmpty());

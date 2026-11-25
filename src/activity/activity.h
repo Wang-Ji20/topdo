@@ -5,6 +5,7 @@
 #include <QDateTime>
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 #include <expected>
 
@@ -60,6 +61,10 @@ QString shortTitle(const QString &title);
 // laid out in two lanes. Sorted by start; at most two cover any moment. See
 // docs/design/activity.md, "From records to blocks".
 QList<ActivityBlock> activityBlocks(const QList<Span> &spans, QDate day);
+
+// The apps of the blocks in the order they first appear in the day: the today column gives each a
+// colour by its place, so an app keeps its colour as the day goes on.
+QStringList appsInOrder(const QList<ActivityBlock> &blocks);
 
 // The time per app within `day`, most first; apps with equal time by name.
 QList<AppTime> appTimes(const QList<Span> &spans, QDate day);

@@ -28,9 +28,11 @@ class TodayModel : public QObject {
     // Whether ActivityWatch answered the last query.
     Q_PROPERTY(bool tracked READ tracked NOTIFY changed)
     // One map per block of the day: app, title, start, end (QDateTime), active (seconds), and
-    // lane (0 or 1) and shared, for blocks that overlap.
+    // lane (0 or 1) and shared, for blocks that overlap, and colour: the app's place in
+    // appsInOrder(), which picks its colour.
     Q_PROPERTY(QVariantList activity READ activity NOTIFY changed)
-    // One map per app, most time first: app and seconds.
+    // One map per app, most time first: app, seconds and colour (as for activity; -1 for an app
+    // without a block).
     Q_PROPERTY(QVariantList apps READ apps NOTIFY changed)
     // The seconds at the computer today, all apps together.
     Q_PROPERTY(qint64 activeSeconds READ activeSeconds NOTIFY changed)
@@ -60,6 +62,7 @@ class TodayModel : public QObject {
     ActivityWatch m_activityWatch;
     QList<ActivityBlock> m_blocks;
     QList<AppTime> m_apps;
+    QStringList m_appOrder; // appsInOrder() of m_blocks
     QTimer m_clock;
     QDateTime m_now;
     QList<Event> m_events;

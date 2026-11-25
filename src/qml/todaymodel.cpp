@@ -20,7 +20,8 @@ QVariantMap eventMap(const Event &event) {
     };
 }
 
-QVariantMap blockMap(const ActivityBlock &block) {
+// `colour` is the app's place in appsInOrder(), or -1 for an app without a block.
+QVariantMap blockMap(const ActivityBlock &block, int colour) {
     return {
         {QStringLiteral("app"), block.app},
         {QStringLiteral("title"), block.title},
@@ -29,13 +30,15 @@ QVariantMap blockMap(const ActivityBlock &block) {
         {QStringLiteral("active"), block.activeSeconds},
         {QStringLiteral("lane"), block.lane},
         {QStringLiteral("shared"), block.shared},
+        {QStringLiteral("colour"), colour},
     };
 }
 
-QVariantMap appMap(const AppTime &time) {
+QVariantMap appMap(const AppTime &time, int colour) {
     return {
         {QStringLiteral("app"), time.app},
         {QStringLiteral("seconds"), time.seconds},
+        {QStringLiteral("colour"), colour},
     };
 }
 
@@ -61,7 +64,7 @@ QVariantList TodayModel::events() const {
 QVariantList TodayModel::activity() const {
     QVariantList blocks;
     for (const ActivityBlock &block : m_blocks) {
-        blocks.append(blockMap(block));
+        blocks.append(blockMap(block, static_cast<int>(m_appOrder.indexOf(block.app))));
     }
     return blocks;
 }
@@ -69,7 +72,7 @@ QVariantList TodayModel::activity() const {
 QVariantList TodayModel::apps() const {
     QVariantList apps;
     for (const AppTime &time : m_apps) {
-        apps.append(appMap(time));
+        apps.append(appMap(time, static_cast<int>(m_appOrder.indexOf(time.app))));
     }
     return apps;
 }
@@ -100,6 +103,7 @@ void TodayModel::reload() {
 void TodayModel::summarise() {
     m_blocks = activityBlocks(m_activityWatch.spans(), m_now.date());
     m_apps = appTimes(m_activityWatch.spans(), m_now.date());
+    m_appOrder = appsInOrder(m_blocks);
     Q_EMIT changed();
 }
 
