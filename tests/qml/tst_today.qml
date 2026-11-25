@@ -137,6 +137,22 @@ Item {
             compare(strip.xOf(24), strip.width);
         }
 
+        function test_stripLabelsTheStarts() {
+            const strip = findChild(column, "strip");
+            compare(strip.labelled.map(event => event.title), ["Standup", "Review"]);
+            const saved = fakeDay.events;
+            fakeDay.events = [saved[0], saved[1],
+                {
+                    "title": "Coffee",
+                    "start": root.at(9, 45),
+                    "end": root.at(10, 0),
+                    "allDay": false
+                },
+                saved[2]];
+            compare(strip.labelled.map(event => event.title), ["Standup", "Review"], "Coffee's label would run into Standup's");
+            fakeDay.events = saved;
+        }
+
         function test_writesDurations() {
             compare(column.duration(18 * 60), "18 min");
             compare(column.duration(3 * 3600 + 2 * 60), "3 h 02");

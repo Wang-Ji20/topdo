@@ -123,7 +123,7 @@ long term.
 ## Milestone 11: the today column as a calendar
 
 - [x] Decide the design: [docs/design/calendar.md](docs/design/calendar.md).
-- [ ] The strip at rest: ticks and start times.
+- [x] The strip at rest: ticks and start times.
 - [ ] `src/calendar/`: the folded timeline; location, calendar and colour of an event.
 - [ ] `TodayModel`: a shown day, the month's marks, the 7-day agenda.
 - [ ] The open column: Page Up, Page Down and Home; the folded timeline.

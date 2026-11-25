@@ -431,24 +431,79 @@ ColumnLayout {
         font.letterSpacing: today.style.unit * 0.1
     }
 
-    // The day strip, at rest.
+    // The day strip, at rest: a scale from 00 to 24, the events as bars with their start times
+    // above them, and a ring at now. See "The column at rest" in docs/design/calendar.md.
     Item {
         id: strip
 
         objectName: "strip"
+
+        readonly property real line: today.style.unit * 1.3
+        // The events whose start time fits: a label that would run into the one before is left
+        // out.
+        readonly property var labelled: {
+            const gap = today.style.unit * 0.4;
+            let free = 0;
+            return today.timed.filter(event => {
+                const x = strip.xOf(today.hourOf(event.start));
+                if (x < free) {
+                    return false;
+                }
+                free = x + startMetrics.width + gap;
+                return true;
+            });
+        }
+
         function xOf(hour: real): real {
             return Math.max(0, Math.min(1, hour / 24)) * strip.width;
         }
 
         visible: !today.open
         Layout.fillWidth: true
-        implicitHeight: today.style.unit * 1.5
+        implicitHeight: today.style.unit * 2.3
+
+        TextMetrics {
+            id: startMetrics
+
+            font.family: today.style.mono
+            font.pixelSize: today.style.unit * 0.48
+            text: "00:00"
+        }
+
+        Repeater {
+            model: strip.labelled
+
+            Text {
+                required property var modelData
+
+                objectName: "startLabel"
+                x: Math.min(strip.xOf(today.hourOf(modelData.start)), strip.width - width)
+                text: today.clock(modelData.start)
+                color: modelData.end > today.day.now ? today.style.mid : today.style.dim
+                font: startMetrics.font
+            }
+        }
 
         Rectangle {
-            y: today.style.unit * 0.6
+            y: strip.line
             width: parent.width
             height: 1
             color: today.style.hair
+        }
+
+        // A tick every 3 hours, taller every 6.
+        Repeater {
+            model: 9
+
+            Rectangle {
+                required property int index
+
+                x: Math.min(strip.xOf(index * 3), strip.width - width)
+                y: strip.line
+                width: 1
+                height: today.style.unit * (index % 2 === 0 ? 0.35 : 0.2)
+                color: today.style.hair
+            }
         }
 
         Repeater {
@@ -458,7 +513,7 @@ ColumnLayout {
                 required property var modelData
 
                 x: strip.xOf(today.hourOf(modelData.start))
-                y: today.style.unit * 0.42
+                y: strip.line - height / 2
                 width: Math.max(2, strip.xOf(today.hourOf(modelData.end)) - x)
                 height: today.style.unit * 0.4
                 color: modelData.end > today.day.now ? today.style.mid : today.style.dim
@@ -467,7 +522,7 @@ ColumnLayout {
 
         Rectangle {
             x: strip.xOf(today.hourOf(today.day.now)) - width / 2
-            y: today.style.unit * 0.25
+            y: strip.line - height / 2
             width: today.style.unit * 0.75
             height: width
             radius: width / 2
@@ -482,8 +537,8 @@ ColumnLayout {
             Text {
                 required property int modelData
 
-                x: Math.min(strip.xOf(modelData), strip.width - width)
-                y: today.style.unit * 0.95
+                x: Math.max(0, Math.min(strip.xOf(modelData) - width / 2, strip.width - width))
+                y: strip.line + today.style.unit * 0.45
                 text: String(modelData).padStart(2, "0")
                 color: today.style.dim
                 font.family: today.style.mono
