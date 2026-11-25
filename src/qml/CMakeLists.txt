@@ -4,6 +4,8 @@
 set(TOPDO_QML_SOURCES
     config.cpp
     config.h
+    deadlinemodel.cpp
+    deadlinemodel.h
     projectmodel.cpp
     projectmodel.h
     sync.cpp

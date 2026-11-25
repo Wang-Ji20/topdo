@@ -136,7 +136,9 @@ logic of their own:
   a todo and return the row it lands on. `fold`, `unfold` and
   `setGroupFolded` fold the list (see `folds.h`); a folded group shows as
   one row whose `groupLine` role is set. An edit changes only the rows
-  that differ, so the view keeps its scroll position. `ProjectModel`
+  that differ, so the view keeps its scroll position. `DeadlineModel`
+  lists `ddl.txt` the same way, nearest first, with the 3 nearest as a
+  property for the today column at rest. `ProjectModel`
   shows one project of the same `TodoModel` for the project column: its
   milestones with their steps, and the list of projects to choose from.
   `TodayModel` offers today's events from `AkonadiCalendar`, the next
