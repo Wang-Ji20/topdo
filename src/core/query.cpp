@@ -56,6 +56,19 @@ void appendTree(const TodoList &list,
     }
 }
 
+// The shown todos with the same parent as `todo`, in the same group, in their order.
+QList<qsizetype> shownSiblings(const TodoList &list, const QList<qsizetype> &rows, qsizetype todo) {
+    const Todo &item = list.todos.at(todo);
+    QList<qsizetype> siblings;
+    for (const qsizetype row : rows) {
+        const Todo &other = list.todos.at(row);
+        if (other.parent == item.parent && other.section == item.section) {
+            siblings.append(row);
+        }
+    }
+    return siblings;
+}
+
 } // namespace
 
 QList<qsizetype> filterTodos(const TodoList &list, const QString &filter, bool showDone) {
@@ -121,6 +134,58 @@ QList<qsizetype> dueOn(const TodoList &list, QDate day) {
         }
     }
     return due;
+}
+
+std::optional<Place>
+nudgedPlace(const TodoList &list, const QList<qsizetype> &rows, qsizetype todo, Nudge nudge) {
+    const Todo &item = list.todos.at(todo);
+    const QList<qsizetype> siblings = shownSiblings(list, rows, todo);
+    const qsizetype at = siblings.indexOf(todo);
+    switch (nudge) {
+    case Nudge::Up:
+        if (at == 0) {
+            return std::nullopt;
+        }
+        return Place{
+            .parent = item.parent,
+            .section = item.section,
+            .before = siblings.at(at - 1),
+            .after = std::nullopt,
+        };
+    case Nudge::Down:
+        if (at + 1 == siblings.size()) {
+            return std::nullopt;
+        }
+        return Place{
+            .parent = item.parent,
+            .section = item.section,
+            .before = std::nullopt,
+            .after = siblings.at(at + 1),
+        };
+    case Nudge::In:
+        if (at == 0) {
+            return std::nullopt;
+        }
+        return Place{
+            .parent = siblings.at(at - 1),
+            .section = item.section,
+            .before = std::nullopt,
+            .after = std::nullopt,
+        };
+    case Nudge::Out: {
+        if (item.parent < 0) {
+            return std::nullopt;
+        }
+        const Todo &parent = list.todos.at(item.parent);
+        return Place{
+            .parent = parent.parent,
+            .section = parent.section,
+            .before = std::nullopt,
+            .after = item.parent,
+        };
+    }
+    }
+    return std::nullopt;
 }
 
 QStringList listLines(const Document &document, bool all) {

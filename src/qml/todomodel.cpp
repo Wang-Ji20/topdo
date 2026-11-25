@@ -58,6 +58,20 @@ QList<qsizetype> keptRows(const QList<qsizetype> &rows, qsizetype at, qsizetype 
     return kept;
 }
 
+Nudge nudgeOf(TodoModel::Direction direction) {
+    switch (direction) {
+    case TodoModel::Direction::Up:
+        return Nudge::Up;
+    case TodoModel::Direction::Down:
+        return Nudge::Down;
+    case TodoModel::Direction::In:
+        return Nudge::In;
+    case TodoModel::Direction::Out:
+        return Nudge::Out;
+    }
+    return Nudge::Up;
+}
+
 } // namespace
 
 TodoModel::TodoModel(QObject *parent)
@@ -218,6 +232,31 @@ void TodoModel::remove(int number) {
     }
     m_removed.append(*block);
     Q_EMIT canUndoRemoveChanged();
+}
+
+int TodoModel::move(int number, Direction direction) {
+    if (!m_filter.isEmpty()) {
+        return -1; // a filtered list doesn't show the levels
+    }
+    std::optional<qsizetype> line;
+    const auto change = [this, direction, &line](const Document &document, qsizetype todo) {
+        const TodoList list = findTodos(document);
+        const QList<qsizetype> rows = filterTodos(list, m_filter, m_showDone);
+        const std::optional<Place> place = nudgedPlace(list, rows, todo, nudgeOf(direction));
+        if (!place) {
+            return document;
+        }
+        line = movedLine(document, todo, *place);
+        return moveTodo(document, todo, *place);
+    };
+    if (!editTodo(number, change) || !line) {
+        return -1;
+    }
+    const auto onLine = [this, &line](qsizetype todo) {
+        return m_list.todos.at(todo).line == *line;
+    };
+    const auto row = std::ranges::find_if(m_rows, onLine);
+    return row == m_rows.end() ? -1 : static_cast<int>(std::distance(m_rows.begin(), row));
 }
 
 // The block goes back at its old line. If the file changed above it since, that line may now be

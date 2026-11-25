@@ -24,6 +24,13 @@ FocusScope {
     readonly property string typed: input.text.trim()
     readonly property bool hasAddRow: !busy && typed !== ""
     readonly property int rowCount: list.count + (hasAddRow ? 1 : 0)
+    // The keys that, with Alt, move the highlighted todo.
+    readonly property var nudges: ({
+            [Qt.Key_Up]: TodoModel.Direction.Up,
+            [Qt.Key_Down]: TodoModel.Direction.Down,
+            [Qt.Key_Right]: TodoModel.Direction.In,
+            [Qt.Key_Left]: TodoModel.Direction.Out
+        })
 
     function roleAt(row: int, role: int): var {
         return column.todos.data(column.todos.index(row, 0), role);
@@ -86,6 +93,18 @@ FocusScope {
         }
         column.subtaskOf = -1;
         input.clear();
+    }
+
+    // Alt+arrows: moves the highlighted todo, and the highlight with it.
+    function nudge(direction: int) {
+        if (column.highlight >= list.count) {
+            return;
+        }
+        const row = column.todos.move(column.roleAt(column.highlight, TodoModel.NumberRole), direction);
+        if (row >= 0) {
+            column.highlight = row;
+            column.move(0);
+        }
     }
 
     function remove() {
@@ -161,6 +180,7 @@ FocusScope {
                     Keys.onPressed: event => {
                         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
                         const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+                        const alt = (event.modifiers & Qt.AltModifier) !== 0;
                         const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
                         if (column.editing >= 0) {
                             if (enter) {
@@ -182,6 +202,8 @@ FocusScope {
                             } else {
                                 return;
                             }
+                        } else if (alt && input.text === "" && column.nudges[event.key] !== undefined) {
+                            column.nudge(column.nudges[event.key]);
                         } else if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) {
                             column.move(1);
                         } else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) {

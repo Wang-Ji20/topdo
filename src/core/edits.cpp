@@ -156,9 +156,10 @@ qsizetype insertionLine(const Document &document,
     if (place.before) {
         return list.todos.at(*place.before).line;
     }
-    qsizetype last = -1; // the last line of the level's blocks, outside the moved block
+    qsizetype last = -1; // the last line of the blocks it goes after, outside the moved block
     for (qsizetype i = 0; i < list.todos.size(); ++i) {
-        if (block.contains(i) || !onLevel(list.todos.at(i), place)) {
+        const bool anchor = place.after ? i == *place.after : onLevel(list.todos.at(i), place);
+        if (block.contains(i) || !anchor) {
             continue;
         }
         for (const qsizetype member : subtree(list, i)) {
@@ -304,6 +305,21 @@ Document moveTodo(const Document &document, qsizetype todo, const Place &place) 
         lines.append(list.todos.at(member).line);
     }
     return movedLines(edited, lines, insertionLine(document, list, block, place));
+}
+
+qsizetype movedLine(const Document &document, qsizetype todo, const Place &place) {
+    const TodoList list = findTodos(document);
+    const QList<qsizetype> block = subtree(list, todo);
+    const qsizetype target = insertionLine(document, list, block, place);
+    const qsizetype line = list.todos.at(todo).line;
+    qsizetype above = 0;  // block lines above the target, which leave from above it
+    qsizetype before = 0; // block lines before the todo's, which stay before it in the block
+    for (const qsizetype member : block) {
+        const qsizetype memberLine = list.todos.at(member).line;
+        above += memberLine < target ? 1 : 0;
+        before += memberLine < line ? 1 : 0;
+    }
+    return target - above + before;
 }
 
 std::expected<Document, QString>

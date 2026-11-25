@@ -88,6 +88,12 @@ bool hasCircles(const TodoList &list) {
     });
 }
 
+// Whether a line appears twice: then the run of a moved block can be ambiguous.
+bool hasRepeatedLines(const Document &document) {
+    const QSet<QString> unique(document.lines.begin(), document.lines.end());
+    return unique.size() < document.lines.size();
+}
+
 // Indexes of the todos in a subtree, the todo first; descendantCount() without the count.
 QList<qsizetype> subtreeOf(const TodoList &list, qsizetype index) {
     QList<qsizetype> members{index};
@@ -103,7 +109,7 @@ QList<qsizetype> subtreeOf(const TodoList &list, qsizetype index) {
 }
 
 // A random place for a todo: a parent outside its subtree or the top level of a random group,
-// and a random todo of that level to go before, or none.
+// and a random todo of that level to go before or after, or none.
 topdo::Place randomPlace(const TodoList &list, qsizetype todo, QRandomGenerator &random) {
     const QList<qsizetype> block = subtreeOf(list, todo);
     QList<qsizetype> parents{-1};
@@ -126,7 +132,8 @@ topdo::Place randomPlace(const TodoList &list, qsizetype todo, QRandomGenerator 
     }
     const auto pick = random.bounded(static_cast<int>(level.size()) + 1);
     if (pick < level.size()) {
-        place.before = level.at(pick);
+        // Before or after it, at random.
+        (random.bounded(2) == 0 ? place.before : place.after) = level.at(pick);
     }
     return place;
 }
@@ -315,7 +322,7 @@ class TestEdits : public QObject {
         const Document document{.lines = lines};
 
         const Document moved =
-            topdo::moveTodo(document, 3, {.parent = 0, .section = 0, .before = 1});
+            topdo::moveTodo(document, 3, {.parent = 0, .section = 0, .before = 1, .after = {}});
 
         QCOMPARE(moved.lines,
                  (QStringList{"Plan trip +Holiday id:1",
@@ -324,11 +331,26 @@ class TestEdits : public QObject {
                               "Buy milk"}));
     }
 
+    void movesRightAfterABlock() {
+        // "Buy milk" right after "Plan trip" and its subtasks, before "Write report" of Work.
+        const Document moved = topdo::moveTodo(
+            {.lines = example()}, 1, {.parent = -1, .section = 1, .before = {}, .after = 2});
+
+        QCOMPARE(moved.lines,
+                 (QStringList{example().at(0),
+                              example().at(2),
+                              example().at(3),
+                              example().at(4),
+                              "Buy milk +Holiday",
+                              example().at(5),
+                              example().at(6)}));
+    }
+
     void givesTheNewParentAnId() {
         const Document document{.lines = {"a", "b id:1", "c p:1", "d"}};
 
         const Document moved =
-            topdo::moveTodo(document, 3, {.parent = 0, .section = 0, .before = {}});
+            topdo::moveTodo(document, 3, {.parent = 0, .section = 0, .before = {}, .after = {}});
 
         QCOMPARE(moved.lines, (QStringList{"a id:2", "d p:2", "b id:1", "c p:1"}));
     }
@@ -338,8 +360,8 @@ class TestEdits : public QObject {
         lines.append("Passport photo p:1");
 
         // "Plan trip" before "Call the bank", into the group without a project.
-        const Document moved =
-            topdo::moveTodo({.lines = lines}, 2, {.parent = -1, .section = 0, .before = 0});
+        const Document moved = topdo::moveTodo(
+            {.lines = lines}, 2, {.parent = -1, .section = 0, .before = 0, .after = {}});
 
         QCOMPARE(moved.lines,
                  (QStringList{"Plan trip id:1",
@@ -354,8 +376,8 @@ class TestEdits : public QObject {
 
     void movesOutToTheTopLevel() {
         // "Book hotel" out of "Plan trip": after it, the last block of the Holiday group.
-        const Document moved =
-            topdo::moveTodo({.lines = example()}, 4, {.parent = -1, .section = 1, .before = {}});
+        const Document moved = topdo::moveTodo(
+            {.lines = example()}, 4, {.parent = -1, .section = 1, .before = {}, .after = {}});
 
         QCOMPARE(moved.lines.at(4), QString("Book hotel +Holiday"));
         QCOMPARE(moved.lines.size(), example().size());
@@ -377,7 +399,7 @@ class TestEdits : public QObject {
         const Document document{.lines = {"Clean +Home", line}};
 
         const Document moved =
-            topdo::moveTodo(document, 1, {.parent = -1, .section = 1, .before = 0});
+            topdo::moveTodo(document, 1, {.parent = -1, .section = 1, .before = 0, .after = {}});
 
         QCOMPARE(moved.lines, (QStringList{expected, "Clean +Home"}));
     }
@@ -385,14 +407,16 @@ class TestEdits : public QObject {
     void neverBlanksALine() {
         const Document document{.lines = {"Buy milk", "x 2026-11-20 +Work"}};
 
-        QCOMPARE(topdo::moveTodo(document, 1, {.parent = -1, .section = 0, .before = 0}), document);
+        QCOMPARE(
+            topdo::moveTodo(document, 1, {.parent = -1, .section = 0, .before = 0, .after = {}}),
+            document);
     }
 
     void dropsProjectsInTheGroupWithout() {
         const Document document{.lines = {"Buy milk", "Write +Work +Home report"}};
 
         const Document moved =
-            topdo::moveTodo(document, 1, {.parent = -1, .section = 0, .before = {}});
+            topdo::moveTodo(document, 1, {.parent = -1, .section = 0, .before = {}, .after = {}});
 
         QCOMPARE(moved.lines, (QStringList{"Buy milk", "Write report"}));
     }
@@ -557,6 +581,9 @@ class TestEdits : public QObject {
             if (hasRepeatedIds(list) || hasCircles(list)) {
                 return; // a parent that the order or a circle decides
             }
+            QVERIFY2(topdo::movedLine(document, todo, place) == *start + movedAt ||
+                         hasRepeatedLines(document),
+                     qPrintable(where));
             const TodoList after = topdo::findTodos(edited);
             const auto moved = std::ranges::find(after.todos, *start + movedAt, &Todo::line);
             QVERIFY2(moved != after.todos.end(), qPrintable(where));

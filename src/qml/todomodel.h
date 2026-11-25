@@ -52,6 +52,15 @@ class TodoModel : public QAbstractListModel {
     };
     Q_ENUM(Role)
 
+    // The keys of "Moving todos" in docs/design/widget.md; see Nudge in query.h.
+    enum class Direction {
+        Up,
+        Down,
+        In,
+        Out,
+    };
+    Q_ENUM(Direction)
+
     explicit TodoModel(QObject *parent = nullptr);
 
     [[nodiscard]] int rowCount(const QModelIndex &parent = {}) const override;
@@ -81,6 +90,9 @@ class TodoModel : public QAbstractListModel {
     Q_INVOKABLE void setDone(int number, bool done);
     Q_INVOKABLE void setText(int number, const QString &text);
     Q_INVOKABLE void remove(int number);
+    // Moves a todo among its shown siblings, or a level in or out, while no filter is set.
+    // Returns the row it lands on, or -1 if it didn't move.
+    Q_INVOKABLE int move(int number, Direction direction);
     // Puts the last removed todo back, with its subtasks and notes.
     Q_INVOKABLE void undoRemove();
 

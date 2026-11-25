@@ -45,6 +45,52 @@ class TestQuery : public QObject {
         QCOMPARE(topdo::filterTodos(list, filter, showDone), shown);
     }
 
+    void nudgesTodos_data() {
+        QTest::addColumn<int>("todo");
+        QTest::addColumn<topdo::Nudge>("nudge");
+        QTest::addColumn<bool>("moves");
+        QTest::addColumn<qsizetype>("parent");
+        QTest::addColumn<qsizetype>("before"); // -1: none
+        QTest::addColumn<qsizetype>("after");  // -1: none
+
+        using enum topdo::Nudge;
+        const qsizetype none = -1;
+        // 0 a, 1 b id:1, 2 └ c, 3 └ x d (hidden), 4 └ e, 5 f, then +Work: 6 g
+        QTest::newRow("up") << 5 << Up << true << none << qsizetype{1} << none;
+        QTest::newRow("up, first") << 0 << Up << false << none << none << none;
+        QTest::newRow("up, first of its group") << 6 << Up << false << none << none << none;
+        QTest::newRow("up past a hidden done todo")
+            << 4 << Up << true << qsizetype{1} << qsizetype{2} << none;
+        QTest::newRow("down") << 0 << Down << true << none << none << qsizetype{1};
+        QTest::newRow("down, last") << 5 << Down << false << none << none << none;
+        QTest::newRow("in") << 5 << In << true << qsizetype{1} << none << none;
+        QTest::newRow("in, first") << 2 << In << false << none << none << none;
+        QTest::newRow("out") << 2 << Out << true << none << none << qsizetype{1};
+        QTest::newRow("out, top level") << 0 << Out << false << none << none << none;
+    }
+
+    void nudgesTodos() {
+        QFETCH(int, todo);
+        QFETCH(topdo::Nudge, nudge);
+        QFETCH(bool, moves);
+        QFETCH(qsizetype, parent);
+        QFETCH(qsizetype, before);
+        QFETCH(qsizetype, after);
+        const TodoList list = todosIn({"a", "b id:1", "c p:1", "x d p:1", "e p:1", "f", "g +Work"});
+        const QList<qsizetype> rows = topdo::filterTodos(list, {}, false);
+
+        const std::optional<topdo::Place> place = topdo::nudgedPlace(list, rows, todo, nudge);
+
+        QCOMPARE(place.has_value(), moves);
+        if (!place) {
+            return;
+        }
+        QCOMPARE(place->parent, parent);
+        QCOMPARE(place->section, list.todos.at(todo).section);
+        QCOMPARE(place->before.value_or(-1), before);
+        QCOMPARE(place->after.value_or(-1), after);
+    }
+
     void picksTheNextTodo_data() {
         QTest::addColumn<QStringList>("lines");
         QTest::addColumn<int>("next"); // -1: none

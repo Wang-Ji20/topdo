@@ -1,5 +1,6 @@
 #pragma once
 
+#include "edits.h"
 #include "todos.h"
 
 #include <QDate>
@@ -39,6 +40,19 @@ QList<qsizetype> milestonesOf(const TodoList &list, qsizetype section);
 
 // The direct subtasks of a todo, in file order: the steps of a milestone.
 QList<qsizetype> subtasksOf(const TodoList &list, qsizetype todo);
+
+// The keys that move a todo in the panel; see docs/design/widget.md, "Moving todos".
+enum class Nudge {
+    Up,   // before its previous sibling
+    Down, // after its next sibling
+    In,   // the last subtask of its previous sibling
+    Out,  // the sibling right after its parent
+};
+
+// Where a nudge moves a shown todo. Siblings are the todos of `rows` (as filterTodos() gives them)
+// with the same parent in the same group. Nothing if the todo has nowhere to go that way.
+std::optional<Place>
+nudgedPlace(const TodoList &list, const QList<qsizetype> &rows, qsizetype todo, Nudge nudge);
 
 // The lines of `topdo list` (docs/design/cli.md): "<number>  <line as written>" for each open
 // todo, or each todo with `all`, the numbers right-aligned to the widest.

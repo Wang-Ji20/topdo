@@ -201,6 +201,27 @@ Item {
             compare(panel.openColumn, 1);
         }
 
+        function test_altDownMovesAndTheHighlightFollows() {
+            keyClick(Qt.Key_Down, Qt.AltModifier); // Call the bank, after Buy milk
+            verify(file().startsWith("Buy milk\n(A) Call the bank"), file());
+            keyClick(Qt.Key_Return);
+            verify(/^Buy milk\nx \d{4}-\d{2}-\d{2} Call the bank/.test(file()), file());
+        }
+
+        function test_altRightNestsAndAltLeftUndoes() {
+            keyClick(Qt.Key_Down); // Buy milk
+            keyClick(Qt.Key_Right, Qt.AltModifier);
+            verify(file().startsWith("(A) Call the bank @phone due:2026-11-21 id:2\nBuy milk p:2\n"), file());
+            compare(panel.openColumn, 0, "Alt+→ doesn't switch columns");
+            keyClick(Qt.Key_Left, Qt.AltModifier);
+            compare(file(), root.example.replace("due:2026-11-21", "due:2026-11-21 id:2"));
+        }
+
+        function test_altUpOnAFirstTodoChangesNothing() {
+            keyClick(Qt.Key_Up, Qt.AltModifier);
+            compare(file(), root.example);
+        }
+
         // Regression: every edit reset the model, and the list jumped back to its top.
         function test_tickingKeepsTheScrollPosition() {
             let lines = "";

@@ -96,8 +96,8 @@ long term.
 - [x] Decide the designs: moving todos (format.md rule 15, widget.md
       "Moving todos"), the plan for today (format.md rule 8) and the done
       dots (project-today.md).
-- [ ] `core`: `moveTodo()` with its property tests.
-- [ ] The todo column: Alt+↑ ↓ ← → move the highlighted todo.
+- [x] `core`: `moveTodo()` with its property tests.
+- [x] The todo column: Alt+↑ ↓ ← → move the highlighted todo.
 - [ ] The todo column: drag a todo, outliner style.
 - [ ] Plan for today: `core` edit, Ctrl+T, the day's todos in the today column.
 - [ ] Done dots: `core` counts per day, the grid in the open today column.

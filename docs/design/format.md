@@ -122,10 +122,10 @@ Work
     subtasks, their subtasks, and so on, in their order. The block goes
     to a new parent, or to the top level of a group, and a place among
     that level's todos:
-    - before a given todo of that level, or, without one, after the last
-      line of the level's last block (after the new parent's own line if
-      the level is empty; after the last line that isn't blank for an
-      empty top level);
+    - right before a given todo of that level, or right after a given
+      todo's block, or, without either, after the last line of the
+      level's last block (after the new parent's own line if the level is
+      empty; after the last line that isn't blank for an empty top level);
     - under a new parent, the todo's first `p:` tag gets the parent's id,
       or ` p:ID` is appended, and a parent without an `id:` gets one as in
       rule 14;
