@@ -318,16 +318,18 @@ class TestQuery : public QObject {
         QCOMPARE(topdo::shownTags(list, 1), QStringList{"+Home"});
     }
 
-    void findsTodosDueOnADay() {
+    void findsTheTodosOfADay() {
         const TodoList list = todosIn({
-            "a due:2026-11-19",
-            "x b due:2026-11-19",
-            "c due:2026-11-18",
-            "d",
-            "e due:2026-11-19",
+            "a due:2026-11-19",                  // due
+            "x b due:2026-11-19",                // done: not due any more
+            "c due:2026-11-18",                  // another day
+            "d today:2026-11-19",                // planned
+            "x 2026-11-19 e today:2026-11-19",   // planned and done: shows its progress
+            "f today:2026-11-18",                // yesterday's plan doesn't carry over
+            "g due:2026-11-19 today:2026-11-19", // planned and due: once, as planned
         });
 
-        QCOMPARE(topdo::dueOn(list, today()), (QList<qsizetype>{0, 4}));
+        QCOMPARE(topdo::dayTodos(list, today()), (QList<qsizetype>{3, 4, 6, 0}));
     }
 
     void findsMilestonesAndSteps() {

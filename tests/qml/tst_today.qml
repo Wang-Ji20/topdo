@@ -23,7 +23,7 @@ Item {
     TodoModel {
         id: todoModel
 
-        path: Fixture.write(`Call the bank due:${Qt.formatDate(new Date(), "yyyy-MM-dd")}\nBuy milk\n`)
+        path: Fixture.write(`Call the bank due:${Qt.formatDate(new Date(), "yyyy-MM-dd")}\nBuy milk\nWrite report today:${Qt.formatDate(new Date(), "yyyy-MM-dd")}\n`)
     }
 
     QtObject {
@@ -97,8 +97,8 @@ Item {
             compare(column.hourOf(new Date(2026, 10, 20, 22, 0)), 0, "yesterday starts the day");
         }
 
-        function test_listsTodosDueToday() {
-            compare(todoModel.dueToday, ["Call the bank"]);
+        function test_listsTheDaysTodos() {
+            compare(todoModel.todayTodos.map(todo => todo.title), ["Write report", "Call the bank"], "planned first, then due");
         }
 
         function test_stripCoversTheWholeDay() {

@@ -76,8 +76,8 @@ last part `app` is skipped: `org.kde.kdeconnect.app` is `Kdeconnect`.
   the calendar's events as planned and the blocks as they happened, and
   a line at now. It scrolls and opens with now a third of the way down.
 - Right, the **summary**: the time at the computer so far and the top
-  apps with a bar each, then the events as a list, then the todos due
-  today.
+  apps with a bar each, then the events as a list, then the day's todos
+  (see [project-today.md](project-today.md#the-days-todos)).
 - The column at rest is unchanged.
 
 ## Rejected options

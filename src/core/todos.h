@@ -31,6 +31,7 @@ struct Todo {
     QStringList contexts; // the @context words, without the "@", in text order
     QString id;           // the value of its id: tag, or empty
     std::optional<QDate> due;
+    std::optional<QDate> planned; // the date of its today: tag, the day it is planned for
 
     friend bool operator==(const Todo &, const Todo &) = default;
 };

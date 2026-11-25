@@ -2,6 +2,7 @@
 
 // The line rules of docs/design/format.md, shared by todos.cpp and edits.cpp. Internal to core.
 
+#include <QDate>
 #include <QString>
 #include <QStringList>
 
@@ -29,6 +30,9 @@ QString joinTodoLine(const TodoLine &todo);
 
 // The value of the first "key:value" word of the text, if it has one.
 std::optional<QString> tagValue(const QString &text, const QString &key);
+
+// The date of a "key:YYYY-MM-DD" word, such as "due:2026-11-21", if it is one with a valid date.
+std::optional<QDate> tagDate(const QString &word, QLatin1StringView key);
 
 // The text without the words for which `drop` returns true. Words are separated by spaces and tabs;
 // the remaining ones are joined with single spaces.

@@ -47,7 +47,8 @@ Todo todo(qsizetype line,
           const QStringList &projects = {},
           const QStringList &contexts = {},
           const QString &id = {},
-          std::optional<QDate> due = {}) {
+          std::optional<QDate> due = {},
+          std::optional<QDate> planned = {}) {
     return {
         .line = line,
         .parent = parent,
@@ -59,6 +60,7 @@ Todo todo(qsizetype line,
         .contexts = contexts,
         .id = id,
         .due = due,
+        .planned = planned,
     };
 }
 
@@ -258,6 +260,34 @@ class TestTodos : public QObject {
 
         QCOMPARE(first.title, title);
         QCOMPARE(first.due.value_or(QDate()), due);
+    }
+
+    void readsPlans_data() {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QString>("title");
+        QTest::addColumn<QDate>("planned");
+
+        QTest::newRow("none") << "Call" << "Call" << QDate();
+        QTest::newRow("planned") << "Call today:2026-11-25 Bob" << "Call Bob"
+                                 << QDate(2026, 11, 25);
+        QTest::newRow("invalid date stays text")
+            << "Call today:soon" << "Call today:soon" << QDate();
+        QTest::newRow("first valid counts")
+            << "a today:2026-02-30 today:2026-11-24 today:2026-11-25" << "a today:2026-02-30"
+            << QDate(2026, 11, 24);
+        QTest::newRow("beside a due date")
+            << "a due:2026-12-01 today:2026-11-25" << "a" << QDate(2026, 11, 25);
+    }
+
+    void readsPlans() {
+        QFETCH(QString, text);
+        QFETCH(QString, title);
+        QFETCH(QDate, planned);
+
+        const Todo first = todosIn({text}).todos.first();
+
+        QCOMPARE(first.title, title);
+        QCOMPARE(first.planned.value_or(QDate()), planned);
     }
 
     // Splitting a line and joining its parts gives back the line.

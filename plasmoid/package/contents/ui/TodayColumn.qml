@@ -7,7 +7,7 @@ import io.github.wangji20.topdo
 // The today column: the day's events from the KDE calendar. At rest, the next event large with a
 // countdown, and the day as a strip from 00:00 to 24:00 with a ring at now. Open, the day from
 // 00:00 to 24:00 as planned and as ActivityWatch saw it, and a summary: time per app, the events,
-// the todos due today. See docs/design/project-today.md and docs/design/activity.md.
+// the day's todos. See docs/design/project-today.md and docs/design/activity.md.
 ColumnLayout {
     id: today
 
@@ -258,21 +258,23 @@ ColumnLayout {
                 }
             }
 
+            // Planned for today (Ctrl+T in the todo column), then due today.
             SectionLabel {
-                visible: today.todos.dueToday.length > 0
-                text: "DUE TODAY"
+                visible: today.todos.todayTodos.length > 0
+                text: "TODAY'S TODOS"
             }
 
             Repeater {
-                model: today.todos.dueToday
+                model: today.todos.todayTodos
 
                 Text {
-                    required property string modelData
+                    required property var modelData
 
                     Layout.fillWidth: true
-                    text: "○  " + modelData
+                    text: (modelData.done ? "●  " : "○  ") + modelData.title
                     elide: Text.ElideRight
-                    color: today.style.mid
+                    color: modelData.done ? today.style.dim : today.style.mid
+                    font.strikeout: modelData.done
                     font.family: today.style.geometric
                     font.pixelSize: today.style.unit * 0.75
                 }

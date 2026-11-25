@@ -162,6 +162,13 @@ FocusScope {
         input.forceActiveFocus();
     }
 
+    // Ctrl+T: plans the highlighted todo for today, or unplans it.
+    function togglePlanned() {
+        if (column.highlight < list.count) {
+            column.todos.togglePlanned(column.roleAt(column.highlight, TodoModel.NumberRole));
+        }
+    }
+
     function remove() {
         if (column.highlight >= list.count) {
             return;
@@ -286,6 +293,8 @@ FocusScope {
                             // Undoes a removal, not typing: the input holds a few words at most.
                             column.todos.undoRemove();
                             column.move(0);
+                        } else if (ctrl && event.key === Qt.Key_T) {
+                            column.togglePlanned();
                         } else if (ctrl && event.key === Qt.Key_H) {
                             column.todos.showDone = !column.todos.showDone;
                         } else if (event.key === Qt.Key_Escape && input.text !== "") {
@@ -390,6 +399,7 @@ FocusScope {
                 required property int depth
                 required property var due
                 required property list<string> tags
+                required property bool planned
                 readonly property bool highlighted: index === column.highlight
                 readonly property var dueLabel: column.style.dueLabel(due)
 
@@ -458,6 +468,14 @@ FocusScope {
                         visible: row.tags.length > 0
                         text: row.tags.join("  ")
                         color: column.style.dim
+                        font.family: column.style.mono
+                        font.pixelSize: column.style.unit * 0.55
+                    }
+
+                    Text {
+                        visible: row.planned
+                        text: "today"
+                        color: column.style.accent
                         font.family: column.style.mono
                         font.pixelSize: column.style.unit * 0.55
                     }

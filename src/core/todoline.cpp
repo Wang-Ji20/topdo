@@ -77,6 +77,14 @@ QStringList wordsOf(const QString &text) {
     return text.split(space, Qt::SkipEmptyParts);
 }
 
+std::optional<QDate> tagDate(const QString &word, QLatin1StringView key) {
+    if (!word.startsWith(key) || word.size() != key.size() + 10) {
+        return std::nullopt;
+    }
+    const QDate date = QDate::fromString(word.sliced(key.size()), Qt::ISODate);
+    return date.isValid() ? std::optional(date) : std::nullopt;
+}
+
 std::optional<QString> tagValue(const QString &text, const QString &key) {
     const QString prefix = key + u':';
     for (const QString &word : wordsOf(text)) {

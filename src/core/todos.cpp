@@ -9,14 +9,11 @@ namespace topdo {
 
 namespace {
 
-// The first valid due:YYYY-MM-DD tag; rule 5.
-std::optional<QDate> dueDate(const QString &text) {
+// The first valid "key:YYYY-MM-DD" tag: due: (rule 5) or today: (rule 8).
+std::optional<QDate> firstDate(const QString &text, QLatin1StringView key) {
     for (const QString &word : wordsOf(text)) {
-        if (!word.startsWith(u"due:")) {
-            continue;
-        }
-        const QDate date = QDate::fromString(word.sliced(4), Qt::ISODate);
-        if (date.isValid() && word.size() == 14) {
+        const std::optional<QDate> date = tagDate(word, key);
+        if (date) {
             return date;
         }
     }
@@ -30,8 +27,7 @@ bool isTitleTag(const QString &word) {
             return true;
         }
     }
-    const bool due = word.startsWith(u"due:");
-    return due && dueDate(word).has_value();
+    return tagDate(word, "due:"_L1).has_value() || tagDate(word, "today:"_L1).has_value();
 }
 
 // A +project or @context word: the marker and at least one character.
@@ -135,7 +131,8 @@ TodoList findTodos(const Document &document) {
             .projects = markedWords(parts.text, u'+'),
             .contexts = markedWords(parts.text, u'@'),
             .id = tagValue(parts.text, QStringLiteral("id")).value_or(QString()),
-            .due = dueDate(parts.text),
+            .due = firstDate(parts.text, "due:"_L1),
+            .planned = firstDate(parts.text, "today:"_L1),
         });
         parentIds.append(tagValue(parts.text, QStringLiteral("p")).value_or(QString()));
     }

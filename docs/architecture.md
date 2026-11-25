@@ -61,6 +61,7 @@ Edits are plain functions from a `Document` to the edited copy:
 | `addTodo(document, text, project)` | appends the text, with ` +project` if given |
 | `editTodos(document, numbers, edit)` | applies an edit to the todos that `topdo list` numbers name, highest first; fails on a number that names no todo |
 | `addSubtask(document, todo, text)` | inserts `text p:ID` after the todo's last subtask, giving it an `id:` |
+| `setPlanned(document, todo, day)` | writes or moves a `today:` tag, or with no day removes them |
 | `moveTodo(document, todo, place)` | moves the todo's block of lines to a `Place`: a parent or a group, and a todo to go right before or right after; rewrites its `p:` tag or project. `movedLine` says where it lands |
 
 `todo` is an index into what `findTodos` returns for the same
@@ -70,7 +71,8 @@ Small functions in `query.h` decide what the widget shows:
 `filterTodos` (the todos the panel lists for a filter text, each under its
 parent), `shownTags` (the small tags beside a title), `nextTodo` (the
 todo on the badge: late, then due today, then the first open one),
-`depthOf` (how deep a subtask is nested), and `milestonesOf` and
+`depthOf` (how deep a subtask is nested), `dayTodos` (the todos the today
+column lists: planned for today, then due today), and `milestonesOf` and
 `subtasksOf` (a project's milestones and their steps), `nudgedPlace` (the
 `Place` an Alt+arrow key moves a todo to, among the shown todos), `dropPlace`
 (the `Place` and level of a todo dragged over a row); `listLines` prints
@@ -122,8 +124,9 @@ logic of their own:
 - `qml` is the QML module `io.github.wangji20.topdo` that the plasmoid
   imports. `TodoModel` lists the todos the panel shows (after
   `filterTodos`), with each todo's number, title, text, done state,
-  depth, section, due date and tags as roles, and what the badge needs as
-  properties. Its `add`, `setDone`, `setText` and `remove` go through the
+  depth, section, due date, tags and whether it is planned for today as
+  roles, and what the badge and the today column need as
+  properties. Its `add`, `setDone`, `setText`, `togglePlanned` and `remove` go through the
   store's `update`, taking todo numbers as `topdo list` shows them; a
   number that no longer names a todo changes nothing. `move` (the
   Alt+arrow keys) and `drop` (a drag; `dropDepth` for the drop line) move

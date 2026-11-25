@@ -185,6 +185,16 @@ Item {
             compare(file(), root.example);
         }
 
+        function test_ctrlTPlansForTodayAndBack() {
+            keyClick(Qt.Key_Down); // Buy milk
+            keyClick(Qt.Key_T, Qt.ControlModifier);
+            const day = Qt.formatDate(new Date(), "yyyy-MM-dd");
+            verify(file().includes(`\nBuy milk today:${day}\n`), file());
+            compare(todoModel.todayTodos.map(todo => todo.title), ["Buy milk"]);
+            keyClick(Qt.Key_T, Qt.ControlModifier);
+            compare(file(), root.example);
+        }
+
         function test_ctrlHShowsDoneTodos() {
             compare(rows(), 5);
             keyClick(Qt.Key_H, Qt.ControlModifier);

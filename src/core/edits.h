@@ -22,6 +22,11 @@ Document setDone(const Document &document, qsizetype todo, bool done, QDate toda
 // Replaces the text after the priority and the dates.
 Document setText(const Document &document, qsizetype todo, const QString &text);
 
+// Plans a todo for `day`, or with nothing unplans it; rule 12. Planning writes " today:DATE" or
+// changes the date of the first today: tag; unplanning removes every today: tag. Changes nothing
+// if the text would end up empty or the line would read as done.
+Document setPlanned(const Document &document, qsizetype todo, std::optional<QDate> day);
+
 // Removes a todo with its subtasks, their subtasks, and so on.
 Document removeTodo(const Document &document, qsizetype todo);
 

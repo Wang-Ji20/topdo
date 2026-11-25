@@ -108,6 +108,8 @@ QVariant TodoModel::data(const QModelIndex &index, int role) const {
         return item.due ? QVariant(*item.due) : QVariant();
     case TagsRole:
         return shownTags(m_list, todo);
+    case PlannedRole:
+        return item.planned == QDate::currentDate();
     }
     return {};
 }
@@ -122,6 +124,7 @@ QHash<int, QByteArray> TodoModel::roleNames() const {
         {SectionRole, "section"},
         {DueRole, "due"},
         {TagsRole, "tags"},
+        {PlannedRole, "planned"},
     };
 }
 
@@ -179,12 +182,16 @@ QDate TodoModel::nextDue() const {
     return next ? m_list.todos.at(*next).due.value_or(QDate()) : QDate();
 }
 
-QStringList TodoModel::dueToday() const {
-    QStringList titles;
-    for (const qsizetype todo : dueOn(m_list, QDate::currentDate())) {
-        titles.append(m_list.todos.at(todo).title);
+QVariantList TodoModel::todayTodos() const {
+    QVariantList todos;
+    for (const qsizetype todo : dayTodos(m_list, QDate::currentDate())) {
+        const Todo &item = m_list.todos.at(todo);
+        todos.append(QVariantMap{
+            {QStringLiteral("title"), item.title},
+            {QStringLiteral("done"), item.done},
+        });
     }
-    return titles;
+    return todos;
 }
 
 void TodoModel::add(const QString &text) {
@@ -293,6 +300,14 @@ int TodoModel::drop(int number, int row, bool below, int depth) {
                           dropPlace(list, rows, todo, row, below, depth);
                       return drop ? std::optional(drop->place) : std::nullopt;
                   });
+}
+
+void TodoModel::togglePlanned(int number) {
+    editTodo(number, [](const Document &document, qsizetype todo) {
+        const QDate today = QDate::currentDate();
+        const bool planned = findTodos(document).todos.at(todo).planned == today;
+        return setPlanned(document, todo, planned ? std::nullopt : std::optional(today));
+    });
 }
 
 // The block goes back at its old line. If the file changed above it since, that line may now be

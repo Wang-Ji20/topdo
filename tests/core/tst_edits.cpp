@@ -221,6 +221,36 @@ class TestEdits : public QObject {
         QCOMPARE(topdo::setText(document, 1, "b").lines.at(1), QString("(A) b"));
     }
 
+    void plans_data() {
+        QTest::addColumn<QString>("line");
+        QTest::addColumn<bool>("plan"); // false: unplan
+        QTest::addColumn<QString>("expected");
+
+        QTest::newRow("plan") << "(A) Call @phone" << true << "(A) Call @phone today:2026-11-21";
+        QTest::newRow("plan again moves the date")
+            << "Call today:2026-11-20 Bob" << true << "Call today:2026-11-21 Bob";
+        QTest::newRow("planned already")
+            << "Call  today:2026-11-21" << true << "Call  today:2026-11-21";
+        QTest::newRow("unplan") << "Call today:2026-11-20 Bob today:2026-11-21" << false
+                                << "Call Bob";
+        QTest::newRow("unplan keeps plain text") << "Call today:soon" << false << "Call today:soon";
+        QTest::newRow("never blanks a line") << "today:2026-11-21" << false << "today:2026-11-21";
+        QTest::newRow("never ticks a todo") << "x" << true << "x";
+        QTest::newRow("a done todo keeps its plan")
+            << "x 2026-11-21 Call" << true << "x 2026-11-21 Call today:2026-11-21";
+    }
+
+    void plans() {
+        QFETCH(QString, line);
+        QFETCH(bool, plan);
+        QFETCH(QString, expected);
+        const std::optional<QDate> day = plan ? std::optional(today()) : std::nullopt;
+
+        const Document edited = topdo::setPlanned({.lines = {"a", line}}, 1, day);
+
+        QCOMPARE(edited.lines, (QStringList{"a", expected}));
+    }
+
     void removesSubtasks() {
         QStringList lines = example();
         lines.insert(5, "Pack p:1 id:2");
@@ -463,6 +493,28 @@ class TestEdits : public QObject {
             QVERIFY2(after.todos.size() == list.todos.size(), qPrintable(where));
             const bool unchanged = edited == document;
             QVERIFY2(after.todos.at(todo).done == done || unchanged, qPrintable(where));
+        });
+    }
+
+    // Planning or unplanning changes only that todo's line, and reads back as planned or not.
+    void setPlannedTouchesOneLine() {
+        forRandomTodos([](const Document &document,
+                          const TodoList &list,
+                          qsizetype todo,
+                          QRandomGenerator &random,
+                          const QString &where) {
+            const bool plan = random.bounded(2) == 1;
+            const std::optional<QDate> day = plan ? std::optional(today()) : std::nullopt;
+            const Document edited = topdo::setPlanned(document, todo, day);
+            const QList<qsizetype> changed = changedLines(document, edited);
+            const bool onlyItsLine =
+                changed.isEmpty() || changed == QList{list.todos.at(todo).line};
+            QVERIFY2(onlyItsLine, qPrintable(where));
+            const TodoList after = topdo::findTodos(edited);
+            QVERIFY2(after.todos.size() == list.todos.size(), qPrintable(where));
+            QVERIFY2(after.todos.at(todo).done == list.todos.at(todo).done, qPrintable(where));
+            const bool asAsked = after.todos.at(todo).planned == day;
+            QVERIFY2(asAsked || edited == document, qPrintable(where));
         });
     }
 

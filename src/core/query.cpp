@@ -125,15 +125,18 @@ int depthOf(const TodoList &list, qsizetype todo) {
     return depth;
 }
 
-QList<qsizetype> dueOn(const TodoList &list, QDate day) {
+QList<qsizetype> dayTodos(const TodoList &list, QDate day) {
+    QList<qsizetype> planned;
     QList<qsizetype> due;
     for (qsizetype i = 0; i < list.todos.size(); ++i) {
         const Todo &todo = list.todos.at(i);
-        if (!todo.done && todo.due == day) {
+        if (todo.planned == day) {
+            planned.append(i);
+        } else if (!todo.done && todo.due == day) {
             due.append(i);
         }
     }
-    return due;
+    return planned + due;
 }
 
 std::optional<Place>

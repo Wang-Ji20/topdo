@@ -30,6 +30,7 @@ Book hotel +Holiday p:1
 | `+Holiday` | the project; topdo groups todos by their first one |
 | `@phone` | a context: where or how you do it |
 | `due:2026-12-01` | the due date |
+| `today:2026-11-25` | planned for that day: the today column lists it then |
 | `id:1`, `p:1` | a todo with `p:1` is a subtask of the one with `id:1` |
 
 Blank lines are kept but aren't todos. Done todos stay in the file until

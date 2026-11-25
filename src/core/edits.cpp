@@ -207,25 +207,54 @@ std::optional<QString> withTag(const QString &line, const QString &key, const QS
     return tagged;
 }
 
-// The moved todo's line at its new level, or nothing if the move would leave its text empty (a
-// todo that is only "p:2" or "+Work") or make it read as done ("x" with " +Work").
-std::optional<QString>
-placedLine(const TodoList &list, const QString &line, const Place &place, const QString &id) {
-    TodoLine parts = splitTodoLine(line);
-    const QString text = placedText(list, parts.text, place, id);
+// The line with its text replaced, or nothing if that would leave the text empty (the line would
+// turn blank and the todo be lost) or make an open todo read as done ("x" with " +Work").
+std::optional<QString> withText(TodoLine parts, const QString &text) {
     if (text == parts.text) {
-        return line;
+        return joinTodoLine(parts);
     }
     if (isBlank(text)) {
         return std::nullopt;
     }
     const bool done = parts.done;
     parts.text = text;
-    QString placed = joinTodoLine(parts);
-    if (splitTodoLine(placed).done != done) {
+    QString line = joinTodoLine(parts);
+    if (splitTodoLine(line).done != done) {
         return std::nullopt;
     }
-    return placed;
+    return line;
+}
+
+// The moved todo's line at its new level, or nothing if withText() refuses it.
+std::optional<QString>
+placedLine(const TodoList &list, const QString &line, const Place &place, const QString &id) {
+    const TodoLine parts = splitTodoLine(line);
+    const QString text = placedText(list, parts.text, place, id);
+    return text == parts.text ? std::optional(line) : withText(parts, text);
+}
+
+bool isPlanTag(const QString &word) {
+    return tagDate(word, QLatin1StringView("today:")).has_value();
+}
+
+// The text planned for `day`: its first today: tag gets the date, or " today:DATE" is appended.
+QString plannedText(const QString &text, QDate day) {
+    const QString tag = QStringLiteral("today:") + day.toString(Qt::ISODate);
+    QStringList words = wordsOf(text);
+    const auto first = std::ranges::find_if(words, isPlanTag);
+    if (first == words.end()) {
+        return text + u' ' + tag;
+    }
+    if (*first == tag) {
+        return text;
+    }
+    *first = tag;
+    return words.join(u' ');
+}
+
+QString unplannedText(const QString &text) {
+    const QStringList words = wordsOf(text);
+    return std::ranges::any_of(words, isPlanTag) ? withoutWords(text, isPlanTag) : text;
 }
 
 } // namespace
@@ -358,6 +387,19 @@ qsizetype movedLine(const Document &document, qsizetype todo, const Place &place
         before += memberLine < line ? 1 : 0;
     }
     return target - above + before;
+}
+
+Document setPlanned(const Document &document, qsizetype todo, std::optional<QDate> day) {
+    const qsizetype line = lineOf(document, todo);
+    const TodoLine parts = splitTodoLine(document.lines.at(line));
+    const QString text = day ? plannedText(parts.text, *day) : unplannedText(parts.text);
+    const std::optional<QString> planned = withText(parts, text);
+    if (!planned) {
+        return document;
+    }
+    Document edited = document;
+    edited.lines[line] = *planned;
+    return edited;
 }
 
 std::expected<Document, QString>

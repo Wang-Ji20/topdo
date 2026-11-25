@@ -110,7 +110,8 @@ Work
       subtasks, and so on.
     - Planning a todo for today writes ` today:<today>` at the end of the
       text, or replaces the date of its first `today:` tag. Unplanning
-      removes its `today:` tags.
+      removes its `today:` tags. If that would leave the text empty or
+      make the line read as a done todo, nothing changes.
 13. **A new todo is written as its text**, after the last line that isn't
     blank (at the top of an empty file). Adding to a project appends
     ` +Project` to the text unless the text already has that project.

@@ -32,8 +32,9 @@ class TodoModel : public QAbstractListModel {
     Q_PROPERTY(
         QString nextTitle READ nextTitle NOTIFY todosChanged) // the badge's todo; see nextTodo()
     Q_PROPERTY(QDate nextDue READ nextDue NOTIFY todosChanged)
-    // The titles of the open todos due today, for the today column.
-    Q_PROPERTY(QStringList dueToday READ dueToday NOTIFY todosChanged)
+    // The day's todos for the today column (dayTodos() in query.h), each a map with its title
+    // and done state.
+    Q_PROPERTY(QVariantList todayTodos READ todayTodos NOTIFY todosChanged)
     // Whether undoRemove() has a removal to undo.
     Q_PROPERTY(bool canUndoRemove READ canUndoRemove NOTIFY canUndoRemoveChanged)
     // The last failure to read or write the file, or empty.
@@ -48,7 +49,8 @@ class TodoModel : public QAbstractListModel {
         DepthRole,
         SectionRole,
         DueRole,
-        TagsRole, // shownTags(): contexts and projects other than the group's, with "@" and "+"
+        TagsRole,    // shownTags(): contexts and projects other than the group's, with "@" and "+"
+        PlannedRole, // whether it is planned for today
     };
     Q_ENUM(Role)
 
@@ -80,7 +82,7 @@ class TodoModel : public QAbstractListModel {
     [[nodiscard]] QString nextTitle() const;
     [[nodiscard]] QDate nextDue() const;
     [[nodiscard]] QString error() const { return m_error; }
-    [[nodiscard]] QStringList dueToday() const;
+    [[nodiscard]] QVariantList todayTodos() const;
     [[nodiscard]] bool canUndoRemove() const { return !m_removed.isEmpty(); }
     // All todos of the file, for views other than this list, such as ProjectModel.
     [[nodiscard]] const TodoList &list() const { return m_list; }
@@ -90,6 +92,8 @@ class TodoModel : public QAbstractListModel {
     Q_INVOKABLE void setDone(int number, bool done);
     Q_INVOKABLE void setText(int number, const QString &text);
     Q_INVOKABLE void remove(int number);
+    // Plans a todo for today, or unplans it if it is planned for today.
+    Q_INVOKABLE void togglePlanned(int number);
     // Moves a todo among its shown siblings, or a level in or out, while no filter is set.
     // Returns the row it lands on, or -1 if it didn't move.
     Q_INVOKABLE int move(int number, Direction direction);
