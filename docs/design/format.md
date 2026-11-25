@@ -117,7 +117,9 @@ Work
 14. **A new subtask goes after its parent's last subtask** (after the
     parent itself if it has none) and gets ` p:ID` with the parent's id. A
     parent without an `id:` tag gets ` id:N` at the end of its line, with N
-    the smallest whole number from 1 that no todo uses as an id.
+    the smallest whole number from 1 that no todo uses as an id or names
+    in a `p:` tag (one that names a missing id would become a subtask
+    too).
 15. **Moving a todo moves its block**: its line and the lines of its
     subtasks, their subtasks, and so on, in their order. The block goes
     to a new parent, or to the top level of a group, and a place among

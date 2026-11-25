@@ -67,11 +67,13 @@ qsizetype afterLastText(const QStringList &lines) {
     return 0;
 }
 
-// The smallest whole number from 1 that no todo uses as its id.
+// The smallest whole number from 1 that no todo uses as its id or names in a p: tag: a p: tag
+// that names a missing id would make its todo a subtask of the new id's owner.
 QString freeId(const TodoList &list) {
     QSet<QString> used;
     for (const Todo &todo : list.todos) {
         used.insert(todo.id);
+        used.insert(tagValue(todo.text, QStringLiteral("p")).value_or(QString()));
     }
     int id = 1;
     while (used.contains(QString::number(id))) {

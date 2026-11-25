@@ -292,6 +292,15 @@ class TestEdits : public QObject {
     }
 
     // Numbers refer to the document as given, apply once each, and a bad one changes nothing.
+    // Regression: the new id was 1, and the orphan "b p:1" became a subtask of "a" too.
+    void newIdsSkipDanglingParentTags() {
+        const Document document{.lines = {"a", "b p:1"}};
+
+        const Document edited = topdo::addSubtask(document, 0, "c");
+
+        QCOMPARE(edited.lines, (QStringList{"a id:2", "c p:2", "b p:1"}));
+    }
+
     void editsTodosByNumber() {
         const Document document{.lines = {"a", "b", "c"}};
 
