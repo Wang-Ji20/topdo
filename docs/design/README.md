@@ -13,3 +13,4 @@ One document per design decision. Each starts with its status: `Draft`,
 | [activity.md](activity.md): how the day really went, from ActivityWatch | Decided |
 | [sync.md](sync.md): sync between devices through Cloudflare R2 and Workers | Decided |
 | [phone.md](phone.md): topdo as an Android app | Decided |
+| [deadlines.md](deadlines.md): deadlines in `ddl.txt`, on the today column | Decided |

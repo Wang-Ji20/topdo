@@ -27,7 +27,9 @@ doesn't expect. All the logic, the merge included, stays in topdo's C++
 
 ### The server
 
-The Worker offers one resource, `/todo.txt`, behind a secret token:
+The Worker offers one resource, `/todo.txt`, behind a secret token
+(and, the same way, `/ddl.txt` for deadlines; see
+[deadlines.md](deadlines.md#sync)):
 
 | Request | Answer |
 |---|---|

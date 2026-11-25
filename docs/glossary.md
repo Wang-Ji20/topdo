@@ -22,6 +22,10 @@ panel's theme. See [user-manual.md](user-manual.md#configure-topdo).
 **Context.** A word that starts with `@` in a todo, such as `@phone`:
 where or how you do it.
 
+**Deadline (DDL).** A date that matters, such as a submission or an
+exam, kept in `ddl.txt` in the todo folder rather than as a todo. See
+[design/deadlines.md](design/deadlines.md).
+
 **Done dots.** The grid in the open today column with one dot per day
 for 26 weeks; its shade says how many todos were done that day. See
 [design/project-today.md](design/project-today.md#done-dots).
