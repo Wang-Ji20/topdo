@@ -203,6 +203,14 @@ class TestDay : public QObject {
         }
     }
 
+    void laysOutTheMonthFromMonday() {
+        const QList<QDate> days = topdo::monthGrid(QDate(2026, 11, 26));
+        QCOMPARE(days.size(), 42);
+        QCOMPARE(days.first(), QDate(2026, 10, 26)); // 1 November 2026 is a Sunday
+        QCOMPARE(days.at(6), QDate(2026, 11, 1));
+        QCOMPARE(days.last(), QDate(2026, 12, 6));
+    }
+
     void cutsAnIntervalToTheDay() {
         const Busy busy = topdo::busyOn(at(22).addDays(-1), at(1, 30), QDate(2026, 11, 21));
         QCOMPARE(busy.from, 0.0);

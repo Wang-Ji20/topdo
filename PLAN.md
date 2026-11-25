@@ -125,7 +125,7 @@ long term.
 - [x] Decide the design: [docs/design/calendar.md](docs/design/calendar.md).
 - [x] The strip at rest: ticks and start times.
 - [x] `src/calendar/`: the folded timeline; location, calendar and colour of an event.
-- [ ] `TodayModel`: a shown day, the month's marks, the 7-day agenda.
+- [x] `TodayModel`: a shown day, the month's marks, the 7-day agenda.
 - [ ] The open column: Page Up, Page Down and Home; the folded timeline.
 - [ ] The open column: the month and the agenda; events in their calendar's colour.
 - [ ] At rest: the next event of the coming days when today has none left.

@@ -102,6 +102,16 @@ QString countdown(const Event &event, const QDateTime &now) {
     return QStringLiteral("in %1 h %2 min").arg(hours).arg(rest);
 }
 
+QList<QDate> monthGrid(QDate day) {
+    const QDate first(day.year(), day.month(), 1);
+    const QDate monday = first.addDays(1 - first.dayOfWeek());
+    QList<QDate> days;
+    for (int i = 0; i < 6 * 7; ++i) {
+        days.append(monday.addDays(i));
+    }
+    return days;
+}
+
 Busy busyOn(const QDateTime &start, const QDateTime &end, QDate day) {
     const QDateTime midnight(day, QTime(0, 0));
     const auto hours = [&](const QDateTime &when) {

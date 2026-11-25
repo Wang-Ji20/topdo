@@ -25,6 +25,10 @@ class DeadlineModel : public QAbstractListModel {
     Q_PROPERTY(QString path READ path WRITE setPath NOTIFY pathChanged)
     // The 3 nearest upcoming deadlines, each a map: title and days (until it, negative when late).
     Q_PROPERTY(QVariantList nearest READ nearest NOTIFY deadlinesChanged)
+    // Every upcoming deadline (isUpcoming()), nearest first, each a map: title, key (the
+    // "yyyy-MM-dd" day it counts down to), days, and projects (without the "+"). For the month and
+    // the agenda of the open today column.
+    Q_PROPERTY(QVariantList upcoming READ upcoming NOTIFY deadlinesChanged)
     // The last failure to read or write the file, or empty.
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
 
@@ -50,6 +54,7 @@ class DeadlineModel : public QAbstractListModel {
     [[nodiscard]] QString path() const { return m_path; }
     void setPath(const QString &path);
     [[nodiscard]] QVariantList nearest() const;
+    [[nodiscard]] QVariantList upcoming() const;
     [[nodiscard]] QString error() const { return m_error; }
 
     // Adds what is typed, "12-08 CVPR"; returns false, adding nothing, if it isn't a date and a

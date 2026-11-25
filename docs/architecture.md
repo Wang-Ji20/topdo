@@ -141,13 +141,16 @@ logic of their own:
   one row whose `groupLine` role is set. An edit changes only the rows
   that differ, so the view keeps its scroll position. `DeadlineModel`
   lists `ddl.txt` the same way, nearest first, with the 3 nearest as a
-  property for the today column at rest. `ProjectModel`
+  property for the today column at rest and every upcoming one, with its
+  day, for the open column's month and agenda. `ProjectModel`
   shows one project of the same `TodoModel` for the project column: its
   milestones with their steps, and the list of projects to choose from.
   `TodayModel` offers today's events from `AkonadiCalendar`, the next
-  one and its countdown, and the day's blocks and time per app from
-  `ActivityWatch`, with a clock that moves on, and asks ActivityWatch
-  again, every 30 seconds.
+  one and its countdown, and the first event of the coming days. For the
+  open column it holds a shown day (today until stepped): its events,
+  folded timeline, month and 7-day agenda, and its blocks and time per
+  app from `ActivityWatch`. A clock moves on, and asks ActivityWatch
+  about today again, every 30 seconds.
   `Config` offers the config file's `theme` to the panel's `Style`.
   `Sync` runs a `SyncClient` for the widget's todo file at start, a few
   seconds after the file changes and every minute, and offers its state

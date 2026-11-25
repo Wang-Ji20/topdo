@@ -64,6 +64,17 @@ class TestDeadlineModel : public QObject {
         QCOMPARE(nearest.first().toMap().value("title").toString(), QString("soon"));
     }
 
+    void listsEveryUpcomingWithItsDay() {
+        const Fixture fixture(day(30) + " later +Thesis\n" + day(2) + " soon\n" + "x " + day(1) +
+                              " done\n");
+
+        const QVariantList upcoming = fixture.model.upcoming();
+        QCOMPARE(upcoming.size(), 2);
+        const QVariantMap later = upcoming.last().toMap();
+        QCOMPARE(later.value("key").toString(), day(30));
+        QCOMPARE(later.value("projects").toStringList(), QStringList{"Thesis"});
+    }
+
     void addsWhatIsTyped() {
         Fixture fixture("");
 

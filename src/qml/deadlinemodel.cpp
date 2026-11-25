@@ -104,6 +104,25 @@ QVariantList DeadlineModel::nearest() const {
     return nearest;
 }
 
+QVariantList DeadlineModel::upcoming() const {
+    const QDate today = QDate::currentDate();
+    QVariantList upcoming;
+    for (const qsizetype at : m_rows) {
+        const Deadline &deadline = m_deadlines.at(at);
+        if (!isUpcoming(deadline, today)) {
+            break; // the upcoming ones come first
+        }
+        const QDate next = nextDate(deadline, today).value_or(today);
+        upcoming.append(QVariantMap{
+            {QStringLiteral("title"), deadline.title},
+            {QStringLiteral("key"), next.toString(Qt::ISODate)},
+            {QStringLiteral("days"), static_cast<int>(today.daysTo(next))},
+            {QStringLiteral("projects"), deadline.projects},
+        });
+    }
+    return upcoming;
+}
+
 bool DeadlineModel::add(const QString &text) {
     const std::optional<DeadlineInput> input = parseDeadlineInput(text, QDate::currentDate());
     if (!input) {

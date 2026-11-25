@@ -38,6 +38,10 @@ std::optional<qsizetype> nextEvent(const QList<Event> &events, const QDateTime &
 // 15:30".
 QString countdown(const Event &event, const QDateTime &now);
 
+// The days of the month grid around `day`: 6 weeks of 7 days, from the Monday on or before the
+// first of its month.
+QList<QDate> monthGrid(QDate day);
+
 // A busy part of a day, in hours since its midnight: [from, to). An interval of no length, such
 // as now, makes the hour it falls in busy.
 struct Busy {

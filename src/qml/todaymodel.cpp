@@ -1,5 +1,7 @@
 #include "todaymodel.h"
 
+#include <QLocale>
+
 #include <chrono>
 
 namespace topdo {
@@ -10,6 +12,8 @@ using namespace std::chrono_literals;
 
 // Often enough for a countdown in minutes.
 constexpr auto ClockInterval = 30s;
+// The agenda: the shown day and the days after it; `later` looks as far ahead.
+constexpr int AgendaDays = 7;
 
 QVariantMap eventMap(const Event &event) {
     return {
@@ -17,7 +21,54 @@ QVariantMap eventMap(const Event &event) {
         {QStringLiteral("start"), event.start},
         {QStringLiteral("end"), event.end},
         {QStringLiteral("allDay"), event.allDay},
+        {QStringLiteral("location"), event.location},
+        {QStringLiteral("calendar"), event.calendar},
+        {QStringLiteral("colour"), event.colour},
     };
+}
+
+QVariantList eventMaps(const QList<Event> &events) {
+    QVariantList maps;
+    for (const Event &event : events) {
+        maps.append(eventMap(event));
+    }
+    return maps;
+}
+
+QString keyOf(QDate day) { return day.toString(Qt::ISODate); }
+
+// "today", "tomorrow", "yesterday", or empty for another day.
+QString relativeDay(QDate day, QDate today) {
+    switch (today.daysTo(day)) {
+    case 0:
+        return QStringLiteral("today");
+    case 1:
+        return QStringLiteral("tomorrow");
+    case -1:
+        return QStringLiteral("yesterday");
+    default:
+        return {};
+    }
+}
+
+// The busy parts of a day: its timed events, its blocks, and now if it is today.
+QList<Busy> busyParts(const QList<Event> &events,
+                      const QList<ActivityBlock> &blocks,
+                      QDate day,
+                      const QDateTime &now) {
+    QList<Busy> busy;
+    for (const Event &event : events) {
+        if (!event.allDay) {
+            busy.append(busyOn(event.start, event.end, day));
+        }
+    }
+    for (const ActivityBlock &block : blocks) {
+        busy.append(busyOn(block.start.toLocalTime(), block.end.toLocalTime(), day));
+    }
+    if (now.date() == day) {
+        busy.append(busyOn(now, now, day));
+    }
+    return busy;
 }
 
 // `colour` is the app's place in appsInOrder(), or -1 for an app without a block.
@@ -44,22 +95,84 @@ QVariantMap appMap(const AppTime &time, int colour) {
 
 } // namespace
 
-TodayModel::TodayModel(QObject *parent) : QObject(parent), m_now(QDateTime::currentDateTime()) {
+TodayModel::TodayModel(QObject *parent)
+    : QObject(parent), m_now(QDateTime::currentDateTime()), m_shown(m_now.date()) {
     connect(&m_calendar, &AkonadiCalendar::changed, this, &TodayModel::reload);
     connect(&m_activityWatch, &ActivityWatch::changed, this, &TodayModel::summarise);
     connect(&m_clock, &QTimer::timeout, this, &TodayModel::tick);
     m_clock.start(ClockInterval);
     reload();
-    m_activityWatch.fetch(m_now.date());
+    fetchActivity();
 }
 
-QVariantList TodayModel::events() const {
-    QVariantList events;
-    for (const Event &event : m_events) {
-        events.append(eventMap(event));
+QVariantList TodayModel::events() const { return eventMaps(m_events); }
+
+QString TodayModel::shownKey() const { return keyOf(m_shown); }
+
+QVariantList TodayModel::shownEvents() const { return eventMaps(m_shownEvents); }
+
+QVariantList TodayModel::stretches() const {
+    const QList<Busy> busy = busyParts(m_shownEvents, m_blocks, m_shown, m_now);
+    QVariantList stretches;
+    for (const Stretch &stretch : foldedTimeline(busy)) {
+        stretches.append(QVariantMap{
+            {QStringLiteral("from"), stretch.from},
+            {QStringLiteral("to"), stretch.to},
+            {QStringLiteral("free"), stretch.free},
+        });
     }
-    return events;
+    return stretches;
 }
+
+QString TodayModel::monthName() const {
+    return QLocale().toString(m_shown, QStringLiteral("MMMM yyyy"));
+}
+
+QVariantList TodayModel::month() const {
+    const QList<QDate> days = monthGrid(m_shown);
+    QVariantList month;
+    for (qsizetype i = 0; i < days.size(); ++i) {
+        const QDate day = days.at(i);
+        month.append(QVariantMap{
+            {QStringLiteral("key"), keyOf(day)},
+            {QStringLiteral("day"), day.day()},
+            {QStringLiteral("inMonth"), day.month() == m_shown.month()},
+            {QStringLiteral("today"), day == m_now.date()},
+            {QStringLiteral("shown"), day == m_shown},
+            {QStringLiteral("busy"), m_monthBusy.value(i)},
+        });
+    }
+    return month;
+}
+
+QVariantList TodayModel::agenda() const {
+    QVariantList agenda;
+    for (qsizetype i = 0; i < m_agenda.size(); ++i) {
+        const QDate day = m_shown.addDays(i);
+        agenda.append(QVariantMap{
+            {QStringLiteral("key"), keyOf(day)},
+            {QStringLiteral("label"), QLocale().toString(day, QStringLiteral("ddd d"))},
+            {QStringLiteral("relative"), relativeDay(day, m_now.date())},
+            {QStringLiteral("events"), eventMaps(m_agenda.at(i))},
+        });
+    }
+    return agenda;
+}
+
+void TodayModel::showDay(const QString &key) {
+    const QDate day = QDate::fromString(key, Qt::ISODate);
+    if (!day.isValid() || day == m_shown) {
+        return;
+    }
+    m_shown = day;
+    loadShown();
+    fetchActivity();
+    Q_EMIT changed();
+}
+
+void TodayModel::stepDay(int days) { showDay(keyOf(m_shown.addDays(days))); }
+
+void TodayModel::showToday() { showDay(keyOf(m_now.date())); }
 
 QVariantList TodayModel::activity() const {
     QVariantList blocks;
@@ -95,23 +208,72 @@ void TodayModel::findNext() {
     Q_EMIT changed();
 }
 
+// The first timed event of the days after today, with its day.
+QVariantMap TodayModel::firstLater() const {
+    const QDate today = m_now.date();
+    for (int days = 1; days < AgendaDays; ++days) {
+        const QDate day = today.addDays(days);
+        for (const Event &event : m_calendar.eventsOn(day)) {
+            if (!event.allDay && event.start.date() == day) {
+                QVariantMap later = eventMap(event);
+                later.insert(QStringLiteral("day"), relativeDay(day, today));
+                later.insert(QStringLiteral("dayLabel"),
+                             QLocale().toString(day, QStringLiteral("ddd")));
+                return later;
+            }
+        }
+    }
+    return {};
+}
+
 void TodayModel::reload() {
     m_events = m_calendar.eventsOn(m_now.date());
+    m_later = firstLater();
+    loadShown();
     findNext();
 }
 
+// The events of the shown day, its week and its month.
+void TodayModel::loadShown() {
+    m_shownEvents = m_calendar.eventsOn(m_shown);
+    m_agenda.clear();
+    for (int i = 0; i < AgendaDays; ++i) {
+        m_agenda.append(i == 0 ? m_shownEvents : m_calendar.eventsOn(m_shown.addDays(i)));
+    }
+    m_monthBusy.clear();
+    for (const QDate day : monthGrid(m_shown)) {
+        m_monthBusy.append(!m_calendar.eventsOn(day).isEmpty());
+    }
+}
+
+// Asks ActivityWatch for the shown day; a day after today has no activity yet.
+void TodayModel::fetchActivity() {
+    if (m_shown > m_now.date()) {
+        m_blocks.clear();
+        m_apps.clear();
+        m_appOrder.clear();
+        return;
+    }
+    m_activityWatch.fetch(m_shown);
+}
+
 void TodayModel::summarise() {
-    m_blocks = activityBlocks(m_activityWatch.spans(), m_now.date());
-    m_apps = appTimes(m_activityWatch.spans(), m_now.date());
+    if (m_shown > m_now.date()) {
+        return; // the answer for a day shown before
+    }
+    m_blocks = activityBlocks(m_activityWatch.spans(), m_shown);
+    m_apps = appTimes(m_activityWatch.spans(), m_shown);
     m_appOrder = appsInOrder(m_blocks);
     Q_EMIT changed();
 }
 
-// Moves the clock on and asks ActivityWatch again; a new day loads its events.
+// Moves the clock on and asks ActivityWatch again about today; a new day loads its events.
 void TodayModel::tick() {
     const QDate before = m_now.date();
     m_now = QDateTime::currentDateTime();
-    m_activityWatch.fetch(m_now.date());
+    if (m_shown == m_now.date()) {
+        fetchActivity();
+    }
     if (m_now.date() != before) {
         reload();
         return;
