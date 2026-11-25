@@ -197,6 +197,16 @@ Document movedLines(const Document &document, const QList<qsizetype> &lines, qsi
     return edited;
 }
 
+// The line with " key:value" appended, unless that would make an open todo read as done: "x"
+// with " id:1" is "x id:1", a done todo.
+std::optional<QString> withTag(const QString &line, const QString &key, const QString &value) {
+    QString tagged = line + u' ' + key + u':' + value;
+    if (splitTodoLine(tagged).done != splitTodoLine(line).done) {
+        return std::nullopt;
+    }
+    return tagged;
+}
+
 } // namespace
 
 Document setDone(const Document &document, qsizetype todo, bool done, QDate today) {
@@ -272,11 +282,16 @@ Document addSubtask(const Document &document, qsizetype todo, const QString &tex
     const Todo &parent = list.todos.at(todo);
     const QString id = parent.id.isEmpty() ? freeId(list) : parent.id;
     const qsizetype last = list.todos.at(subtree(list, todo).constLast()).line;
-    Document edited = document;
-    if (parent.id.isEmpty()) {
-        edited.lines[parent.line] += QStringLiteral(" id:") + id;
+    const QString parentLine = document.lines.at(parent.line);
+    const std::optional<QString> tagged =
+        parent.id.isEmpty() ? withTag(parentLine, QStringLiteral("id"), id) : parentLine;
+    const std::optional<QString> subtask = withTag(text, QStringLiteral("p"), id);
+    if (!tagged || !subtask) {
+        return document;
     }
-    edited.lines.insert(last + 1, text + QStringLiteral(" p:") + id);
+    Document edited = document;
+    edited.lines[parent.line] = *tagged;
+    edited.lines.insert(last + 1, *subtask);
     return edited;
 }
 

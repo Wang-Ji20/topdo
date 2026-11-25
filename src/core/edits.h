@@ -45,6 +45,7 @@ Document
 addTodo(const Document &document, const QString &text, const std::optional<QString> &project);
 
 // Adds "text p:ID" after the last subtask of a todo, giving the todo an id: tag if it has none.
+// Changes nothing if a tag would make a line read as done, as "x" with " id:1" does.
 Document addSubtask(const Document &document, qsizetype todo, const QString &text);
 
 // Where moveTodo() puts a todo: a level, given by a parent or a group, and a place on it.

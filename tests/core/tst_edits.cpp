@@ -301,6 +301,14 @@ class TestEdits : public QObject {
         QCOMPARE(edited.lines, (QStringList{"a id:2", "c p:2", "b p:1"}));
     }
 
+    // Regression: "x" with " id:1" reads as a done todo, so a subtask ticked its parent.
+    void neverTicksTheParent() {
+        const Document document{.lines = {"x"}};
+
+        QCOMPARE(topdo::addSubtask(document, 0, "c"), document);
+        QCOMPARE(topdo::addSubtask({.lines = {"a"}}, 0, "x"), Document{.lines = {"a"}});
+    }
+
     void editsTodosByNumber() {
         const Document document{.lines = {"a", "b", "c"}};
 
@@ -513,6 +521,11 @@ class TestEdits : public QObject {
                           QRandomGenerator &,
                           const QString &where) {
             const Document edited = topdo::addSubtask(document, todo, "new text");
+            if (edited == document) {
+                // Only an open todo written "x" refuses: "x id:1" would read as done.
+                QVERIFY2(document.lines.at(list.todos.at(todo).line) == "x", qPrintable(where));
+                return;
+            }
             const TodoList after = topdo::findTodos(edited);
             QVERIFY2(after.todos.size() == list.todos.size() + 1, qPrintable(where));
             const auto added = std::ranges::find(after.todos, QString("new text"), &Todo::title);

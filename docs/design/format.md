@@ -119,7 +119,8 @@ Work
     parent without an `id:` tag gets ` id:N` at the end of its line, with N
     the smallest whole number from 1 that no todo uses as an id or names
     in a `p:` tag (one that names a missing id would become a subtask
-    too).
+    too). If a tag would make a line read as a done todo (`x` with
+    ` id:1` is `x id:1`), the subtask isn't added.
 15. **Moving a todo moves its block**: its line and the lines of its
     subtasks, their subtasks, and so on, in their order. The block goes
     to a new parent, or to the top level of a group, and a place among
