@@ -275,6 +275,32 @@ Item {
             compare(panel.openColumn, 0, "Esc ended the drag, not the column");
         }
 
+        // Regression: the drop line was drawn in the list's coordinates, not its content's, so in
+        // a scrolled list it sat as far below the pointer as the list had scrolled.
+        function test_dropLineFollowsAScrolledList() {
+            let lines = "";
+            for (let i = 1; i <= 80; ++i) {
+                lines += `Todo ${i}\n`;
+            }
+            root.path = Fixture.write(lines);
+            todoModel.path = root.path;
+            const list = findChild(panel, "todoList");
+            list.positionViewAtIndex(60, ListView.Beginning);
+            tryVerify(() => list.itemAtIndex(62) !== null);
+            verify(list.contentY > 0);
+            const source = list.itemAtIndex(62);
+            mousePress(source, source.width / 2, source.height / 2);
+            mouseMove(source, source.width / 2, source.height / 2 + 10, -1, Qt.LeftButton);
+            mouseMove(source, source.width / 2, source.height * 1.8, -1, Qt.LeftButton);
+            const line = findChild(panel, "dropLine");
+            verify(line.visible);
+            const pointer = source.mapToItem(list, 0, source.height * 1.8).y;
+            const drawn = line.mapToItem(list, 0, line.height / 2).y;
+            verify(Math.abs(drawn - pointer) < source.height, `line at ${drawn}, pointer at ${pointer}`);
+            keyClick(Qt.Key_Escape);
+            mouseRelease(source, 1, 1);
+        }
+
         function test_aClickStillTicks() {
             const list = findChild(panel, "todoList");
             tryVerify(() => list.itemAtIndex(1) !== null);

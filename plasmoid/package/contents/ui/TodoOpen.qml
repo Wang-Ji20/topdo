@@ -359,10 +359,13 @@ FocusScope {
                 font.letterSpacing: column.style.unit * 0.1
             }
 
-            // The drop line: where a dragged todo lands, indented to its level.
+            // The drop line: where a dragged todo lands, indented to its level. In the content, which
+            // scrolls, as the rows' y is; a ListView doesn't put its children there by itself.
             Rectangle {
                 readonly property Item target: column.dropDepth >= 0 ? list.itemAtIndex(column.dropRow) : null
 
+                parent: list.contentItem
+                objectName: "dropLine"
                 visible: target !== null
                 x: column.style.unit * 2.25 + column.dropDepth * column.indent
                 y: target === null ? 0 : (column.dropBelow ? target.y + target.height : target.y) - height / 2
