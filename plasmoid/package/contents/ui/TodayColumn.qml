@@ -22,6 +22,8 @@ ColumnLayout {
     readonly property var timed: day.events.filter(event => !event.allDay)
     readonly property var allDay: day.events.filter(event => event.allDay)
     readonly property var next: day.next >= 0 ? day.events[day.next] : null
+    // The clock the column shows, to the minute: the day's own clock moves only every 30 seconds.
+    property date shownNow: new Date()
 
     // Hours since today's midnight, clamped to the day: an event from yesterday starts at 0.
     function hourOf(when: date): real {
@@ -53,6 +55,34 @@ ColumnLayout {
         number: 3
         name: "Today"
         active: today.active
+    }
+
+    Timer {
+        interval: 1000
+        repeat: true
+        running: today.visible
+        triggeredOnStart: true
+        onTriggered: today.shownNow = new Date()
+    }
+
+    // The date and the time.
+    RowLayout {
+        objectName: "dateLine"
+        spacing: today.style.unit * 0.6
+
+        Text {
+            text: today.shownNow.toLocaleDateString(Qt.locale(), "dddd d MMMM")
+            color: today.style.mid
+            font.family: today.style.mono
+            font.pixelSize: today.style.unit * 0.62
+        }
+
+        Text {
+            text: Qt.formatTime(today.shownNow, "HH:mm")
+            color: today.style.text
+            font.family: today.style.mono
+            font.pixelSize: today.style.unit * 0.62
+        }
     }
 
     Text {

@@ -145,6 +145,14 @@ Item {
             column.open = false;
         }
 
+        function test_showsTheDateAndTime() {
+            const line = findChild(column, "dateLine");
+            verify(line.visible);
+            column.shownNow = new Date(2026, 10, 25, 9, 5);
+            compare(line.children[1].text, "09:05");
+            verify(line.children[0].text.includes("25"), line.children[0].text);
+        }
+
         function test_appsHaveTheirOwnColours() {
             const style = column.style;
             verify(!Qt.colorEqual(style.appColour(0), style.appColour(1)));

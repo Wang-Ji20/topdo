@@ -62,6 +62,7 @@ empty, so topdo doesn't use it.
 
 | Element | Shows |
 |---|---|
+| date | the date and the time, `Wednesday 25 November 14:32`, small above the focal |
 | focal | the time of the next event, `15:00` |
 | next | its title and a countdown, `in 28 min` |
 | details | the day as a strip from 00:00 to 24:00, events as bars, a circle at now |
