@@ -129,3 +129,15 @@ long term.
 - [ ] The open column: Page Up, Page Down and Home; the folded timeline.
 - [ ] The open column: the month and the agenda; events in their calendar's colour.
 - [ ] At rest: the next event of the coming days when today has none left.
+
+## Milestone 12: the project column as a GTD system
+
+- [x] Decide the design: [docs/design/gtd.md](docs/design/gtd.md) and
+      format.md rules 18 to 20.
+- [ ] `core`: `@waiting`, `@someday`, `wait:`; the badge skips them; the toggle edits.
+- [ ] `core`: the GTD lists: inbox, next actions, stalled and someday projects.
+- [ ] `core`: a project's progress, done per week; renaming a project in todo.txt and ddl.txt.
+- [ ] `TodoModel` views; Ctrl+W and Ctrl+M in every todo list.
+- [ ] The open project column: the views, the project cards, editing a project.
+- [ ] Time per project from ActivityWatch; the column at rest.
+- [ ] The weekly review and its date.

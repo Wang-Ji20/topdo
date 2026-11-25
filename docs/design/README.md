@@ -14,4 +14,5 @@ One document per design decision. Each starts with its status: `Draft`,
 | [sync.md](sync.md): sync between devices through Cloudflare R2 and Workers | Decided |
 | [phone.md](phone.md): topdo as an Android app | Decided |
 | [deadlines.md](deadlines.md): deadlines in `ddl.txt`, on the today column | Decided |
+| [gtd.md](gtd.md): the project column as a GTD system: inbox, next actions, waiting, someday, review | Decided |
 | [calendar.md](calendar.md): the today column as a calendar: any day, a folded timeline, month and agenda | Decided |

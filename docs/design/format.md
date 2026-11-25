@@ -74,8 +74,8 @@ Work
    lists the todos planned for today. On any other day the tag means
    nothing, so a plan doesn't carry over: tomorrow starts empty. A value
    that isn't a valid date is plain text; only the first one counts.
-9. **The title is the text without the `due:`, `id:`, `p:`, `pri:` and
-   `today:` tags, the projects and the contexts.** Other words, `key:value` ones
+9. **The title is the text without the `due:`, `id:`, `p:`, `pri:`,
+   `today:` and `wait:` tags, the projects and the contexts.** Other words, `key:value` ones
    such as a URL included, stay. The badge shows the title alone; the panel shows the
    title and, beside it as small tags, the contexts and any project other
    than the todo's group.
@@ -161,6 +161,24 @@ Work
     order mark, and a final newline. The content of each line stays as
     written.
 
+### GTD lists
+
+These rules sort the todos into the lists of GTD (Getting Things Done);
+see [gtd.md](gtd.md).
+
+18. **`@waiting` marks a todo you wait on someone else for.** It doesn't
+    count in the badge and is never the next todo.
+19. **`@someday` marks a todo you may do some day, not now.** It doesn't
+    count in the badge and is never the next todo.
+20. **`wait:YYYY-MM-DD` is the day to follow up a `@waiting` todo.** From
+    that day on the todo is past its follow-up date. A value that isn't a
+    valid date is plain text; only the first one counts. On a todo
+    without `@waiting` it means nothing.
+
+    Toggling `@waiting` or `@someday` appends ` @waiting` (or
+    ` @someday`) to the text, or removes every such word; the rest of the
+    line stays (rule 12).
+
 ## Where the file lives
 
 - topdo uses `todo.txt` inside a todo folder, by default
@@ -197,4 +215,5 @@ Work
 | Done todos stay in place | Move them to `done.txt`: an edit then changes more than its line |
 | One folder in a shared config file | Per-frontend settings: the widget and CLI can drift to different files |
 | An INI config file, read with Qt's `QSettings` | TOML: Qt has no parser for it, and one key doesn't need one |
+| `@waiting` and `@someday` contexts for GTD lists | `status:` tags: other todo.txt apps show them as plain text |
 | Write `\n` endings and a final newline | Keep the file's own endings and byte order mark: complexity a hand-written todo file doesn't need |

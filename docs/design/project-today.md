@@ -9,6 +9,9 @@ and what they show. It keeps the widget's shape: one focal element, one
 
 ## Project
 
+The open project column is now a GTD system: see [gtd.md](gtd.md),
+which replaces the "open" row below.
+
 ### Decision: the project comes from the todo file
 
 A project is a `+project` in `todo.txt` (see [format.md](format.md)). No

@@ -40,16 +40,23 @@ the dragged todo will land and at which level.
 **Due date.** A `due:2026-11-21` word in a todo's text. The popup shows it
 as a date.
 
-**Free band.** A thin band in the open today column's timeline that
-stands for two or more empty hours in a row: `3 h free`. See
-[design/calendar.md](design/calendar.md#the-folded-timeline).
-
 **Fold.** Hiding a todo's subtasks, or a whole group, in the todo
 column. Folds live in `~/.local/state/topdo/folds`, not in todo.txt. See
 [design/widget.md](design/widget.md#folding).
 
+**Free band.** A thin band in the open today column's timeline that
+stands for two or more empty hours in a row: `3 h free`. See
+[design/calendar.md](design/calendar.md#the-folded-timeline).
+
 **Golden file.** A test input stored together with its expected output. The
 test passes when the code produces exactly that output.
+
+**GTD (Getting Things Done).** David Allen's method for keeping
+everything you have to do in a few trusted lists, reviewed weekly. The
+project column follows it; see [design/gtd.md](design/gtd.md).
+
+**Inbox.** In GTD, what you wrote down and haven't sorted: an open
+top-level todo with no project and no context.
 
 **KDE Plasma.** The desktop environment topdo runs in: the top bar, the
 dock, the wallpaper and the system settings.
@@ -63,6 +70,10 @@ todo file: the format rules in short, by example.
 **MCP (Model Context Protocol).** An open protocol through which AI
 assistants such as Claude call tools that a program offers. topdo's MCP
 server offers tools to list, add and tick off todos.
+
+**Next action.** The one thing to do next in a project (the first open
+step of its current milestone), or a sorted single task. See
+[design/gtd.md](design/gtd.md#next-actions).
 
 **Plan for today.** A `today:2026-11-25` tag on a todo: you mean to do it
 that day. It counts only on that date. See
@@ -93,6 +104,9 @@ same. Todos without a project come first.
 **Sibling.** A todo with the same parent (or, at the top level, the same
 group) as another.
 
+**Stalled project.** A project with open todos but no next action,
+because everything left is waiting.
+
 **Subtask.** A todo with a `p:1` tag, under the todo with `id:1`.
 
 **Tag.** A `key:value` word in a todo, such as `due:2026-11-21`.
@@ -105,3 +119,7 @@ the todos. Its format is defined in [design/format.md](design/format.md).
 
 **todo.txt.** A plain-text todo format, one todo per line, read by many
 apps: <https://github.com/todotxt/todo.txt>.
+
+**Weekly review.** GTD's weekly pass over the lists: empty the inbox,
+give each project a next action, follow up what you wait for, look
+through Someday/Maybe.
