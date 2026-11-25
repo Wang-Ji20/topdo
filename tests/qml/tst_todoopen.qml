@@ -17,6 +17,12 @@ Item {
     width: 1400
     height: 900
 
+    DeadlineModel {
+        id: deadlineModel
+
+        path: "/nonexistent/topdo-test/ddl.txt"
+    }
+
     TodoModel {
         id: todoModel
 
@@ -50,6 +56,7 @@ Item {
         height: implicitHeight
         todos: todoModel
         project: projectModel
+        deadlines: deadlineModel
         day: fakeDay
         fullHeight: 800
         onProjectPicked: name => {

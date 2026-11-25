@@ -38,6 +38,13 @@ Window {
         path: Qt.application.arguments[Qt.application.arguments.length - 1]
     }
 
+    // ddl.txt beside the todo file given.
+    DeadlineModel {
+        id: deadlineModel
+
+        path: todoModel.path.replace(/[^/]*$/, "ddl.txt")
+    }
+
     ProjectModel {
         id: projectModel
 
@@ -67,6 +74,7 @@ Window {
         height: implicitHeight
         todos: todoModel
         project: projectModel
+        deadlines: deadlineModel
         day: fakeDay
         fullHeight: 640
         onProjectPicked: name => {

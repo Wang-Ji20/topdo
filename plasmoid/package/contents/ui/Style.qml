@@ -44,6 +44,29 @@ QtObject {
         return Qt.rgba(colour.r, colour.g, colour.b, alpha);
     }
 
+    // The days left until a deadline, as the today column shows them: "13 days", "tomorrow",
+    // "today", "2 days late"; within a week in the soon colour, from the day on in the late one.
+    // A deadline that no longer counts down is plain. See docs/design/deadlines.md.
+    function deadlineLabel(days: var, upcoming: bool): var {
+        if (days === undefined || days === null) {
+            return {
+                text: "",
+                colour: style.dim
+            };
+        }
+        const text = days < 0 ? `${-days} days late` : days === 0 ? "today" : days === 1 ? "tomorrow" : `${days} days`;
+        if (!upcoming) {
+            return {
+                text: text,
+                colour: style.dim
+            };
+        }
+        return {
+            text: text,
+            colour: days <= 0 ? style.late : days <= 7 ? style.soon : style.mid
+        };
+    }
+
     // A due date as the panel shows it: "yesterday", "today", "Saturday", "3 Dec", with its colour.
     function dueLabel(due: date): var {
         if (!due || isNaN(due.getTime())) {

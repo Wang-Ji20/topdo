@@ -20,6 +20,12 @@ Item {
         id: style
     }
 
+    DeadlineModel {
+        id: deadlineModel
+
+        path: Fixture.write(`${Qt.formatDate(new Date(Date.now() + 3 * 86400000), "yyyy-MM-dd")} CVPR submission @paper\nsomeday\n`)
+    }
+
     TodoModel {
         id: todoModel
 
@@ -96,6 +102,7 @@ Item {
         anchors.fill: parent
         style: style
         todos: todoModel
+        deadlines: deadlineModel
         day: fakeDay
     }
 
@@ -151,6 +158,42 @@ Item {
             column.shownNow = new Date(2026, 10, 25, 9, 5);
             compare(line.children[1].text, "09:05");
             verify(line.children[0].text.includes("25"), line.children[0].text);
+        }
+
+        function test_showsTheNearestDeadlinesAtRest() {
+            const nearest = findChild(column, "nearestDeadlines");
+            verify(nearest.visible);
+            compare(deadlineModel.nearest[0].title, "CVPR submission");
+            compare(deadlineModel.nearest[0].days, 3);
+            compare(column.style.deadlineLabel(3, true).text, "3 days");
+            compare(column.style.deadlineLabel(0, true).colour, column.style.late);
+            compare(column.style.deadlineLabel(-2, true).text, "2 days late");
+        }
+
+        function test_addsTicksAndRemovesDeadlines() {
+            column.open = true;
+            const input = findChild(column, "deadlineInput");
+            input.forceActiveFocus();
+            for (const character of "12-08") {
+                keyClick(character);
+            }
+            keyClick(Qt.Key_Return);
+            verify(input.text === "12-08", "no title: nothing added, the text stays");
+            for (const character of " Thesis") {
+                keyClick(character);
+            }
+            keyClick(Qt.Key_Return);
+            compare(input.text, "");
+            verify(/-12-08 Thesis\n$/.test(Fixture.read(deadlineModel.path)), Fixture.read(deadlineModel.path));
+            keyClick(Qt.Key_Down); // the nearest: CVPR submission
+            keyClick(Qt.Key_Return);
+            verify(/^x \d{4}-\d{2}-\d{2} CVPR/.test(Fixture.read(deadlineModel.path)), Fixture.read(deadlineModel.path));
+            keyClick(Qt.Key_Return); // the highlight followed it down: unticks it
+            verify(/^\d{4}-\d{2}-\d{2} CVPR/.test(Fixture.read(deadlineModel.path)), Fixture.read(deadlineModel.path));
+            keyClick(Qt.Key_Down); // Thesis
+            keyClick(Qt.Key_Delete, Qt.ShiftModifier);
+            verify(!Fixture.read(deadlineModel.path).includes("Thesis"), Fixture.read(deadlineModel.path));
+            column.open = false;
         }
 
         function test_appsHaveTheirOwnColours() {

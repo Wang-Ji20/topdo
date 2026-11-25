@@ -8,6 +8,12 @@ Item {
     width: 1400
     height: 900
 
+    DeadlineModel {
+        id: deadlineModel
+
+        path: "/nonexistent/topdo-test/ddl.txt"
+    }
+
     TodoModel {
         id: todoModel
 
@@ -41,6 +47,7 @@ Item {
         height: implicitHeight
         todos: todoModel
         project: projectModel
+        deadlines: deadlineModel
         day: fakeDay
         fullHeight: 800
         onProjectPicked: name => {
@@ -97,8 +104,13 @@ Item {
             keyClick(Qt.Key_3);
             compare(panel.openColumn, 2);
             compare(panel.focusColumn, 2);
+            keyClick(Qt.Key_2);
+            compare(panel.openColumn, 2, "the deadline input takes digits: dates start with them");
+            keyClick(Qt.Key_Escape); // clears the input
+            keyClick(Qt.Key_Escape); // back to the overview
+            keyClick(Qt.Key_2);
             keyClick(Qt.Key_1);
-            compare(panel.openColumn, 0);
+            compare(panel.openColumn, 0, "the project column has no input: digits switch");
         }
 
         function test_arrowsMoveTheOpenColumn() {

@@ -1,0 +1,251 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import io.github.wangji20.topdo
+
+// The deadlines in the open today column: an input line that adds them ("12-08 CVPR submission"),
+// and the list, nearest first, where the highlighted one can be ticked, edited or removed. Keys it
+// doesn't use (Tab, Esc and ← → on an empty input) go on to the panel. See
+// docs/design/deadlines.md, "In the panel".
+FocusScope {
+    id: list
+
+    required property Style style
+    required property DeadlineModel deadlines
+    // The highlighted row, or -1 for none.
+    property int highlight: -1
+    // The number of the deadline being edited in the input line, or -1.
+    property int editing: -1
+    // Whether the last Enter found no date and title to read.
+    property bool unreadable: false
+
+    function roleAt(row: int, role: int): var {
+        return list.deadlines.data(list.deadlines.index(row, 0), role);
+    }
+
+    // The row of the deadline with `number`, or -1.
+    function rowOf(number: int): int {
+        for (let row = 0; row < list.deadlines.rowCount(); ++row) {
+            if (list.roleAt(row, DeadlineModel.NumberRole) === number) {
+                return row;
+            }
+        }
+        return -1;
+    }
+
+    function move(by: int) {
+        list.highlight = Math.max(-1, Math.min(list.highlight + by, list.deadlines.rowCount() - 1));
+    }
+
+    // Enter: adds or saves what is typed, or ticks the highlighted deadline.
+    function enter() {
+        if (input.text.trim() === "") {
+            if (list.highlight >= 0) {
+                const number = list.roleAt(list.highlight, DeadlineModel.NumberRole);
+                list.deadlines.setDone(number, !list.roleAt(list.highlight, DeadlineModel.DoneRole));
+                list.highlight = list.rowOf(number); // a done deadline moves down: follow it
+            }
+            return;
+        }
+        const saved = list.editing >= 0 ? list.deadlines.change(list.editing, input.text) : list.deadlines.add(input.text);
+        list.unreadable = !saved;
+        if (saved) {
+            list.editing = -1;
+            input.clear();
+        }
+    }
+
+    function startEditing() {
+        if (list.highlight < 0) {
+            return;
+        }
+        list.editing = list.roleAt(list.highlight, DeadlineModel.NumberRole);
+        input.text = list.roleAt(list.highlight, DeadlineModel.LineRole);
+    }
+
+    function remove() {
+        if (list.highlight < 0) {
+            return;
+        }
+        list.deadlines.remove(list.roleAt(list.highlight, DeadlineModel.NumberRole));
+        list.move(0);
+    }
+
+    implicitHeight: content.implicitHeight
+
+    ColumnLayout {
+        id: content
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        spacing: list.style.unit * 0.3
+
+        Text {
+            Layout.topMargin: list.style.unit * 0.8
+            text: "DEADLINES"
+            color: list.style.dim
+            font.family: list.style.mono
+            font.pixelSize: list.style.unit * 0.55
+            font.letterSpacing: list.style.unit * 0.1
+        }
+
+        // The input line.
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: input.implicitHeight + list.style.unit * 0.8
+            radius: list.style.unit * 0.45
+            color: list.style.withAlpha("black", 0.16)
+            border.color: list.unreadable ? list.style.late : list.style.withAlpha(list.style.text, 0.08)
+
+            TextInput {
+                id: input
+
+                objectName: "deadlineInput"
+                anchors.fill: parent
+                anchors.leftMargin: list.style.unit * 0.6
+                anchors.rightMargin: list.style.unit * 0.6
+                verticalAlignment: TextInput.AlignVCenter
+                focus: true
+                clip: true
+                color: list.style.text
+                selectionColor: list.style.accent
+                font.family: list.style.geometric
+                font.pixelSize: list.style.unit * 0.75
+                onTextChanged: list.unreadable = false
+
+                Keys.onPressed: event => {
+                    const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+                    const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+                    const empty = input.text === "";
+                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                        list.enter();
+                    } else if (event.key === Qt.Key_Down) {
+                        list.move(1);
+                    } else if (event.key === Qt.Key_Up) {
+                        list.move(-1);
+                    } else if (ctrl && event.key === Qt.Key_E) {
+                        list.startEditing();
+                    } else if (shift && (event.key === Qt.Key_Delete || (event.key === Qt.Key_Backspace && empty))) {
+                        list.remove();
+                    } else if (event.key === Qt.Key_Escape && (list.editing >= 0 || !empty)) {
+                        list.editing = -1;
+                        input.clear();
+                    } else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && !empty) {
+                        const by = event.key === Qt.Key_Left ? -1 : 1;
+                        input.cursorPosition = Math.max(0, Math.min(input.cursorPosition + by, input.length));
+                    } else {
+                        return; // on to the text, or up to the panel
+                    }
+                    event.accepted = true;
+                }
+
+                Text {
+                    anchors.fill: parent
+                    visible: input.text === ""
+                    verticalAlignment: Text.AlignVCenter
+                    text: list.editing >= 0 ? "a date and a title" : "12-08 CVPR submission"
+                    color: list.style.dim
+                    font: input.font
+                }
+            }
+        }
+
+        Text {
+            visible: list.unreadable
+            text: "start with a date: 12-08 or 2026-12-08"
+            color: list.style.late
+            font.family: list.style.mono
+            font.pixelSize: list.style.unit * 0.5
+        }
+
+        Repeater {
+            model: list.deadlines
+
+            Item {
+                id: row
+
+                required property int index
+                required property string title
+                required property list<string> kinds
+                required property var date
+                required property var days
+                required property bool done
+                required property bool upcoming
+                readonly property var label: list.style.deadlineLabel(days, upcoming)
+
+                Layout.fillWidth: true
+                implicitHeight: cells.implicitHeight + list.style.unit * 0.4
+                opacity: upcoming ? 1 : 0.55
+
+                Rectangle {
+                    anchors.fill: parent
+                    radius: list.style.unit * 0.3
+                    color: row.index === list.highlight ? list.style.withAlpha(list.style.accent, 0.16) : "transparent"
+                }
+
+                RowLayout {
+                    id: cells
+
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.leftMargin: list.style.unit * 0.3
+                    anchors.rightMargin: list.style.unit * 0.3
+                    spacing: list.style.unit * 0.5
+
+                    Rectangle {
+                        implicitWidth: list.style.unit * 0.5
+                        implicitHeight: implicitWidth
+                        radius: width / 2
+                        color: row.done ? list.style.mid : "transparent"
+                        border.width: 1.5
+                        border.color: list.style.mid
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: row.title
+                        elide: Text.ElideRight
+                        color: list.style.text
+                        font.strikeout: row.done
+                        font.family: list.style.geometric
+                        font.pixelSize: list.style.unit * 0.75
+                    }
+
+                    Text {
+                        visible: row.kinds.length > 0
+                        text: row.kinds.join(" ")
+                        color: list.style.dim
+                        font.family: list.style.mono
+                        font.pixelSize: list.style.unit * 0.5
+                    }
+
+                    Text {
+                        text: row.date ? row.date.toLocaleDateString(Qt.locale(), "ddd d MMM") : "no date"
+                        color: list.style.dim
+                        font.family: list.style.mono
+                        font.pixelSize: list.style.unit * 0.5
+                    }
+
+                    Text {
+                        Layout.preferredWidth: list.style.unit * 4.2
+                        horizontalAlignment: Text.AlignRight
+                        text: row.label.text
+                        color: row.label.colour
+                        font.family: list.style.mono
+                        font.pixelSize: list.style.unit * 0.55
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        list.highlight = row.index;
+                        input.forceActiveFocus();
+                    }
+                }
+            }
+        }
+    }
+}

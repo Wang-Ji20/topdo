@@ -109,10 +109,13 @@ long term.
 - [x] ActivityWatch: a colour per app, from the theme, the summary bars as legend.
 - [x] The today column at rest: the date and the time.
 - [x] The todo column: fold groups and subtasks.
-- [ ] Deadlines: `ddl.txt` in the todo folder, entered in the panel, the
+- [x] Deadlines: `ddl.txt` in the todo folder, entered in the panel, the
       nearest on the today column at rest.
 - [ ] The input line: date shorthands (`due:fri`, `due:12-08`, `due:+3d`)
       expanded on Enter in `core`; completion of `+projects` and
       `@contexts`; a preview of how the line will be read.
+- [ ] Deploy the Worker again (`npx wrangler deploy` in `worker/`), so that
+      ddl.txt syncs.
+- [ ] Check the today column, folding and deadlines in the real top bar.
 - [ ] `?` on an empty input shows every key, grouped (plain, Ctrl, Alt,
       Shift); the hint line keeps the most used ones.

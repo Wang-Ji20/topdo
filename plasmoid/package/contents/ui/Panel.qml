@@ -12,6 +12,7 @@ FocusScope {
 
     required property TodoModel todos
     required property ProjectModel project
+    required property DeadlineModel deadlines
     // A TodayModel, or in tests any object with its properties.
     required property var day
     // The column picked in the overview, and the open column (-1: none).
@@ -318,6 +319,7 @@ FocusScope {
                             TodayColumn {
                                 style: theme
                                 todos: panel.todos
+                                deadlines: panel.deadlines
                                 day: panel.day
                                 active: column.picked
                                 open: panel.openColumn === column.index
@@ -343,6 +345,9 @@ FocusScope {
                     }
                     if (panel.openColumn === 1) {
                         return "↑ ↓  pick     ↵  tick     ⇞ ⇟  other project     ← → ⇥  other columns     esc  back";
+                    }
+                    if (panel.openColumn === 2) {
+                        return "deadlines:  12-08 title ↵ add   ↑↓ pick   ↵ tick   ⌃E edit   ⇧⌦ remove   ⇥ column   esc back";
                     }
                     if (panel.openColumn !== 0) {
                         return "← → ⇥  other columns     esc  back";

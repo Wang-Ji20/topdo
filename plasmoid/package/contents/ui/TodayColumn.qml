@@ -13,6 +13,7 @@ ColumnLayout {
 
     required property Style style
     required property TodoModel todos
+    required property DeadlineModel deadlines
     // A TodayModel, or in tests any object with its properties: events, now, next, countdown,
     // tracked, activity, apps, activeSeconds.
     required property var day
@@ -126,6 +127,49 @@ ColumnLayout {
         }
     }
 
+    // At rest: the nearest deadlines with the days left.
+    ColumnLayout {
+        objectName: "nearestDeadlines"
+        Layout.fillWidth: true
+        Layout.topMargin: today.style.unit * 0.4
+        visible: !today.open && today.deadlines.nearest.length > 0
+        spacing: today.style.unit * 0.15
+
+        SectionLabel {
+            text: "DEADLINES"
+        }
+
+        Repeater {
+            model: today.deadlines.nearest
+
+            RowLayout {
+                id: deadline
+
+                required property var modelData
+                readonly property var label: today.style.deadlineLabel(modelData.days, true)
+
+                Layout.fillWidth: true
+                spacing: today.style.unit * 0.6
+
+                Text {
+                    Layout.fillWidth: true
+                    text: deadline.modelData.title
+                    elide: Text.ElideRight
+                    color: today.style.text
+                    font.family: today.style.geometric
+                    font.pixelSize: today.style.unit * 0.75
+                }
+
+                Text {
+                    text: deadline.label.text
+                    color: deadline.label.colour
+                    font.family: today.style.mono
+                    font.pixelSize: today.style.unit * 0.58
+                }
+            }
+        }
+    }
+
     Item {
         Layout.fillHeight: true
         visible: !today.open
@@ -177,188 +221,204 @@ ColumnLayout {
             }
         }
 
-        ColumnLayout {
+        // The summary: it scrolls when the deadlines and the rest are more than the column holds.
+        Flickable {
+            id: summaryView
+
+            objectName: "summaryView"
             Layout.fillWidth: false
             Layout.preferredWidth: today.width * 0.36
             Layout.fillHeight: true
-            spacing: today.style.unit * 0.3
+            contentHeight: summary.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
 
-            SectionLabel {
-                text: "SO FAR TODAY"
-            }
+            ColumnLayout {
+                id: summary
 
-            Text {
-                text: today.day.tracked ? `${today.duration(today.day.activeSeconds)} at the computer` : "not tracked"
-                color: today.style.text
-                font.family: today.style.geometric
-                font.pixelSize: today.style.unit * 1.0
-            }
+                width: summaryView.width
+                spacing: today.style.unit * 0.3
 
-            Repeater {
-                model: today.day.apps.slice(0, 5)
+                SectionLabel {
+                    text: "SO FAR TODAY"
+                }
 
-                RowLayout {
-                    id: app
+                Text {
+                    text: today.day.tracked ? `${today.duration(today.day.activeSeconds)} at the computer` : "not tracked"
+                    color: today.style.text
+                    font.family: today.style.geometric
+                    font.pixelSize: today.style.unit * 1.0
+                }
 
-                    required property var modelData
+                Repeater {
+                    model: today.day.apps.slice(0, 5)
 
-                    Layout.fillWidth: true
-                    spacing: today.style.unit * 0.6
+                    RowLayout {
+                        id: app
 
-                    Text {
-                        Layout.preferredWidth: today.style.unit * 6
-                        text: app.modelData.app
-                        elide: Text.ElideRight
-                        color: today.style.mid
-                        font.family: today.style.geometric
-                        font.pixelSize: today.style.unit * 0.7
-                    }
+                        required property var modelData
 
-                    Item {
                         Layout.fillWidth: true
-                        implicitHeight: today.style.unit * 0.35
+                        spacing: today.style.unit * 0.6
 
-                        Rectangle {
-                            width: parent.width * app.modelData.seconds / today.day.apps[0].seconds
-                            height: parent.height
-                            radius: height / 2
-                            color: today.style.appColour(app.modelData.colour) // the legend of the actual lane
+                        Text {
+                            Layout.preferredWidth: today.style.unit * 6
+                            text: app.modelData.app
+                            elide: Text.ElideRight
+                            color: today.style.mid
+                            font.family: today.style.geometric
+                            font.pixelSize: today.style.unit * 0.7
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                            implicitHeight: today.style.unit * 0.35
+
+                            Rectangle {
+                                width: parent.width * app.modelData.seconds / today.day.apps[0].seconds
+                                height: parent.height
+                                radius: height / 2
+                                color: today.style.appColour(app.modelData.colour) // the legend of the actual lane
+                            }
+                        }
+
+                        Text {
+                            Layout.preferredWidth: today.style.unit * 3.6
+                            horizontalAlignment: Text.AlignRight
+                            text: today.duration(app.modelData.seconds)
+                            color: today.style.dim
+                            font.family: today.style.mono
+                            font.pixelSize: today.style.unit * 0.55
                         }
                     }
+                }
 
-                    Text {
-                        Layout.preferredWidth: today.style.unit * 3.6
-                        horizontalAlignment: Text.AlignRight
-                        text: today.duration(app.modelData.seconds)
-                        color: today.style.dim
-                        font.family: today.style.mono
-                        font.pixelSize: today.style.unit * 0.55
+                SectionLabel {
+                    text: "EVENTS"
+                }
+
+                Text {
+                    visible: today.timed.length === 0
+                    text: "nothing planned"
+                    color: today.style.dim
+                    font.family: today.style.geometric
+                    font.pixelSize: today.style.unit * 0.7
+                }
+
+                Repeater {
+                    model: today.timed
+
+                    RowLayout {
+                        id: event
+
+                        required property var modelData
+                        readonly property bool past: modelData.end <= today.day.now
+                        readonly property bool current: modelData.start <= today.day.now && today.day.now < modelData.end
+
+                        Layout.fillWidth: true
+                        opacity: past ? 0.6 : 1
+                        spacing: today.style.unit * 0.6
+
+                        Text {
+                            text: today.clock(event.modelData.start)
+                            color: event.current ? today.style.accent : today.style.dim
+                            font.family: today.style.mono
+                            font.pixelSize: today.style.unit * 0.55
+                        }
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: event.modelData.title
+                            elide: Text.ElideRight
+                            color: event.current ? today.style.accent : today.style.text
+                            font.family: today.style.geometric
+                            font.pixelSize: today.style.unit * 0.75
+                        }
+
+                        Text {
+                            text: `${today.clock(event.modelData.start)}–${today.clock(event.modelData.end)}`
+                            color: today.style.dim
+                            font.family: today.style.mono
+                            font.pixelSize: today.style.unit * 0.5
+                        }
                     }
                 }
-            }
 
-            SectionLabel {
-                text: "EVENTS"
-            }
+                // Planned for today (Ctrl+T in the todo column), then due today.
+                SectionLabel {
+                    visible: today.todos.todayTodos.length > 0
+                    text: "TODAY'S TODOS"
+                }
 
-            Text {
-                visible: today.timed.length === 0
-                text: "nothing planned"
-                color: today.style.dim
-                font.family: today.style.geometric
-                font.pixelSize: today.style.unit * 0.7
-            }
-
-            Repeater {
-                model: today.timed
-
-                RowLayout {
-                    id: event
-
-                    required property var modelData
-                    readonly property bool past: modelData.end <= today.day.now
-                    readonly property bool current: modelData.start <= today.day.now && today.day.now < modelData.end
-
-                    Layout.fillWidth: true
-                    opacity: past ? 0.6 : 1
-                    spacing: today.style.unit * 0.6
+                Repeater {
+                    model: today.todos.todayTodos
 
                     Text {
-                        text: today.clock(event.modelData.start)
-                        color: event.current ? today.style.accent : today.style.dim
-                        font.family: today.style.mono
-                        font.pixelSize: today.style.unit * 0.55
-                    }
+                        required property var modelData
 
-                    Text {
                         Layout.fillWidth: true
-                        text: event.modelData.title
+                        text: (modelData.done ? "●  " : "○  ") + modelData.title
                         elide: Text.ElideRight
-                        color: event.current ? today.style.accent : today.style.text
+                        color: modelData.done ? today.style.dim : today.style.mid
+                        font.strikeout: modelData.done
                         font.family: today.style.geometric
                         font.pixelSize: today.style.unit * 0.75
                     }
-
-                    Text {
-                        text: `${today.clock(event.modelData.start)}–${today.clock(event.modelData.end)}`
-                        color: today.style.dim
-                        font.family: today.style.mono
-                        font.pixelSize: today.style.unit * 0.5
-                    }
                 }
-            }
 
-            // Planned for today (Ctrl+T in the todo column), then due today.
-            SectionLabel {
-                visible: today.todos.todayTodos.length > 0
-                text: "TODAY'S TODOS"
-            }
-
-            Repeater {
-                model: today.todos.todayTodos
-
-                Text {
-                    required property var modelData
-
+                DeadlineList {
                     Layout.fillWidth: true
-                    text: (modelData.done ? "●  " : "○  ") + modelData.title
-                    elide: Text.ElideRight
-                    color: modelData.done ? today.style.dim : today.style.mid
-                    font.strikeout: modelData.done
-                    font.family: today.style.geometric
-                    font.pixelSize: today.style.unit * 0.75
-                }
-            }
-
-            SectionLabel {
-                text: "DONE · 26 WEEKS"
-            }
-
-            // The done dots: one column per week, Monday at the top, today ringed.
-            Grid {
-                id: dots
-
-                readonly property real cell: Math.min(today.style.unit * 0.75, parent.width / 26)
-                // The days after today come last, as -1.
-                readonly property int todayIndex: today.todos.doneWeeks.length - 1 - today.todos.doneWeeks.filter(count => count < 0).length
-
-                // The shade of a day with `count` done todos: 1, 2–3, 4–5, 6 or more.
-                function alphaOf(count: int): real {
-                    return count >= 6 ? 1 : count >= 4 ? 0.75 : count >= 2 ? 0.55 : 0.35;
+                    focus: true
+                    style: today.style
+                    deadlines: today.deadlines
                 }
 
-                objectName: "doneDots"
-                rows: 7
-                flow: Grid.TopToBottom
+                SectionLabel {
+                    text: "DONE · 26 WEEKS"
+                }
 
-                Repeater {
-                    model: today.todos.doneWeeks
+                // The done dots: one column per week, Monday at the top, today ringed.
+                Grid {
+                    id: dots
 
-                    Item {
-                        id: dot
+                    readonly property real cell: Math.min(today.style.unit * 0.75, parent.width / 26)
+                    // The days after today come last, as -1.
+                    readonly property int todayIndex: today.todos.doneWeeks.length - 1 - today.todos.doneWeeks.filter(count => count < 0).length
 
-                        required property int index
-                        required property int modelData
+                    // The shade of a day with `count` done todos: 1, 2–3, 4–5, 6 or more.
+                    function alphaOf(count: int): real {
+                        return count >= 6 ? 1 : count >= 4 ? 0.75 : count >= 2 ? 0.55 : 0.35;
+                    }
 
-                        width: dots.cell
-                        height: dots.cell
+                    objectName: "doneDots"
+                    rows: 7
+                    flow: Grid.TopToBottom
 
-                        Rectangle {
-                            anchors.centerIn: parent
-                            visible: dot.modelData >= 0
-                            width: dots.cell * 0.72
-                            height: width
-                            radius: width / 2
-                            color: dot.modelData > 0 ? today.style.withAlpha(today.style.positive, dots.alphaOf(dot.modelData)) : today.style.hair
-                            border.width: dot.index === dots.todayIndex ? 1.5 : 0
-                            border.color: today.style.accent
+                    Repeater {
+                        model: today.todos.doneWeeks
+
+                        Item {
+                            id: dot
+
+                            required property int index
+                            required property int modelData
+
+                            width: dots.cell
+                            height: dots.cell
+
+                            Rectangle {
+                                anchors.centerIn: parent
+                                visible: dot.modelData >= 0
+                                width: dots.cell * 0.72
+                                height: width
+                                radius: width / 2
+                                color: dot.modelData > 0 ? today.style.withAlpha(today.style.positive, dots.alphaOf(dot.modelData)) : today.style.hair
+                                border.width: dot.index === dots.todayIndex ? 1.5 : 0
+                                border.color: today.style.accent
+                            }
                         }
                     }
                 }
-            }
-
-            Item {
-                Layout.fillHeight: true
             }
         }
     }

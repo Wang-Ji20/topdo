@@ -58,7 +58,9 @@ large, built from circle, square and line.
   event's name and countdown.
 - **Then quiet details**, small and dim: a few more todos, milestone
   squares, the day as a strip from 00:00 to 24:00 with a circle at now.
-- Nothing is editable here. **← →**, **Tab** or **1 2 3** pick a column;
+- Nothing is editable here. **← →**, **Tab** or **1 2 3** pick a column
+  (in an open column with an input line, the todo or the today column,
+  digits go into the input, so there only Tab and ← → switch);
   **Enter** or a click opens it. In an open column, **Tab** always moves to
   the next one, as in rofi; **← →** do too, except while the todo input
   holds text and needs them for its cursor.
@@ -210,9 +212,11 @@ all-day events in one line, and the day as a strip from 00:00 to 24:00
 with a ring at the current time. Open, it shows the day from 00:00 to
 24:00 in two lanes, the events as planned and ActivityWatch's blocks as
 it happened, with a line at the current time; beside it, the time per
-app, the events, the day's todos (planned for today or due today) and a
-grid of green dots, one per day for half a year, for the todos done that
-day. The data is in
+app, the events, the day's todos (planned for today or due today), the
+deadlines with an input line to add them, and a grid of green dots, one
+per day for half a year, for the todos done that day; this summary
+scrolls when it is longer than the column. At rest, the column also
+shows the 3 nearest deadlines ([deadlines.md](deadlines.md)). The data is in
 [project-today.md](project-today.md) and [activity.md](activity.md).
 
 ## Look
@@ -293,7 +297,7 @@ The `theme` key of `~/.config/topdo/topdo.conf` picks the panel's look
 - **The panel's QML:** `Panel.qml` draws the slab, the columns and the
   hint line and handles the keys; each column is its own file
   (`TodoOverview.qml` and, when open, `TodoOpen.qml`; `ProjectColumn.qml`,
-  `TodayColumn.qml`), and
+  `TodayColumn.qml`, with `DeadlineList.qml` for its deadlines), and
   `Style.qml` holds the colours (from the Plasma theme), typefaces, sizes
   and the due-date label. The open todo column binds the model's filter
   to what is typed (not while editing) and clears it when it closes, so
