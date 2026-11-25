@@ -60,6 +60,17 @@ class TestStore : public QObject {
         QCOMPARE(readFile(manual), QByteArray("mine\n"));
     }
 
+    void savesAndLoadsFolds() {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("state/topdo/folds");
+        QCOMPARE(topdo::loadFolds(path), topdo::Folds{});
+        const topdo::Folds folds{.groups = {"Work"}, .todos = {"1"}};
+
+        QVERIFY(topdo::saveFolds(path, folds).has_value());
+
+        QCOMPARE(topdo::loadFolds(path), folds);
+    }
+
     void namesTheTodoFile() { QCOMPARE(topdo::todoFilePath("/x"), QString("/x/todo.txt")); }
 
     void savesAndLoads() {

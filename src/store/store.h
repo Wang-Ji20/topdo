@@ -1,6 +1,7 @@
 #pragma once
 
 #include "document.h"
+#include "folds.h"
 
 #include <QString>
 
@@ -34,6 +35,15 @@ std::expected<void, QString> setSyncServer(const QString &configFile, const QStr
 
 // Writes the sync token into its file, readable only by the user.
 std::expected<void, QString> saveToken(const QString &tokenFile, const QString &token);
+
+// ~/.local/state/topdo/folds: what the todo column folds, on this computer only.
+QString defaultFoldsFile();
+
+// Reads the folds file; a missing file reads as no folds.
+std::expected<Folds, QString> loadFolds(const QString &path);
+
+// Writes the folds file atomically, creating its folder if needed.
+std::expected<void, QString> saveFolds(const QString &path, const Folds &folds);
 
 // The todo file in a todo folder.
 QString todoFilePath(const QString &dir);

@@ -108,6 +108,33 @@ overview, then closes the panel.
 - An edit keeps the list where it is scrolled: the model changes only
   the rows that differ, never resets.
 
+#### Folding
+
+A long list folds: a todo's subtasks, or a whole group.
+
+```
+  ▾ HOLIDAY
+  3 ▸ ○ Plan trip                  3 hidden
+  ▸ WORK
+    ▸ 6 todos
+```
+
+- **Ctrl+←** folds the highlighted todo's subtasks; on a todo without
+  subtasks, or one already folded, it folds the todo's group.
+  **Ctrl+→** unfolds the highlighted todo, or the group of a group
+  line. With the mouse, click the ▸/▾ beside a todo or a group's
+  heading. Enter on a group line unfolds it.
+- A folded todo shows how many todos it hides. A folded group keeps its
+  heading and one line, `▸ 6 todos`, so there is always something to
+  click to unfold it.
+- While something is typed, the list ignores folds: every match shows.
+- Folds are remembered on this computer, in
+  `~/.local/state/topdo/folds`: a fold is how you look at the list, not
+  part of it, so it never goes into todo.txt and doesn't sync. A todo is
+  named there by its `id:` (a todo with subtasks has one), a group by
+  its project. Rejected: a tag in todo.txt, which would change the file
+  each time you fold.
+
 #### Moving todos
 
 The list is an outline: a todo can move up and down among its siblings
@@ -163,6 +190,7 @@ Dragging, outliner style:
 | Ctrl+H | shows or hides done todos |
 | Ctrl+T | plans the highlighted todo for today, or unplans it |
 | Alt+↑ ↓ ← → | moves the highlighted todo; see "Moving todos" |
+| Ctrl+← → | folds or unfolds; see "Folding" |
 | Tab, Shift+Tab | opens the next or previous column |
 | ← → | with an empty input, opens the previous or next column; otherwise moves the cursor |
 

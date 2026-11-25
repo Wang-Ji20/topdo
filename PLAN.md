@@ -111,3 +111,8 @@ long term.
 - [ ] The todo column: fold groups and subtasks.
 - [ ] Deadlines: `ddl.txt` in the todo folder, entered in the panel, the
       nearest on the today column at rest.
+- [ ] The input line: date shorthands (`due:fri`, `due:12-08`, `due:+3d`)
+      expanded on Enter in `core`; completion of `+projects` and
+      `@contexts`; a preview of how the line will be read.
+- [ ] `?` on an empty input shows every key, grouped (plain, Ctrl, Alt,
+      Shift); the hint line keeps the most used ones.

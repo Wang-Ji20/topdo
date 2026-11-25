@@ -32,6 +32,10 @@ the dragged todo will land and at which level.
 **Due date.** A `due:2026-11-21` word in a todo's text. The popup shows it
 as a date.
 
+**Fold.** Hiding a todo's subtasks, or a whole group, in the todo
+column. Folds live in `~/.local/state/topdo/folds`, not in todo.txt. See
+[design/widget.md](design/widget.md#folding).
+
 **Golden file.** A test input stored together with its expected output. The
 test passes when the code produces exactly that output.
 

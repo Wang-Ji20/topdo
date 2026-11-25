@@ -69,6 +69,36 @@ std::expected<void, QString> setSyncServer(const QString &configFile, const QStr
     return {};
 }
 
+QString defaultFoldsFile() {
+    const QString stateHome =
+        QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation);
+    return stateHome + u"/topdo/folds";
+}
+
+std::expected<Folds, QString> loadFolds(const QString &path) {
+    QFile file(path);
+    if (!file.exists()) {
+        return Folds{};
+    }
+    if (!file.open(QIODevice::ReadOnly)) {
+        return std::unexpected(QStringLiteral("cannot read %1").arg(path));
+    }
+    return parseFolds(QString::fromUtf8(file.readAll()));
+}
+
+std::expected<void, QString> saveFolds(const QString &path, const Folds &folds) {
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly)) {
+        return std::unexpected(QStringLiteral("cannot write %1").arg(path));
+    }
+    file.write(renderFolds(folds).toUtf8());
+    if (!file.commit()) {
+        return std::unexpected(QStringLiteral("cannot write %1").arg(path));
+    }
+    return {};
+}
+
 std::expected<void, QString> saveToken(const QString &tokenFile, const QString &token) {
     QDir().mkpath(QFileInfo(tokenFile).absolutePath());
     QSaveFile file(tokenFile);
