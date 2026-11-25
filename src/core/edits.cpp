@@ -80,6 +80,120 @@ QString freeId(const TodoList &list) {
     return QString::number(id);
 }
 
+// A "p:" tag with a value.
+bool isParentTag(const QString &word) { return word.size() > 2 && word.startsWith(u"p:"); }
+
+// A +project word: the "+" and at least one character, as findTodos() reads it.
+bool isProjectWord(const QString &word) { return word.size() > 1 && word.at(0) == u'+'; }
+
+// The text with its first p: tag naming `id`, or " p:ID" appended.
+QString withParent(const QString &text, const QString &id) {
+    const QString tag = QStringLiteral("p:") + id;
+    QStringList words = wordsOf(text);
+    const auto first = std::ranges::find_if(words, isParentTag);
+    if (first == words.end()) {
+        return text + u' ' + tag;
+    }
+    *first = tag;
+    return words.join(u' ');
+}
+
+QString withoutParent(const QString &text) {
+    const QStringList words = wordsOf(text);
+    if (std::ranges::none_of(words, isParentTag)) {
+        return text;
+    }
+    return withoutWords(text, isParentTag);
+}
+
+// The text of a top-level todo in `group`: its first +project word becomes +group and a later one
+// goes; for the group without a project, every +project word goes.
+QString inGroup(const QString &text, const QString &group) {
+    const QStringList words = wordsOf(text);
+    const auto first = std::ranges::find_if(words, isProjectWord);
+    const QString current = first == words.end() ? QString() : first->sliced(1);
+    if (current == group) {
+        return text;
+    }
+    if (group.isEmpty()) {
+        return withoutWords(text, isProjectWord);
+    }
+    const QString word = u'+' + group;
+    if (first == words.end()) {
+        return text + u' ' + word;
+    }
+    const qsizetype at = std::distance(words.begin(), first);
+    QStringList moved;
+    for (qsizetype i = 0; i < words.size(); ++i) {
+        if (i == at) {
+            moved.append(word);
+        } else if (words.at(i) != word) {
+            moved.append(words.at(i));
+        }
+    }
+    return moved.join(u' ');
+}
+
+// The text of the moved todo at its new level.
+QString
+placedText(const TodoList &list, const QString &text, const Place &place, const QString &id) {
+    if (place.parent >= 0) {
+        return withParent(text, id);
+    }
+    const QString top = withoutParent(text);
+    return inGroup(top, list.sections.at(place.section).title);
+}
+
+bool onLevel(const Todo &todo, const Place &place) {
+    return todo.parent == place.parent && (place.parent >= 0 || todo.section == place.section);
+}
+
+// The line before which the moved block goes, counted in the document before the move.
+qsizetype insertionLine(const Document &document,
+                        const TodoList &list,
+                        const QList<qsizetype> &block,
+                        const Place &place) {
+    if (place.before) {
+        return list.todos.at(*place.before).line;
+    }
+    qsizetype last = -1; // the last line of the level's blocks, outside the moved block
+    for (qsizetype i = 0; i < list.todos.size(); ++i) {
+        if (block.contains(i) || !onLevel(list.todos.at(i), place)) {
+            continue;
+        }
+        for (const qsizetype member : subtree(list, i)) {
+            if (!block.contains(member)) {
+                last = std::max(last, list.todos.at(member).line);
+            }
+        }
+    }
+    if (last >= 0) {
+        return last + 1;
+    }
+    if (place.parent >= 0) {
+        return list.todos.at(place.parent).line + 1;
+    }
+    return afterLastText(document.lines);
+}
+
+// Moves `lines`, in their order, to before line `target`.
+Document movedLines(const Document &document, const QList<qsizetype> &lines, qsizetype target) {
+    QStringList moving;
+    for (const qsizetype line : lines) {
+        moving.append(document.lines.at(line));
+    }
+    Document edited = document;
+    for (const qsizetype line : lines | std::views::reverse) {
+        edited.lines.remove(line);
+    }
+    const auto above =
+        std::ranges::count_if(lines, [target](qsizetype line) { return line < target; });
+    for (qsizetype i = 0; i < moving.size(); ++i) {
+        edited.lines.insert(target - above + i, moving.at(i));
+    }
+    return edited;
+}
+
 } // namespace
 
 Document setDone(const Document &document, qsizetype todo, bool done, QDate today) {
@@ -161,6 +275,35 @@ Document addSubtask(const Document &document, qsizetype todo, const QString &tex
     }
     edited.lines.insert(last + 1, text + QStringLiteral(" p:") + id);
     return edited;
+}
+
+Document moveTodo(const Document &document, qsizetype todo, const Place &place) {
+    const TodoList list = findTodos(document);
+    Document edited = document;
+    QString id;
+    if (place.parent >= 0) {
+        const Todo &parent = list.todos.at(place.parent);
+        id = parent.id.isEmpty() ? freeId(list) : parent.id;
+        if (parent.id.isEmpty()) {
+            edited.lines[parent.line] += QStringLiteral(" id:") + id;
+        }
+    }
+    const qsizetype line = list.todos.at(todo).line;
+    TodoLine parts = splitTodoLine(document.lines.at(line));
+    const QString text = placedText(list, parts.text, place, id);
+    if (isBlank(text)) {
+        return document; // a todo that is only "p:2" or "+Work" would become a blank line
+    }
+    if (text != parts.text) {
+        parts.text = text;
+        edited.lines[line] = joinTodoLine(parts);
+    }
+    const QList<qsizetype> block = subtree(list, todo);
+    QList<qsizetype> lines;
+    for (const qsizetype member : block) {
+        lines.append(list.todos.at(member).line);
+    }
+    return movedLines(edited, lines, insertionLine(document, list, block, place));
 }
 
 std::expected<Document, QString>

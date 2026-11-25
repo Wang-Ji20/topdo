@@ -130,11 +130,14 @@ Work
       or ` p:ID` is appended, and a parent without an `id:` gets one as in
       rule 14;
     - at the top level, the todo loses its `p:` tags. In a group other
-      than its own, its first `+project` word becomes `+Group` and a later
-      `+Group` word goes; in the group without a project, it loses every
+      than its own, its first `+project` word becomes `+Group` (or
+      ` +Group` is appended) and a later `+Group` word goes; in the group without a project, it loses every
       `+project` word.
 
-    Only the moved todo's line and a new parent's line change content.
+    Only the moved todo's line and a new parent's line change content. A
+    move that would leave the text empty (a todo that is only `p:2` or
+    `+Work`) changes nothing: the line would turn blank and the todo would
+    be lost.
     Groups keep the order of rule 10, so moving a group's first todo below
     another group's first todo swaps the two groups.
 

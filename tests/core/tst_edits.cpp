@@ -2,6 +2,7 @@
 #include "randomfile.h"
 #include "todos.h"
 
+#include <QSet>
 #include <QTest>
 
 #include <ranges>
@@ -57,6 +58,77 @@ qsizetype descendantCount(const TodoList &list, qsizetype index) {
         }
     }
     return count;
+}
+
+// Whether two todos share an id: then the first is the parent (rule 6), and a move, which changes
+// the order, may change which one that is.
+bool hasRepeatedIds(const TodoList &list) {
+    QSet<QString> seen;
+    for (const Todo &todo : list.todos) {
+        if (!todo.id.isEmpty() && seen.contains(todo.id)) {
+            return true;
+        }
+        seen.insert(todo.id);
+    }
+    return false;
+}
+
+// Whether a todo has a p: tag naming an existing id but no parent: it is on a circle (rule 6), and
+// a move under a todo of that circle can leave it on one.
+bool hasCircles(const TodoList &list) {
+    QSet<QString> ids;
+    for (const Todo &todo : list.todos) {
+        ids.insert(todo.id);
+    }
+    return std::ranges::any_of(list.todos, [&ids](const Todo &todo) {
+        const QStringList words = todo.text.split(u' ', Qt::SkipEmptyParts);
+        const auto tag = std::ranges::find_if(
+            words, [](const QString &word) { return word.size() > 2 && word.startsWith(u"p:"); });
+        return todo.parent < 0 && tag != words.end() && ids.contains(tag->sliced(2));
+    });
+}
+
+// Indexes of the todos in a subtree, the todo first; descendantCount() without the count.
+QList<qsizetype> subtreeOf(const TodoList &list, qsizetype index) {
+    QList<qsizetype> members{index};
+    for (qsizetype i = 0; i < list.todos.size(); ++i) {
+        for (qsizetype up = list.todos.at(i).parent; up >= 0; up = list.todos.at(up).parent) {
+            if (up == index) {
+                members.append(i);
+                break;
+            }
+        }
+    }
+    return members;
+}
+
+// A random place for a todo: a parent outside its subtree or the top level of a random group,
+// and a random todo of that level to go before, or none.
+topdo::Place randomPlace(const TodoList &list, qsizetype todo, QRandomGenerator &random) {
+    const QList<qsizetype> block = subtreeOf(list, todo);
+    QList<qsizetype> parents{-1};
+    for (qsizetype i = 0; i < list.todos.size(); ++i) {
+        if (!block.contains(i)) {
+            parents.append(i);
+        }
+    }
+    topdo::Place place;
+    place.parent = parents.at(random.bounded(static_cast<int>(parents.size())));
+    place.section = random.bounded(static_cast<int>(list.sections.size()));
+    QList<qsizetype> level;
+    for (qsizetype i = 0; i < list.todos.size(); ++i) {
+        const Todo &other = list.todos.at(i);
+        const bool sameLevel =
+            other.parent == place.parent && (place.parent >= 0 || other.section == place.section);
+        if (sameLevel && !block.contains(i)) {
+            level.append(i);
+        }
+    }
+    const auto pick = random.bounded(static_cast<int>(level.size()) + 1);
+    if (pick < level.size()) {
+        place.before = level.at(pick);
+    }
+    return place;
 }
 
 // Random files that have at least one todo, with one todo picked at random.
@@ -233,6 +305,98 @@ class TestEdits : public QObject {
         QCOMPARE(restored.lines, (QStringList{"x", "a", "b"}));
     }
 
+    void movesUnderAParent() {
+        const QStringList lines{
+            "Plan trip +Holiday id:1",
+            "Book hotel +Holiday p:1",
+            "Buy milk",
+            "Pack +Holiday",
+        };
+        const Document document{.lines = lines};
+
+        const Document moved =
+            topdo::moveTodo(document, 3, {.parent = 0, .section = 0, .before = 1});
+
+        QCOMPARE(moved.lines,
+                 (QStringList{"Plan trip +Holiday id:1",
+                              "Pack +Holiday p:1",
+                              "Book hotel +Holiday p:1",
+                              "Buy milk"}));
+    }
+
+    void givesTheNewParentAnId() {
+        const Document document{.lines = {"a", "b id:1", "c p:1", "d"}};
+
+        const Document moved =
+            topdo::moveTodo(document, 3, {.parent = 0, .section = 0, .before = {}});
+
+        QCOMPARE(moved.lines, (QStringList{"a id:2", "d p:2", "b id:1", "c p:1"}));
+    }
+
+    void takesItsSubtasksAlong() {
+        QStringList lines = example();
+        lines.append("Passport photo p:1");
+
+        // "Plan trip" before "Call the bank", into the group without a project.
+        const Document moved =
+            topdo::moveTodo({.lines = lines}, 2, {.parent = -1, .section = 0, .before = 0});
+
+        QCOMPARE(moved.lines,
+                 (QStringList{"Plan trip id:1",
+                              "x 2026-11-20 Book flight +Holiday p:1",
+                              "Book hotel +Holiday p:1",
+                              "Passport photo p:1",
+                              example().at(0),
+                              example().at(1),
+                              example().at(5),
+                              example().at(6)}));
+    }
+
+    void movesOutToTheTopLevel() {
+        // "Book hotel" out of "Plan trip": after it, the last block of the Holiday group.
+        const Document moved =
+            topdo::moveTodo({.lines = example()}, 4, {.parent = -1, .section = 1, .before = {}});
+
+        QCOMPARE(moved.lines.at(4), QString("Book hotel +Holiday"));
+        QCOMPARE(moved.lines.size(), example().size());
+    }
+
+    void takesTheGroupsProject_data() {
+        QTest::addColumn<QString>("line");
+        QTest::addColumn<QString>("expected"); // in the "Home" group
+
+        QTest::newRow("none") << "Fix sink" << "Fix sink +Home";
+        QTest::newRow("another") << "Fix sink +Work @tools" << "Fix sink +Home @tools";
+        QTest::newRow("later") << "Fix +Work sink +Home" << "Fix +Home sink";
+        QTest::newRow("already") << "(A) Fix  sink +Home" << "(A) Fix  sink +Home";
+    }
+
+    void takesTheGroupsProject() {
+        QFETCH(QString, line);
+        QFETCH(QString, expected);
+        const Document document{.lines = {"Clean +Home", line}};
+
+        const Document moved =
+            topdo::moveTodo(document, 1, {.parent = -1, .section = 1, .before = 0});
+
+        QCOMPARE(moved.lines, (QStringList{expected, "Clean +Home"}));
+    }
+
+    void neverBlanksALine() {
+        const Document document{.lines = {"Buy milk", "x 2026-11-20 +Work"}};
+
+        QCOMPARE(topdo::moveTodo(document, 1, {.parent = -1, .section = 0, .before = 0}), document);
+    }
+
+    void dropsProjectsInTheGroupWithout() {
+        const Document document{.lines = {"Buy milk", "Write +Work +Home report"}};
+
+        const Document moved =
+            topdo::moveTodo(document, 1, {.parent = -1, .section = 0, .before = {}});
+
+        QCOMPARE(moved.lines, (QStringList{"Buy milk", "Write report"}));
+    }
+
     // Ticking or unticking changes only that todo's line, and only its done state.
     void setDoneTouchesOneLine() {
         forRandomTodos([](const Document &document,
@@ -329,6 +493,88 @@ class TestEdits : public QObject {
             withoutIt.remove(added->line);
             withoutIt[parentLine] = document.lines.at(parentLine);
             QVERIFY2(withoutIt == document.lines, qPrintable(where));
+        });
+    }
+
+    // A move puts the todo's block, in its order, in one run of lines at the place; the other
+    // lines keep their order, and only the moved todo's line and the new parent's change.
+    void moveKeepsEveryLine() {
+        forRandomTodos([](const Document &document,
+                          const TodoList &list,
+                          qsizetype todo,
+                          QRandomGenerator &random,
+                          const QString &where) {
+            const topdo::Place place = randomPlace(list, todo, random);
+            const Document edited = topdo::moveTodo(document, todo, place);
+            if (edited == document) {
+                return; // a move that would blank the line
+            }
+            QVERIFY2(edited.lines.size() == document.lines.size(), qPrintable(where));
+            QList<qsizetype> blockLines;
+            for (const qsizetype member : subtreeOf(list, todo)) {
+                blockLines.append(list.todos.at(member).line);
+            }
+            std::ranges::sort(blockLines);
+            const qsizetype movedAt = blockLines.indexOf(list.todos.at(todo).line);
+            const qsizetype parentLine = place.parent >= 0 ? list.todos.at(place.parent).line : -1;
+            QStringList rest;
+            for (qsizetype i = 0; i < document.lines.size(); ++i) {
+                if (!blockLines.contains(i)) {
+                    rest.append(i == parentLine ? QString() : document.lines.at(i));
+                }
+            }
+            // Find the run of the block in the edited file.
+            std::optional<qsizetype> start;
+            for (qsizetype at = 0; at + blockLines.size() <= edited.lines.size() && !start; ++at) {
+                bool run = true;
+                for (qsizetype k = 0; k < blockLines.size() && run; ++k) {
+                    run = k == movedAt ||
+                          edited.lines.at(at + k) == document.lines.at(blockLines.at(k));
+                }
+                QStringList others = edited.lines;
+                others.remove(at, blockLines.size());
+                const qsizetype newParentLine =
+                    parentLine - std::ranges::count_if(blockLines, [parentLine](qsizetype l) {
+                        return l < parentLine;
+                    });
+                if (run && newParentLine >= 0) {
+                    const QString &before = document.lines.at(parentLine);
+                    const QString &after = others.at(newParentLine);
+                    run = after == before || (after.startsWith(before + " id:") &&
+                                              list.todos.at(place.parent).id.isEmpty());
+                    others[newParentLine] = QString();
+                }
+                // With repeated lines, the block may fit several places; the one before
+                // `place.before` is the one.
+                const bool beforeIt =
+                    !place.before || edited.lines.value(at + blockLines.size()) ==
+                                         document.lines.at(list.todos.at(*place.before).line);
+                if (run && others == rest && beforeIt) {
+                    start = at;
+                }
+            }
+            QVERIFY2(start.has_value(), qPrintable(where));
+            if (hasRepeatedIds(list) || hasCircles(list)) {
+                return; // a parent that the order or a circle decides
+            }
+            const TodoList after = topdo::findTodos(edited);
+            const auto moved = std::ranges::find(after.todos, *start + movedAt, &Todo::line);
+            QVERIFY2(moved != after.todos.end(), qPrintable(where));
+            if (place.parent < 0) {
+                QVERIFY2(moved->parent == -1, qPrintable(where));
+                const QString group = list.sections.at(place.section).title;
+                QVERIFY2(after.sections.at(moved->section).title == group, qPrintable(where));
+            } else {
+                QVERIFY2(moved->parent >= 0, qPrintable(where));
+                // By line: a new id: can change the parent's title ("2026-11-20" alone is text,
+                // "2026-11-20 id:1" a date and a tag).
+                const qsizetype above = std::ranges::count_if(
+                    blockLines, [parentLine](qsizetype line) { return line < parentLine; });
+                const qsizetype inOthers = parentLine - above;
+                const qsizetype newLine =
+                    inOthers < *start ? inOthers : inOthers + blockLines.size();
+                QVERIFY2(after.todos.at(moved->parent).line == newLine, qPrintable(where));
+            }
         });
     }
 };

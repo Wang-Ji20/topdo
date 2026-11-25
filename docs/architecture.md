@@ -61,6 +61,7 @@ Edits are plain functions from a `Document` to the edited copy:
 | `addTodo(document, text, project)` | appends the text, with ` +project` if given |
 | `editTodos(document, numbers, edit)` | applies an edit to the todos that `topdo list` numbers name, highest first; fails on a number that names no todo |
 | `addSubtask(document, todo, text)` | inserts `text p:ID` after the todo's last subtask, giving it an `id:` |
+| `moveTodo(document, todo, place)` | moves the todo's block of lines to a `Place`: a parent or a group, and a todo to go before; rewrites its `p:` tag or project |
 
 `todo` is an index into what `findTodos` returns for the same
 document.

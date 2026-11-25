@@ -47,6 +47,19 @@ addTodo(const Document &document, const QString &text, const std::optional<QStri
 // Adds "text p:ID" after the last subtask of a todo, giving the todo an id: tag if it has none.
 Document addSubtask(const Document &document, qsizetype todo, const QString &text);
 
+// Where moveTodo() puts a todo: a level, given by a parent or a group, and a place on it.
+struct Place {
+    qsizetype parent = -1; // the new parent's index, or -1 for the top level
+    qsizetype section = 0; // for the top level: the group, an index into TodoList::sections
+    std::optional<qsizetype> before; // a todo of that level to go before; none: after the last
+};
+
+// Moves a todo with its subtasks to `place`, rewriting its p: tag (and, at the top level of
+// another group, its project), and giving a new parent an id: if it has none; rule 15. The new
+// parent and `before` lie outside the moved todo's subtree. A move that would leave the todo's text
+// empty changes nothing.
+Document moveTodo(const Document &document, qsizetype todo, const Place &place);
+
 // An edit of one todo, given by its index.
 using TodoEdit = std::function<Document(const Document &, qsizetype)>;
 
