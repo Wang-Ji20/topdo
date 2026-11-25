@@ -7,6 +7,10 @@ see [design/activity.md](design/activity.md).
 **AFK (away from keyboard).** ActivityWatch's word for a time without
 keyboard or mouse input.
 
+**Agenda.** The list in the open today column of the shown day and the
+6 days after it: events and deadlines per day. See
+[design/calendar.md](design/calendar.md).
+
 **Badge.** The small label topdo shows in the top bar, for example
 `● Write report · 3`. Clicking it opens the popup.
 
@@ -35,6 +39,10 @@ the dragged todo will land and at which level.
 
 **Due date.** A `due:2026-11-21` word in a todo's text. The popup shows it
 as a date.
+
+**Free band.** A thin band in the open today column's timeline that
+stands for two or more empty hours in a row: `3 h free`. See
+[design/calendar.md](design/calendar.md#the-folded-timeline).
 
 **Fold.** Hiding a todo's subtasks, or a whole group, in the todo
 column. Folds live in `~/.local/state/topdo/folds`, not in todo.txt. See

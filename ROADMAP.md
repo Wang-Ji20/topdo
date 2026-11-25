@@ -21,7 +21,9 @@ Each milestone ends in something usable. Bigger scope changes go here first.
    [docs/design/project-today.md](docs/design/project-today.md).
 6. **Grow with use.** Under way: the today column shows how the day really
    went, from ActivityWatch ([docs/design/activity.md](docs/design/activity.md)).
-   Candidates: priorities in the panel, a global
+   The today column becomes a small calendar
+   ([docs/design/calendar.md](docs/design/calendar.md)). Candidates:
+   priorities in the panel, a global
    shortcut, more widgets in the popup.
 7. **Sync** (2026-11-22). Every device keeps a copy of todo.txt and syncs
    it through a Cloudflare Worker and R2, with a line-by-line three-way

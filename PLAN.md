@@ -119,3 +119,13 @@ long term.
 - [ ] Check the today column, folding and deadlines in the real top bar.
 - [ ] `?` on an empty input shows every key, grouped (plain, Ctrl, Alt,
       Shift); the hint line keeps the most used ones.
+
+## Milestone 11: the today column as a calendar
+
+- [x] Decide the design: [docs/design/calendar.md](docs/design/calendar.md).
+- [ ] The strip at rest: ticks and start times.
+- [ ] `src/calendar/`: the folded timeline; location, calendar and colour of an event.
+- [ ] `TodayModel`: a shown day, the month's marks, the 7-day agenda.
+- [ ] The open column: Page Up, Page Down and Home; the folded timeline.
+- [ ] The open column: the month and the agenda; events in their calendar's colour.
+- [ ] At rest: the next event of the coming days when today has none left.
