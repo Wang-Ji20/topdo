@@ -474,7 +474,7 @@ FocusScope {
 
                     Text {
                         visible: row.planned
-                        text: "today"
+                        text: "for today" // "today" alone is the due label
                         color: column.style.accent
                         font.family: column.style.mono
                         font.pixelSize: column.style.unit * 0.55

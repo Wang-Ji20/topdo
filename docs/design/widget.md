@@ -102,8 +102,8 @@ overview, then closes the panel.
   them since, they may land in another place, but no line is lost.
 - While it edits a todo or writes a new subtask, the input line doesn't
   filter, and Tab doesn't switch columns.
-- A todo planned for today (format.md, rule 8) shows a small `today` in
-  the accent colour beside its tags. Ctrl+T plans or unplans the
+- A todo planned for today (format.md, rule 8) shows a small `for today`
+  in the accent colour beside its tags; `today` alone is the due label. Ctrl+T plans or unplans the
   highlighted todo.
 - An edit keeps the list where it is scrolled: the model changes only
   the rows that differ, never resets.
