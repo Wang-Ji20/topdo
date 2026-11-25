@@ -10,6 +10,8 @@ import io.github.wangji20.topdo
 FocusScope {
     id: column
 
+    objectName: "todoOpen"
+
     required property Style style
     required property TodoModel todos
     // The highlighted row: a todo of the list, or, one past them, the add row.
@@ -20,6 +22,17 @@ FocusScope {
     property int subtaskOf: -1
     // Editing or writing a subtask: the input line holds text for one todo and doesn't filter.
     readonly property bool busy: editing >= 0 || subtaskOf >= 0
+    // A drag of a todo with the mouse; see "Moving todos" in docs/design/widget.md.
+    property int dragNumber: -1 // the dragged todo's number, or -1
+    property int dragDepth: 0 // its level when the drag started
+    property real dragStartX: 0
+    property point pointer // the pointer during a drag, in the list's coordinates
+    property int dropRow: -1
+    property bool dropBelow: false
+    property int dropDepth: -1 // the level the drop line shows, or -1 for none
+    // One level of the outline: how far subtasks are indented, and how far a drag moves sideways
+    // for one level.
+    readonly property real indent: style.unit * 1.1
 
     readonly property string typed: input.text.trim()
     readonly property bool hasAddRow: !busy && typed !== ""
@@ -107,6 +120,46 @@ FocusScope {
         }
     }
 
+    function startDrag(number: int, depth: int, x: real) {
+        column.dragNumber = number;
+        column.dragDepth = depth;
+        column.dragStartX = x;
+    }
+
+    // The row at height y of the list's content: over a group's heading, the row under it.
+    function rowAt(y: real): int {
+        for (let below = 0; below < column.style.unit * 2; below += column.style.unit * 0.25) {
+            const row = list.indexAt(list.width / 2, y + below);
+            if (row >= 0) {
+                return row;
+            }
+        }
+        return y > 0 ? list.count - 1 : 0;
+    }
+
+    // Follows the pointer, at `column.pointer`, with the drop line.
+    function dragOver() {
+        const at = list.mapToItem(list.contentItem, column.pointer.x, column.pointer.y);
+        const row = column.rowAt(at.y);
+        const item = list.itemAtIndex(row);
+        const below = item !== null && at.y > item.y + item.height / 2;
+        const depth = column.dragDepth + Math.round((at.x - column.dragStartX) / column.indent);
+        column.dropRow = row;
+        column.dropBelow = below;
+        column.dropDepth = column.todos.dropDepth(column.dragNumber, row, below, depth);
+    }
+
+    function endDrag(drop: bool) {
+        if (drop && column.dropDepth >= 0) {
+            const depth = column.dropDepth;
+            const row = column.todos.drop(column.dragNumber, column.dropRow, column.dropBelow, depth);
+            column.highlight = row >= 0 ? row : column.highlight;
+        }
+        column.dragNumber = -1;
+        column.dropDepth = -1;
+        input.forceActiveFocus();
+    }
+
     function remove() {
         if (column.highlight >= list.count) {
             return;
@@ -181,6 +234,11 @@ FocusScope {
                         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
                         const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
                         const alt = (event.modifiers & Qt.AltModifier) !== 0;
+                        if (column.dragNumber >= 0 && event.key === Qt.Key_Escape) {
+                            column.endDrag(false);
+                            event.accepted = true;
+                            return;
+                        }
                         const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
                         if (column.editing >= 0) {
                             if (enter) {
@@ -288,6 +346,36 @@ FocusScope {
                 font.letterSpacing: column.style.unit * 0.1
             }
 
+            // The drop line: where a dragged todo lands, indented to its level.
+            Rectangle {
+                readonly property Item target: column.dropDepth >= 0 ? list.itemAtIndex(column.dropRow) : null
+
+                visible: target !== null
+                x: column.style.unit * 2.25 + column.dropDepth * column.indent
+                y: target === null ? 0 : (column.dropBelow ? target.y + target.height : target.y) - height / 2
+                z: 1
+                width: list.width - x - column.style.unit * 0.45
+                height: Math.max(2, column.style.unit * 0.12)
+                radius: height / 2
+                color: column.style.accent
+            }
+
+            // Near the top or bottom edge, a drag scrolls the list.
+            Timer {
+                readonly property real edge: column.style.unit * 1.5
+
+                interval: 30
+                repeat: true
+                running: column.dragNumber >= 0 && (column.pointer.y < edge || column.pointer.y > list.height - edge)
+                onTriggered: {
+                    const step = column.pointer.y < edge ? -column.style.unit * 0.5 : column.style.unit * 0.5;
+                    const top = list.originY;
+                    const bottom = Math.max(top, list.originY + list.contentHeight - list.height);
+                    list.contentY = Math.max(top, Math.min(bottom, list.contentY + step));
+                    column.dragOver();
+                }
+            }
+
             delegate: Item {
                 id: row
 
@@ -303,6 +391,7 @@ FocusScope {
 
                 width: ListView.view.width
                 height: cells.implicitHeight + column.style.unit * 0.75
+                opacity: column.dragNumber === number ? 0.4 : 1
 
                 Rectangle {
                     anchors.fill: parent
@@ -378,11 +467,49 @@ FocusScope {
                     }
                 }
 
+                // A click ticks; a press and a move drags. The dragged row stays highlighted, so it
+                // stays the view's current item and its delegate lives while the list scrolls.
                 MouseArea {
+                    property point pressedAt
+                    property bool dragged: false
+
                     anchors.fill: parent
                     hoverEnabled: true
-                    onEntered: column.highlight = row.index
+                    preventStealing: true
+                    onEntered: {
+                        if (column.dragNumber < 0) {
+                            column.highlight = row.index;
+                        }
+                    }
+                    onPressed: mouse => {
+                        pressedAt = Qt.point(mouse.x, mouse.y);
+                        dragged = false;
+                    }
+                    onPositionChanged: mouse => {
+                        if (!pressed) {
+                            return;
+                        }
+                        column.pointer = mapToItem(list, mouse.x, mouse.y);
+                        const moved = Math.hypot(mouse.x - pressedAt.x, mouse.y - pressedAt.y);
+                        if (!dragged && column.typed === "" && moved >= column.style.unit * 0.5) {
+                            dragged = true;
+                            column.highlight = row.index;
+                            const start = mapToItem(list.contentItem, pressedAt.x, pressedAt.y);
+                            column.startDrag(row.number, row.depth, start.x);
+                        }
+                        if (column.dragNumber >= 0) {
+                            column.dragOver();
+                        }
+                    }
+                    onReleased: {
+                        if (column.dragNumber >= 0) {
+                            column.endDrag(true);
+                        }
+                    }
                     onClicked: {
+                        if (dragged) {
+                            return; // the end of a drag, or one Esc cancelled
+                        }
                         column.highlight = row.index;
                         column.activate();
                         input.forceActiveFocus();

@@ -72,7 +72,8 @@ parent), `shownTags` (the small tags beside a title), `nextTodo` (the
 todo on the badge: late, then due today, then the first open one),
 `depthOf` (how deep a subtask is nested), and `milestonesOf` and
 `subtasksOf` (a project's milestones and their steps), `nudgedPlace` (the
-`Place` an Alt+arrow key moves a todo to, among the shown todos); `listLines` prints
+`Place` an Alt+arrow key moves a todo to, among the shown todos), `dropPlace`
+(the `Place` and level of a todo dragged over a row); `listLines` prints
 the list as `topdo list` does, for the CLI and the MCP server. The rules for where each edit acts are in
 [design/format.md](design/format.md), rules 12 to 16. The line rules that
 both `findTodos` and the edits use live in one place, `todoline.h`.
@@ -124,7 +125,10 @@ logic of their own:
   depth, section, due date and tags as roles, and what the badge needs as
   properties. Its `add`, `setDone`, `setText` and `remove` go through the
   store's `update`, taking todo numbers as `topdo list` shows them; a
-  number that no longer names a todo changes nothing. `ProjectModel`
+  number that no longer names a todo changes nothing. `move` (the
+  Alt+arrow keys) and `drop` (a drag; `dropDepth` for the drop line) move
+  a todo and return the row it lands on. An edit changes only the rows
+  that differ, so the view keeps its scroll position. `ProjectModel`
   shows one project of the same `TodoModel` for the project column: its
   milestones with their steps, and the list of projects to choose from.
   `TodayModel` offers today's events from `AkonadiCalendar`, the next

@@ -234,20 +234,25 @@ void TodoModel::remove(int number) {
     Q_EMIT canUndoRemoveChanged();
 }
 
-int TodoModel::move(int number, Direction direction) {
+// Moves a todo to the place `placeOf` finds for it in the file as it is on disk, with the rows
+// the panel shows for it. Returns the row the todo lands on, or -1 if it didn't move.
+int TodoModel::moveTo(int number, const PlaceOf &placeOf) {
     if (!m_filter.isEmpty()) {
         return -1; // a filtered list doesn't show the levels
     }
     std::optional<qsizetype> line;
-    const auto change = [this, direction, &line](const Document &document, qsizetype todo) {
+    const auto change = [this, &placeOf, &line](const Document &document, qsizetype todo) {
         const TodoList list = findTodos(document);
         const QList<qsizetype> rows = filterTodos(list, m_filter, m_showDone);
-        const std::optional<Place> place = nudgedPlace(list, rows, todo, nudgeOf(direction));
+        const std::optional<Place> place = placeOf(list, rows, todo);
         if (!place) {
             return document;
         }
-        line = movedLine(document, todo, *place);
-        return moveTodo(document, todo, *place);
+        Document moved = moveTodo(document, todo, *place);
+        if (moved != document) {
+            line = movedLine(document, todo, *place);
+        }
+        return moved;
     };
     if (!editTodo(number, change) || !line) {
         return -1;
@@ -255,8 +260,39 @@ int TodoModel::move(int number, Direction direction) {
     const auto onLine = [this, &line](qsizetype todo) {
         return m_list.todos.at(todo).line == *line;
     };
-    const auto row = std::ranges::find_if(m_rows, onLine);
-    return row == m_rows.end() ? -1 : static_cast<int>(std::distance(m_rows.begin(), row));
+    const auto landed = std::ranges::find_if(m_rows, onLine);
+    return landed == m_rows.end() ? -1 : static_cast<int>(std::distance(m_rows.begin(), landed));
+}
+
+int TodoModel::move(int number, Direction direction) {
+    return moveTo(number,
+                  [direction](const TodoList &list, const QList<qsizetype> &rows, qsizetype todo) {
+                      return nudgedPlace(list, rows, todo, nudgeOf(direction));
+                  });
+}
+
+int TodoModel::dropDepth(int number, int row, bool below, int depth) const {
+    const qsizetype todo = number - 1;
+    if (!m_filter.isEmpty() || todo < 0 || todo >= m_list.todos.size() || row < 0 ||
+        row >= m_rows.size()) {
+        return -1;
+    }
+    const std::optional<Drop> drop = dropPlace(m_list, m_rows, todo, row, below, depth);
+    return drop ? drop->depth : -1;
+}
+
+int TodoModel::drop(int number, int row, bool below, int depth) {
+    return moveTo(number,
+                  [row, below, depth](const TodoList &list,
+                                      const QList<qsizetype> &rows,
+                                      qsizetype todo) -> std::optional<Place> {
+                      if (row < 0 || row >= rows.size()) {
+                          return std::nullopt;
+                      }
+                      const std::optional<Drop> drop =
+                          dropPlace(list, rows, todo, row, below, depth);
+                      return drop ? std::optional(drop->place) : std::nullopt;
+                  });
 }
 
 // The block goes back at its old line. If the file changed above it since, that line may now be

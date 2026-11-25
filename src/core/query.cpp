@@ -188,6 +188,79 @@ nudgedPlace(const TodoList &list, const QList<qsizetype> &rows, qsizetype todo, 
     return std::nullopt;
 }
 
+namespace {
+
+// Whether `member` is `root` or lies in its subtree.
+bool isInside(const TodoList &list, qsizetype member, qsizetype root) {
+    for (qsizetype at = member; at >= 0; at = list.todos.at(at).parent) {
+        if (at == root) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The todo itself, or its ancestor at `depth`.
+qsizetype ancestorAt(const TodoList &list, qsizetype todo, int depth) {
+    qsizetype at = todo;
+    for (int level = depthOf(list, todo); level > depth; --level) {
+        at = list.todos.at(at).parent;
+    }
+    return at;
+}
+
+// The place of a todo dropped at `depth` between `above` and `under`, two neighbouring rows of
+// one group (or none at its start or end).
+Place placeBetween(const TodoList &list,
+                   std::optional<qsizetype> above,
+                   std::optional<qsizetype> under,
+                   qsizetype section,
+                   int depth) {
+    Place place{.parent = -1, .section = section, .before = std::nullopt, .after = std::nullopt};
+    if (depth > 0 && above) { // a level below the top needs a row above, to hang from
+        place.parent = ancestorAt(list, *above, depth - 1);
+    }
+    if (under && depthOf(list, *under) == depth) {
+        place.before = under;
+    } else if (above && depthOf(list, *above) >= depth) {
+        place.after = ancestorAt(list, *above, depth);
+    }
+    return place;
+}
+
+} // namespace
+
+std::optional<Drop> dropPlace(const TodoList &list,
+                              const QList<qsizetype> &rows,
+                              qsizetype todo,
+                              qsizetype row,
+                              bool below,
+                              int depth) {
+    const qsizetype hovered = rows.at(row);
+    if (isInside(list, hovered, todo)) {
+        return std::nullopt;
+    }
+    QList<qsizetype> rest; // the rows without the dragged subtree
+    for (const qsizetype shown : rows) {
+        if (!isInside(list, shown, todo)) {
+            rest.append(shown);
+        }
+    }
+    const qsizetype section = list.todos.at(hovered).section;
+    const qsizetype gap = rest.indexOf(hovered) + (below ? 1 : 0);
+    const auto inGroup = [&list, &rest, section](qsizetype at) -> std::optional<qsizetype> {
+        const bool there =
+            at >= 0 && at < rest.size() && list.todos.at(rest.at(at)).section == section;
+        return there ? std::optional(rest.at(at)) : std::nullopt;
+    };
+    const std::optional<qsizetype> above = inGroup(gap - 1);
+    const std::optional<qsizetype> under = inGroup(gap);
+    const int deepest = above ? depthOf(list, *above) + 1 : 0;
+    const int shallowest = under ? std::min(depthOf(list, *under), deepest) : 0;
+    const int level = std::clamp(depth, shallowest, deepest);
+    return Drop{.place = placeBetween(list, above, under, section, level), .depth = level};
+}
+
 QStringList listLines(const Document &document, bool all) {
     const TodoList list = findTodos(document);
     const auto width = static_cast<int>(QString::number(list.todos.size()).size());

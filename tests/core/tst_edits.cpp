@@ -429,6 +429,14 @@ class TestEdits : public QObject {
             document);
     }
 
+    void neverTicksATodo() {
+        const Document document{.lines = {"Clean +Home", "x"}};
+
+        QCOMPARE(
+            topdo::moveTodo(document, 1, {.parent = -1, .section = 1, .before = 0, .after = {}}),
+            document);
+    }
+
     void dropsProjectsInTheGroupWithout() {
         const Document document{.lines = {"Buy milk", "Write +Work +Home report"}};
 

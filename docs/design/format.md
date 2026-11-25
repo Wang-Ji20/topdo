@@ -140,7 +140,8 @@ Work
     Only the moved todo's line and a new parent's line change content. A
     move that would leave the text empty (a todo that is only `p:2` or
     `+Work`) changes nothing: the line would turn blank and the todo would
-    be lost.
+    be lost. So does one that would turn an open todo into a done one
+    (`x` with ` +Work` reads as done).
     Groups keep the order of rule 10, so moving a group's first todo below
     another group's first todo swaps the two groups.
 

@@ -93,6 +93,11 @@ class TodoModel : public QAbstractListModel {
     // Moves a todo among its shown siblings, or a level in or out, while no filter is set.
     // Returns the row it lands on, or -1 if it didn't move.
     Q_INVOKABLE int move(int number, Direction direction);
+    // A drag of a todo over row `row`, in the gap above it or, with `below`, under it, at
+    // `depth` levels; see dropPlace() in query.h. dropDepth() gives the level it would land at,
+    // for the drop line, or -1 where it can't land; drop() moves it and returns its row, or -1.
+    [[nodiscard]] Q_INVOKABLE int dropDepth(int number, int row, bool below, int depth) const;
+    Q_INVOKABLE int drop(int number, int row, bool below, int depth);
     // Puts the last removed todo back, with its subtasks and notes.
     Q_INVOKABLE void undoRemove();
 
@@ -108,6 +113,9 @@ class TodoModel : public QAbstractListModel {
     void reload();
     bool edit(const std::function<Document(const Document &)> &change);
     bool editTodo(int number, const std::function<Document(const Document &, qsizetype)> &change);
+    using PlaceOf =
+        std::function<std::optional<Place>(const TodoList &, const QList<qsizetype> &, qsizetype)>;
+    int moveTo(int number, const PlaceOf &placeOf);
     void show(const Document &document);
     void refilter();
     void showRows(const Document &document, const TodoList &list);

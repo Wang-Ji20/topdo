@@ -98,7 +98,7 @@ long term.
       dots (project-today.md).
 - [x] `core`: `moveTodo()` with its property tests.
 - [x] The todo column: Alt+↑ ↓ ← → move the highlighted todo.
-- [ ] The todo column: drag a todo, outliner style.
+- [x] The todo column: drag a todo, outliner style.
 - [ ] Plan for today: `core` edit, Ctrl+T, the day's todos in the today column.
 - [ ] Done dots: `core` counts per day, the grid in the open today column.
 - [ ] Check dragging, the plan and the dots in the real top bar.

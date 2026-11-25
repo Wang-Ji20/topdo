@@ -59,7 +59,7 @@ struct Place {
 // Moves a todo with its subtasks to `place`, rewriting its p: tag (and, at the top level of
 // another group, its project), and giving a new parent an id: if it has none; rule 15. The new
 // parent and `before` lie outside the moved todo's subtree. A move that would leave the todo's text
-// empty changes nothing.
+// empty, or turn an open todo into a done one, changes nothing.
 Document moveTodo(const Document &document, qsizetype todo, const Place &place);
 
 // The line moveTodo() puts the todo on, so that the panel can keep it highlighted.

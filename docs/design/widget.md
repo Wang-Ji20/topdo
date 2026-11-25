@@ -136,8 +136,8 @@ Dragging, outliner style:
 ```
 
 - A press and a move of a few pixels starts a drag; a click without a
-  move still ticks. The dragged row and its subtasks fade; a line in the
-  accent colour shows where the todo lands, indented to its level.
+  move still ticks. The dragged row fades; a line in the accent colour
+  shows where the todo lands, indented to its level.
 - **Up and down pick the gap** between two rows: the upper half of a row
   means the gap above it, the lower half the gap below.
 - **Right and left pick the level**, one level per indent of the list,
@@ -147,6 +147,7 @@ Dragging, outliner style:
 - At the top level, the todo joins the group of the row under the
   pointer, and takes that group's project (format.md, rule 15).
 - Esc during a drag cancels it.
+- Near the top or bottom edge of the list, a drag scrolls it.
 
 | Key | Does |
 |---|---|

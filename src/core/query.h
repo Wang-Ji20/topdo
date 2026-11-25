@@ -54,6 +54,23 @@ enum class Nudge {
 std::optional<Place>
 nudgedPlace(const TodoList &list, const QList<qsizetype> &rows, qsizetype todo, Nudge nudge);
 
+// A drop of a dragged todo: where it goes, and the level the panel draws the drop line at.
+struct Drop {
+    Place place;
+    int depth = 0;
+};
+
+// Where a todo dragged over shown row `row` lands: in the gap above that row, or below it with
+// `below`, at `depth` kept between the level of the row under the gap and one deeper than the row
+// above it. It joins the group of row `row`. Rows of the dragged todo's own subtree don't count;
+// over one of them, nothing. See docs/design/widget.md, "Moving todos".
+std::optional<Drop> dropPlace(const TodoList &list,
+                              const QList<qsizetype> &rows,
+                              qsizetype todo,
+                              qsizetype row,
+                              bool below,
+                              int depth);
+
 // The lines of `topdo list` (docs/design/cli.md): "<number>  <line as written>" for each open
 // todo, or each todo with `all`, the numbers right-aligned to the widest.
 QStringList listLines(const Document &document, bool all);

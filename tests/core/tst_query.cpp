@@ -1,6 +1,11 @@
 #include "query.h"
+#include "randomfile.h"
 
+#include <QRandomGenerator>
+#include <QSet>
 #include <QTest>
+
+#include <algorithm>
 
 using topdo::Document;
 using topdo::TodoList;
@@ -13,6 +18,77 @@ TodoList todosIn(const QStringList &lines) {
 }
 
 QDate today() { return {2026, 11, 19}; }
+
+// Seed for the property tests: TOPDO_SEED replays a failure, otherwise each run picks a new one.
+quint32 propertySeed() {
+    bool ok = false;
+    const quint32 fromEnvironment = qEnvironmentVariable("TOPDO_SEED").toUInt(&ok);
+    return ok ? fromEnvironment : QRandomGenerator::global()->generate();
+}
+
+// Files where the order of lines decides parents: two todos with one id (the first is the
+// parent), or a p: circle (a todo naming an existing id without a parent). A move changes the
+// order, so there it may change a parent.
+bool hasOrderedParents(const TodoList &list) {
+    QSet<QString> ids;
+    for (const topdo::Todo &todo : list.todos) {
+        if (!todo.id.isEmpty() && ids.contains(todo.id)) {
+            return true;
+        }
+        ids.insert(todo.id);
+    }
+    return std::ranges::any_of(list.todos, [&ids](const topdo::Todo &todo) {
+        const QStringList words = todo.text.split(u' ', Qt::SkipEmptyParts);
+        const auto tag = std::ranges::find_if(
+            words, [](const QString &word) { return word.size() > 2 && word.startsWith(u"p:"); });
+        return todo.parent < 0 && tag != words.end() && ids.contains(tag->sliced(2));
+    });
+}
+
+// Whether a shown subtask's parent is hidden (done, with done todos hidden): the panel then
+// shows the subtask deeper than the row above it allows.
+bool hasHiddenParents(const TodoList &list, const QList<qsizetype> &rows) {
+    return std::ranges::any_of(rows, [&list, &rows](qsizetype row) {
+        const qsizetype parent = list.todos.at(row).parent;
+        return parent >= 0 && !rows.contains(parent);
+    });
+}
+
+QStringList sectionTitles(const TodoList &list) {
+    QStringList titles;
+    for (const topdo::Section &section : list.sections) {
+        titles.append(section.title);
+    }
+    return titles;
+}
+
+// Whether the groups both lists have come in the same order: a move can swap two (rule 15).
+bool keepsGroupOrder(const TodoList &before, const TodoList &after) {
+    const QStringList was = sectionTitles(before);
+    const QStringList is = sectionTitles(after);
+    QStringList wasShared;
+    QStringList isShared;
+    std::ranges::copy_if(
+        was, std::back_inserter(wasShared), [&is](const QString &t) { return is.contains(t); });
+    std::ranges::copy_if(
+        is, std::back_inserter(isShared), [&was](const QString &t) { return was.contains(t); });
+    return wasShared == isShared;
+}
+
+// The shown rows without the todo's subtree.
+QList<qsizetype> rowsWithout(const TodoList &list, const QList<qsizetype> &rows, qsizetype todo) {
+    QList<qsizetype> rest;
+    for (const qsizetype row : rows) {
+        bool inside = false;
+        for (qsizetype at = row; at >= 0 && !inside; at = list.todos.at(at).parent) {
+            inside = at == todo;
+        }
+        if (!inside) {
+            rest.append(row);
+        }
+    }
+    return rest;
+}
 
 } // namespace
 
@@ -89,6 +165,107 @@ class TestQuery : public QObject {
         QCOMPARE(place->section, list.todos.at(todo).section);
         QCOMPARE(place->before.value_or(-1), before);
         QCOMPARE(place->after.value_or(-1), after);
+    }
+
+    void dropsTodos_data() {
+        QTest::addColumn<int>("todo");
+        QTest::addColumn<int>("row");
+        QTest::addColumn<bool>("below");
+        QTest::addColumn<int>("depth");
+        QTest::addColumn<bool>("lands");
+        QTest::addColumn<int>("level");
+        QTest::addColumn<qsizetype>("parent");
+        QTest::addColumn<qsizetype>("section");
+        QTest::addColumn<qsizetype>("before"); // -1: none
+        QTest::addColumn<qsizetype>("after");  // -1: none
+
+        const qsizetype none = -1;
+        // Rows: 0 a, 1 b id:1, 2 └ c, 3 └ e, 4 f, then +Work: 5 g. Todos: 3 is x d, hidden.
+        QTest::newRow("first") << 5 << 0 << false << 0 << true << 0 << none << qsizetype{0}
+                               << qsizetype{0} << none;
+        QTest::newRow("as deep as it may")
+            << 5 << 0 << true << 3 << true << 1 << qsizetype{0} << qsizetype{0} << none << none;
+        QTest::newRow("after a subtask") << 5 << 3 << true << 1 << true << 1 << qsizetype{1}
+                                         << qsizetype{0} << none << qsizetype{4};
+        QTest::newRow("after its parent")
+            << 5 << 3 << true << 0 << true << 0 << none << qsizetype{0} << none << qsizetype{1};
+        QTest::newRow("into another group")
+            << 5 << 5 << false << 0 << true << 0 << none << qsizetype{1} << qsizetype{6} << none;
+        QTest::newRow("onto its own subtask")
+            << 1 << 2 << false << 0 << false << 0 << none << qsizetype{0} << none << none;
+        QTest::newRow("kept under its parent") << 2 << 3 << false << 0 << true << 1 << qsizetype{1}
+                                               << qsizetype{0} << qsizetype{4} << none;
+    }
+
+    void dropsTodos() {
+        QFETCH(int, todo);
+        QFETCH(int, row);
+        QFETCH(bool, below);
+        QFETCH(int, depth);
+        QFETCH(bool, lands);
+        QFETCH(int, level);
+        QFETCH(qsizetype, parent);
+        QFETCH(qsizetype, section);
+        QFETCH(qsizetype, before);
+        QFETCH(qsizetype, after);
+        const TodoList list = todosIn({"a", "b id:1", "c p:1", "x d p:1", "e p:1", "f", "g +Work"});
+        const QList<qsizetype> rows = topdo::filterTodos(list, {}, false);
+
+        const std::optional<topdo::Drop> drop =
+            topdo::dropPlace(list, rows, todo, row, below, depth);
+
+        QCOMPARE(drop.has_value(), lands);
+        if (!drop) {
+            return;
+        }
+        QCOMPARE(drop->depth, level);
+        QCOMPARE(drop->place.parent, parent);
+        QCOMPARE(drop->place.section, section);
+        QCOMPARE(drop->place.before.value_or(-1), before);
+        QCOMPARE(drop->place.after.value_or(-1), after);
+    }
+
+    // A dropped todo shows in the gap the drop line marked, at its level.
+    void dropLandsAtTheDropLine() {
+        const quint32 seed = propertySeed();
+        qInfo("seed %u (replay with TOPDO_SEED=%u)", seed, seed);
+        QRandomGenerator random(seed);
+        for (int i = 0; i < 2000; ++i) {
+            const Document document = topdo::parse(topdo::test::randomTodoFile(random));
+            const TodoList list = topdo::findTodos(document);
+            const QList<qsizetype> rows = topdo::filterTodos(list, {}, false);
+            if (rows.isEmpty() || hasOrderedParents(list) || hasHiddenParents(list, rows)) {
+                continue;
+            }
+            const auto size = static_cast<int>(rows.size());
+            const qsizetype todo = rows.at(random.bounded(size));
+            const qsizetype row = random.bounded(size);
+            const bool below = random.bounded(2) == 1;
+            const int depth = random.bounded(4);
+            const QString where = QStringLiteral("seed %1, file %2").arg(seed).arg(i);
+            const std::optional<topdo::Drop> drop =
+                topdo::dropPlace(list, rows, todo, row, below, depth);
+            if (!drop) {
+                continue; // over its own subtree
+            }
+            const Document edited = topdo::moveTodo(document, todo, drop->place);
+            if (edited == document) {
+                continue; // a move that changes nothing, or would blank or tick a line
+            }
+            const TodoList after = topdo::findTodos(edited);
+            if (!keepsGroupOrder(list, after)) {
+                continue;
+            }
+            const qsizetype line = topdo::movedLine(document, todo, drop->place);
+            const auto moved = std::ranges::find(after.todos, line, &topdo::Todo::line);
+            QVERIFY2(moved != after.todos.end(), qPrintable(where));
+            const qsizetype movedTodo = std::distance(after.todos.begin(), moved);
+            QVERIFY2(topdo::depthOf(after, movedTodo) == drop->depth, qPrintable(where));
+            const QList<qsizetype> rest = rowsWithout(list, rows, todo);
+            const qsizetype gap = rest.indexOf(rows.at(row)) + (below ? 1 : 0);
+            const QList<qsizetype> afterRows = topdo::filterTodos(after, {}, false);
+            QVERIFY2(afterRows.indexOf(movedTodo) == gap, qPrintable(where));
+        }
     }
 
     void picksTheNextTodo_data() {

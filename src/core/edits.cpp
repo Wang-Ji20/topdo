@@ -207,6 +207,27 @@ std::optional<QString> withTag(const QString &line, const QString &key, const QS
     return tagged;
 }
 
+// The moved todo's line at its new level, or nothing if the move would leave its text empty (a
+// todo that is only "p:2" or "+Work") or make it read as done ("x" with " +Work").
+std::optional<QString>
+placedLine(const TodoList &list, const QString &line, const Place &place, const QString &id) {
+    TodoLine parts = splitTodoLine(line);
+    const QString text = placedText(list, parts.text, place, id);
+    if (text == parts.text) {
+        return line;
+    }
+    if (isBlank(text)) {
+        return std::nullopt;
+    }
+    const bool done = parts.done;
+    parts.text = text;
+    QString placed = joinTodoLine(parts);
+    if (splitTodoLine(placed).done != done) {
+        return std::nullopt;
+    }
+    return placed;
+}
+
 } // namespace
 
 Document setDone(const Document &document, qsizetype todo, bool done, QDate today) {
@@ -302,20 +323,20 @@ Document moveTodo(const Document &document, qsizetype todo, const Place &place) 
     if (place.parent >= 0) {
         const Todo &parent = list.todos.at(place.parent);
         id = parent.id.isEmpty() ? freeId(list) : parent.id;
-        if (parent.id.isEmpty()) {
-            edited.lines[parent.line] += QStringLiteral(" id:") + id;
+        const QString parentLine = document.lines.at(parent.line);
+        const std::optional<QString> tagged =
+            parent.id.isEmpty() ? withTag(parentLine, QStringLiteral("id"), id) : parentLine;
+        if (!tagged) {
+            return document;
         }
+        edited.lines[parent.line] = *tagged;
     }
     const qsizetype line = list.todos.at(todo).line;
-    TodoLine parts = splitTodoLine(document.lines.at(line));
-    const QString text = placedText(list, parts.text, place, id);
-    if (isBlank(text)) {
-        return document; // a todo that is only "p:2" or "+Work" would become a blank line
+    const std::optional<QString> placed = placedLine(list, document.lines.at(line), place, id);
+    if (!placed) {
+        return document;
     }
-    if (text != parts.text) {
-        parts.text = text;
-        edited.lines[line] = joinTodoLine(parts);
-    }
+    edited.lines[line] = *placed;
     const QList<qsizetype> block = subtree(list, todo);
     QList<qsizetype> lines;
     for (const qsizetype member : block) {

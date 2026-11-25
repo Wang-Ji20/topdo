@@ -59,6 +59,7 @@ Item {
 
     TestCase {
         function init() {
+            mouseMove(root, root.width - 1, root.height - 1); // out of the list: hover moves the highlight
             root.path = Fixture.write(root.example);
             todoModel.path = root.path;
             todoModel.showDone = false;
@@ -220,6 +221,55 @@ Item {
         function test_altUpOnAFirstTodoChangesNothing() {
             keyClick(Qt.Key_Up, Qt.AltModifier);
             compare(file(), root.example);
+        }
+
+        // Drags row `from` to the upper (or lower, with `below`) part of row `to`, `levels`
+        // indents to the right (negative: left). Stops before the release with `hold`.
+        function drag(from: int, to: int, below: bool, levels: int, hold: bool) {
+            const list = findChild(panel, "todoList");
+            const column = findChild(panel, "todoOpen");
+            tryVerify(() => list.itemAtIndex(from) !== null && list.itemAtIndex(to) !== null);
+            const source = list.itemAtIndex(from);
+            const target = list.itemAtIndex(to);
+            const start = Qt.point(source.width / 2, source.height / 2);
+            const end = target.mapToItem(source, target.width / 2 + levels * column.indent, target.height * (below ? 0.8 : 0.2));
+            mousePress(source, start.x, start.y);
+            mouseMove(source, start.x, start.y + 10, -1, Qt.LeftButton);
+            mouseMove(source, end.x, end.y, -1, Qt.LeftButton);
+            if (!hold) {
+                mouseRelease(source, end.x, end.y);
+            }
+            return source;
+        }
+
+        function test_dragUpReorders() {
+            drag(1, 0, false, 0, false); // Buy milk above Call the bank
+            verify(file().startsWith("Buy milk\n(A) Call the bank"), file());
+        }
+
+        function test_dragRightNests() {
+            drag(4, 3, true, 1, false); // Write report under Plan trip, after Book hotel
+            verify(file().includes("\nBook hotel +Holiday p:1\n2026-11-18 Write report +Work p:1\n"), file());
+        }
+
+        function test_dragIntoAGroupTakesItsProject() {
+            drag(1, 2, false, 0, false); // Buy milk to the top of Holiday
+            verify(file().includes("\nBuy milk +Holiday\nPlan trip +Holiday id:1\n"), file());
+        }
+
+        function test_escapeCancelsADrag() {
+            const source = drag(1, 0, false, 0, true);
+            keyClick(Qt.Key_Escape);
+            mouseRelease(source, 1, 1);
+            compare(file(), root.example);
+            compare(panel.openColumn, 0, "Esc ended the drag, not the column");
+        }
+
+        function test_aClickStillTicks() {
+            const list = findChild(panel, "todoList");
+            tryVerify(() => list.itemAtIndex(1) !== null);
+            mouseClick(list.itemAtIndex(1));
+            verify(/\nx \d{4}-\d{2}-\d{2} Buy milk\n/.test(file()), file());
         }
 
         // Regression: every edit reset the model, and the list jumped back to its top.
