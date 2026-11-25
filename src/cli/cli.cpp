@@ -9,6 +9,7 @@
 #include <QCommandLineParser>
 #include <QDate>
 #include <QEventLoop>
+#include <QFileInfo>
 
 #include <algorithm>
 #include <functional>
@@ -61,8 +62,22 @@ int editCommand(const Request &request, const Edit &edit, QTextStream &err) {
     return 0;
 }
 
-// Syncs the todo file with the server in topdo.conf and waits until it is done; see
-// docs/design/sync.md.
+// Syncs one file and waits until it is done.
+SyncResult syncFile(const SyncSettings &settings) {
+    SyncClient client(settings);
+    SyncResult result;
+    QEventLoop loop;
+    QObject::connect(&client, &SyncClient::finished, &loop, [&](const SyncResult &finished) {
+        result = finished;
+        loop.quit();
+    });
+    client.sync();
+    loop.exec();
+    return result;
+}
+
+// Syncs the todo file and the deadlines file beside it with the server in topdo.conf; see
+// docs/design/sync.md. Stops at the first file that doesn't sync.
 int syncCommand(const Request &request, QTextStream &err) {
     const QString server = configuredSyncServer(defaultConfigFile());
     if (server.isEmpty()) {
@@ -73,29 +88,24 @@ int syncCommand(const Request &request, QTextStream &err) {
     if (!token) {
         return fail(err, token.error());
     }
-    SyncClient client({
-        .server = QUrl(server),
-        .token = *token,
-        .todoFile = request.path,
-        .stateDir = defaultStateDir(),
-    });
-    SyncResult result;
-    QEventLoop loop;
-    QObject::connect(&client, &SyncClient::finished, &loop, [&](const SyncResult &finished) {
-        result = finished;
-        loop.quit();
-    });
-    client.sync();
-    loop.exec();
-    switch (result.outcome) {
-    case SyncOutcome::Synced:
-        return 0;
-    case SyncOutcome::Offline:
-        return fail(err, QStringLiteral("cannot reach %1: %2").arg(server, result.message));
-    case SyncOutcome::Failed:
-        return fail(err, result.message);
+    const QString dir = QFileInfo(request.path).absolutePath();
+    for (const QString &file : {request.path, deadlineFilePath(dir)}) {
+        const SyncResult result = syncFile({
+            .server = QUrl(server),
+            .token = *token,
+            .file = file,
+            .stateDir = defaultStateDir(),
+        });
+        switch (result.outcome) {
+        case SyncOutcome::Synced:
+            continue;
+        case SyncOutcome::Offline:
+            return fail(err, QStringLiteral("cannot reach %1: %2").arg(server, result.message));
+        case SyncOutcome::Failed:
+            return fail(err, result.message);
+        }
     }
-    return Failure;
+    return 0;
 }
 
 // The todo numbers given as arguments; anything that isn't a number fails like a missing todo.

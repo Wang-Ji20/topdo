@@ -12,12 +12,13 @@ class QNetworkReply;
 
 namespace topdo {
 
-// Where a device syncs: the server, its token, the todo file, and the folder that keeps the last
-// version the device and the server agreed on.
+// Where a device syncs: the server, its token, the file (todo.txt or ddl.txt), and the folder that
+// keeps the last version the device and the server agreed on. The server keeps each file under
+// its name: todo.txt at <server>/todo.txt, ddl.txt at <server>/ddl.txt.
 struct SyncSettings {
     QUrl server;
     QString token;
-    QString todoFile;
+    QString file;
     QString stateDir;
 };
 

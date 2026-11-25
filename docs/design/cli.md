@@ -44,7 +44,7 @@ $ $EDITOR "$(topdo path)"
 | `topdo edit <n> <text>...` | replaces a todo's text |
 | `topdo rm <n>...` | removes todos with their subtasks and notes |
 | `topdo path` | prints the path of the todo file |
-| `topdo sync` | syncs the todo file with the sync server; see [sync.md](sync.md) |
+| `topdo sync` | syncs the todo file and `ddl.txt` beside it with the sync server; see [sync.md](sync.md) |
 | `topdo mcp` | runs the MCP server for AI assistants; see [mcp.md](mcp.md) |
 
 - `--dir <folder>` before or after any command uses that todo folder

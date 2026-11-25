@@ -11,9 +11,18 @@ namespace topdo {
 
 namespace {
 
-QString versionFile(const QString &stateDir) { return stateDir + u"/version"; }
+// "" for todo.txt, whose base files kept their names from before deadlines; "ddl-" for ddl.txt.
+QString prefixOf(const QString &name) {
+    return name == u"todo.txt" ? QString() : name.section(u'.', 0, 0) + u'-';
+}
 
-QString baseFile(const QString &stateDir) { return stateDir + u"/base.txt"; }
+QString versionFile(const QString &stateDir, const QString &name) {
+    return stateDir + u'/' + prefixOf(name) + u"version";
+}
+
+QString baseFile(const QString &stateDir, const QString &name) {
+    return stateDir + u'/' + prefixOf(name) + u"base.txt";
+}
 
 std::expected<void, QString> writeAtomically(const QString &path, const QByteArray &bytes) {
     QSaveFile file(path);
@@ -25,29 +34,30 @@ std::expected<void, QString> writeAtomically(const QString &path, const QByteArr
 
 } // namespace
 
-std::expected<SyncBase, QString> loadBase(const QString &stateDir) {
-    std::expected<Document, QString> document = load(baseFile(stateDir));
+std::expected<SyncBase, QString> loadBase(const QString &stateDir, const QString &name) {
+    std::expected<Document, QString> document = load(baseFile(stateDir, name));
     if (!document) {
         return std::unexpected(document.error());
     }
-    QFile version(versionFile(stateDir));
+    QFile version(versionFile(stateDir, name));
     if (!version.open(QIODevice::ReadOnly)) {
         return SyncBase{.document = Document(), .version = std::nullopt};
     }
     return SyncBase{.document = *std::move(document), .version = version.readAll().trimmed()};
 }
 
-std::expected<void, QString> saveBase(const QString &stateDir, const SyncBase &base) {
+std::expected<void, QString>
+saveBase(const QString &stateDir, const QString &name, const SyncBase &base) {
     if (!QDir().mkpath(stateDir)) {
         return std::unexpected(QStringLiteral("cannot create %1").arg(stateDir));
     }
     // The text first: a version without its text would merge from the wrong base.
     const std::expected<void, QString> text =
-        writeAtomically(baseFile(stateDir), render(base.document));
+        writeAtomically(baseFile(stateDir, name), render(base.document));
     if (!text) {
         return text;
     }
-    return writeAtomically(versionFile(stateDir), base.version.value_or(QByteArray()));
+    return writeAtomically(versionFile(stateDir, name), base.version.value_or(QByteArray()));
 }
 
 QString defaultStateDir() {

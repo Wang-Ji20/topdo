@@ -30,13 +30,13 @@ QByteArray readFile(const QString &path) {
 // One device: its own todo file and state folder, syncing with `server`.
 struct Device {
     QTemporaryDir dir;
-    QString todoFile = dir.filePath("todo.txt");
+    QString todoFile = dir.filePath("todo.txt"); // or, set by a test, ddl.txt
 
     SyncResult sync(const QUrl &server, const QString &token = "secret") {
         SyncClient client({
             .server = server,
             .token = token,
-            .todoFile = todoFile,
+            .file = todoFile,
             .stateDir = dir.filePath("state"),
         });
         QSignalSpy finished(&client, &SyncClient::finished);
@@ -58,6 +58,22 @@ class TestSync : public QObject {
 
   private Q_SLOTS:
     void initTestCase() { qRegisterMetaType<SyncResult>(); }
+
+    // ddl.txt syncs to /ddl.txt, with a base of its own: todo.txt's base stays untouched.
+    void syncsDeadlinesAsTheirOwnFile() {
+        FakeSyncServer server("secret");
+        server.path = "/ddl.txt";
+        Device desktop;
+        desktop.todoFile = desktop.dir.filePath("ddl.txt");
+        desktop.edit("2026-12-08 CVPR\n");
+
+        QCOMPARE(desktop.sync(server.url()).outcome, SyncOutcome::Synced);
+
+        QCOMPARE(server.content, QByteArray("2026-12-08 CVPR\n"));
+        QCOMPARE(readFile(desktop.dir.filePath("state/ddl-base.txt")),
+                 QByteArray("2026-12-08 CVPR\n"));
+        QVERIFY(!QFile::exists(desktop.dir.filePath("state/base.txt")));
+    }
 
     void firstDeviceCreatesTheFile() {
         FakeSyncServer server("secret");

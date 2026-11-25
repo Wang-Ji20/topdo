@@ -1,6 +1,8 @@
 #pragma once
 
 #include <QByteArray>
+#include <QHash>
+#include <QList>
 #include <QTcpServer>
 #include <QUrl>
 
@@ -10,7 +12,7 @@
 namespace topdo::test {
 
 // The sync server's rules (worker/src/index.js) on a local port, for tests of the sync client:
-// one todo.txt behind a token, written only over the version in If-Match or, with
+// one file behind a token, at `path`, written only over the version in If-Match or, with
 // If-None-Match: *, only when there is none. One request per connection.
 class FakeSyncServer : public QObject {
     Q_OBJECT
@@ -19,6 +21,10 @@ class FakeSyncServer : public QObject {
     explicit FakeSyncServer(QByteArray token, QObject *parent = nullptr);
 
     [[nodiscard]] QUrl url() const;
+    // Where the file is that `content` holds. The server also keeps the files at `alsoServes`,
+    // each with its own version, as the Worker keeps todo.txt and ddl.txt; other paths answer 404.
+    QByteArray path = "/todo.txt";
+    QList<QByteArray> alsoServes{"/ddl.txt"};
     // The file, or nothing before the first write.
     std::optional<QByteArray> content;
     // Called before a write is checked, as if another device wrote just then.
@@ -30,6 +36,18 @@ class FakeSyncServer : public QObject {
 
   private:
     void answer(QTcpSocket *socket, const QByteArray &request);
+    // The answer to a GET or PUT of one file, given its content and version.
+    QByteArray answerFile(const QList<QByteArray> &lines,
+                          const QByteArray &method,
+                          const QByteArray &body,
+                          std::optional<QByteArray> &file,
+                          int &version);
+
+    struct Other {
+        std::optional<QByteArray> content;
+        int version = 0;
+    };
+    QHash<QByteArray, Other> m_others; // the files at alsoServes
 
     QTcpServer m_server;
     QByteArray m_token;

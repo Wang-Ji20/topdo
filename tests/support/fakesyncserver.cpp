@@ -68,33 +68,50 @@ void FakeSyncServer::store(const QByteArray &text) {
     ++m_version;
 }
 
+QByteArray FakeSyncServer::answerFile(const QList<QByteArray> &lines,
+                                      const QByteArray &method,
+                                      const QByteArray &body,
+                                      std::optional<QByteArray> &file,
+                                      int &version) {
+    const QByteArray etag = '"' + QByteArray::number(version) + '"';
+    if (method == "GET") {
+        return file ? response(200, *file, etag) : response(404, "no file yet");
+    }
+    if (method != "PUT") {
+        return response(405, "GET or PUT");
+    }
+    if (beforeWrite) {
+        std::exchange(beforeWrite, nullptr)();
+    }
+    const QByteArray ifMatch = header(lines, "If-Match");
+    const bool creates = header(lines, "If-None-Match") == "*";
+    const QByteArray current = '"' + QByteArray::number(version) + '"';
+    if ((creates && file) || (!creates && (!file || ifMatch != current))) {
+        return response(412, "the file has changed since that version");
+    }
+    file = body;
+    ++version;
+    ++writes;
+    return response(200, "saved", '"' + QByteArray::number(version) + '"');
+}
+
 void FakeSyncServer::answer(QTcpSocket *socket, const QByteArray &request) {
     const qsizetype end = request.indexOf("\r\n\r\n");
     const QList<QByteArray> lines = request.left(end).split('\n');
-    const QByteArray method = lines.first().split(' ').first();
+    const QList<QByteArray> requestLine = lines.first().split(' ');
+    const QByteArray &method = requestLine.first();
+    const QByteArray target = requestLine.value(1);
     const QByteArray body = request.mid(end + 4);
-    const QByteArray etag = '"' + QByteArray::number(m_version) + '"';
     QByteArray reply;
     if (header(lines, "Authorization") != "Bearer " + m_token) {
         reply = response(401, "wrong or missing token");
-    } else if (method == "GET") {
-        reply = content ? response(200, *content, etag) : response(404, "no todo.txt yet");
-    } else if (method == "PUT") {
-        if (beforeWrite) {
-            std::exchange(beforeWrite, nullptr)();
-        }
-        const QByteArray ifMatch = header(lines, "If-Match");
-        const bool creates = header(lines, "If-None-Match") == "*";
-        const QByteArray current = '"' + QByteArray::number(m_version) + '"';
-        if ((creates && content) || (!creates && (!content || ifMatch != current))) {
-            reply = response(412, "todo.txt has changed since that version");
-        } else {
-            store(body);
-            ++writes;
-            reply = response(200, "saved", '"' + QByteArray::number(m_version) + '"');
-        }
+    } else if (target == path) {
+        reply = answerFile(lines, method, body, content, m_version);
+    } else if (alsoServes.contains(target)) {
+        Other &other = m_others[target];
+        reply = answerFile(lines, method, body, other.content, other.version);
     } else {
-        reply = response(405, "GET or PUT");
+        reply = response(404, "no such file");
     }
     socket->write(reply);
     socket->disconnectFromHost();

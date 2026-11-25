@@ -44,7 +44,10 @@ so two devices can never both overwrite the same version.
 ### A sync, step by step
 
 Each device keeps the last version it agreed on with the server: its
-text in `~/.local/state/topdo/base.txt` and its `ETag`.
+text in `~/.local/state/topdo/base.txt` and its `ETag` in `version`.
+`ddl.txt` has its own, `ddl-base.txt` and `ddl-version`: the files sync
+one after the other, each with the steps below, and a file on the
+server is named as on the device.
 
 1. `GET` the server's file.
 2. Merge three texts: the base, the local file, the server's file.
@@ -75,7 +78,8 @@ with property tests:
 ### When a device syncs
 
 - The widget: at start, a few seconds after each edit, and every minute.
-- `topdo sync`: once, from the command line or a script.
+- `topdo sync`: once, from the command line or a script, `todo.txt` and
+  then `ddl.txt`.
 - The CLI's other commands and `topdo mcp` don't sync themselves; the
   widget picks up their edits from the file.
 

@@ -62,7 +62,7 @@ void Sync::setPath(const QString &path) {
     m_client = std::make_unique<SyncClient>(SyncSettings{
         .server = QUrl(m_server),
         .token = m_token,
-        .todoFile = m_path,
+        .file = m_path,
         .stateDir = defaultStateDir(),
     });
     connect(m_client.get(), &SyncClient::finished, this, &Sync::finished);

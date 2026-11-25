@@ -1,9 +1,9 @@
 #include "syncclient.h"
-
 #include "merge.h"
 #include "store.h"
 #include "syncstate.h"
 
+#include <QFileInfo>
 #include <QNetworkReply>
 #include <QNetworkRequest>
 
@@ -26,15 +26,17 @@ int statusOf(const QNetworkReply *reply) {
 // Whether the request never got an HTTP answer: no network, no server, a timeout.
 bool unanswered(const QNetworkReply *reply) { return statusOf(reply) == 0; }
 
-// The todo file on the server: <server>/todo.txt.
-QUrl fileUrl(QUrl server) {
+// A file on the server, under its name: <server>/todo.txt.
+QUrl fileUrl(QUrl server, const QString &name) {
     QString path = server.path();
     if (!path.endsWith(u'/')) {
         path += u'/';
     }
-    server.setPath(path + u"todo.txt");
+    server.setPath(path + name);
     return server;
 }
+
+QString nameOf(const QString &file) { return QFileInfo(file).fileName(); }
 
 QString refusal(QNetworkReply *reply) {
     const QString body = QString::fromUtf8(reply->readAll()).trimmed();
@@ -56,7 +58,7 @@ void SyncClient::sync() {
 }
 
 QNetworkRequest SyncClient::request() const {
-    QNetworkRequest request(fileUrl(m_settings.server));
+    QNetworkRequest request(fileUrl(m_settings.server, nameOf(m_settings.file)));
     request.setRawHeader("Authorization", "Bearer " + m_settings.token.toUtf8());
     request.setTransferTimeout(Timeout);
     return request;
@@ -88,7 +90,8 @@ void SyncClient::received(QNetworkReply *reply) {
 }
 
 void SyncClient::merge(const Document &remote, const std::optional<QByteArray> &version) {
-    const std::expected<SyncBase, QString> base = loadBase(m_settings.stateDir);
+    const std::expected<SyncBase, QString> base =
+        loadBase(m_settings.stateDir, nameOf(m_settings.file));
     if (!base) {
         finish(SyncOutcome::Failed, base.error());
         return;
@@ -97,14 +100,14 @@ void SyncClient::merge(const Document &remote, const std::optional<QByteArray> &
     const auto withRemote = [&](const Document &local) -> std::expected<Document, QString> {
         return merge3(from, local, remote);
     };
-    const std::expected<Document, QString> merged = update(m_settings.todoFile, withRemote);
+    const std::expected<Document, QString> merged = update(m_settings.file, withRemote);
     if (!merged) {
         finish(SyncOutcome::Failed, merged.error());
         return;
     }
     if (version && *merged == remote) {
-        const std::expected<void, QString> saved =
-            saveBase(m_settings.stateDir, {.document = remote, .version = version});
+        const std::expected<void, QString> saved = saveBase(
+            m_settings.stateDir, nameOf(m_settings.file), {.document = remote, .version = version});
         saved ? finish(SyncOutcome::Synced) : finish(SyncOutcome::Failed, saved.error());
         return;
     }
@@ -139,8 +142,8 @@ void SyncClient::sent(QNetworkReply *reply, const Document &merged) {
         return;
     }
     const QByteArray version = reply->rawHeader("ETag");
-    const std::expected<void, QString> saved =
-        saveBase(m_settings.stateDir, {.document = merged, .version = version});
+    const std::expected<void, QString> saved = saveBase(
+        m_settings.stateDir, nameOf(m_settings.file), {.document = merged, .version = version});
     saved ? finish(SyncOutcome::Synced) : finish(SyncOutcome::Failed, saved.error());
 }
 

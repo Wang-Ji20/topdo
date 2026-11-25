@@ -17,11 +17,16 @@ struct SyncBase {
     std::optional<QByteArray> version; // nothing before the first sync
 };
 
-// Reads the base from `stateDir`; before the first sync, an empty document and no version.
-std::expected<SyncBase, QString> loadBase(const QString &stateDir);
+// Each synced file has its own base in `stateDir`: base.txt and version for todo.txt, as before
+// deadlines came, and <name>-base.txt and <name>-version for another, such as ddl-base.txt for
+// ddl.txt. `name` is the file's name, as the server knows it.
 
-// Writes the base into `stateDir` atomically, creating the folder if needed.
-std::expected<void, QString> saveBase(const QString &stateDir, const SyncBase &base);
+// Reads the base of a file; before its first sync, an empty document and no version.
+std::expected<SyncBase, QString> loadBase(const QString &stateDir, const QString &name);
+
+// Writes the base of a file atomically, creating the folder if needed.
+std::expected<void, QString>
+saveBase(const QString &stateDir, const QString &name, const SyncBase &base);
 
 // ~/.local/state/topdo: where the base lives.
 QString defaultStateDir();

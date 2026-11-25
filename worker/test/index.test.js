@@ -16,6 +16,21 @@ function put(body, headers) {
 describe("the sync server", () => {
   beforeEach(async () => {
     await env.BUCKET.delete("todo.txt");
+    await env.BUCKET.delete("ddl.txt");
+  });
+
+  it("keeps ddl.txt beside todo.txt, each with its own version", async () => {
+    const ddl = "https://topdo.test/ddl.txt";
+    const deadlines = await SELF.fetch(ddl, {
+      method: "PUT",
+      body: "2026-12-08 CVPR\n",
+      headers: { ...Auth, "If-None-Match": "*" },
+    });
+    expect(deadlines.status).toBe(200);
+    expect((await get()).status).toBe(404); // todo.txt is still to come
+    const read = await SELF.fetch(ddl, { headers: Auth });
+    expect(await read.text()).toBe("2026-12-08 CVPR\n");
+    expect((await SELF.fetch("https://topdo.test/other.txt", { headers: Auth })).status).toBe(404);
   });
 
   it("refuses a missing or wrong token", async () => {
