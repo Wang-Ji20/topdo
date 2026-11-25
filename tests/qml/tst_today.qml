@@ -32,10 +32,34 @@ Item {
         path: Fixture.write(`Call the bank due:${Qt.formatDate(new Date(), "yyyy-MM-dd")}\nBuy milk\nWrite report today:${Qt.formatDate(new Date(), "yyyy-MM-dd")}\nx ${Qt.formatDate(new Date(), "yyyy-MM-dd")} Pay rent\n`)
     }
 
-    QtObject {
+    FakeDay {
         id: fakeDay
 
-        property var events: [
+        // Busy: 09 to 11 (Standup, the blocks), 14 (now) and 15 (Review).
+        stretches: [
+            {
+                "from": 8,
+                "to": 12,
+                "free": false
+            },
+            {
+                "from": 12,
+                "to": 14,
+                "free": true
+            },
+            {
+                "from": 14,
+                "to": 16,
+                "free": false
+            },
+            {
+                "from": 16,
+                "to": 22,
+                "free": true
+            }
+        ]
+
+        events: [
             {
                 "title": "Holiday",
                 "start": root.at(0, 0),
@@ -55,11 +79,11 @@ Item {
                 "allDay": false
             }
         ]
-        property date now: root.at(14, 32)
-        property int next: 2
-        property string countdown: "in 28 min"
-        property bool tracked: true
-        property var activity: [
+        now: root.at(14, 32)
+        next: 2
+        countdown: "in 28 min"
+        tracked: true
+        activity: [
             {
                 "app": "Konsole",
                 "title": "topdo",
@@ -81,7 +105,7 @@ Item {
                 "colour": 1
             }
         ]
-        property var apps: [
+        apps: [
             {
                 "app": "Konsole",
                 "seconds": 7800,
@@ -93,7 +117,7 @@ Item {
                 "colour": 1
             }
         ]
-        property real activeSeconds: 9000
+        activeSeconds: 9000
     }
 
     TodayColumn {
@@ -158,13 +182,47 @@ Item {
             compare(column.duration(3 * 3600 + 2 * 60), "3 h 02");
         }
 
-        function test_opensOnTheWholeDay() {
+        function test_foldsTheEmptyHours() {
             column.open = true;
             const view = findChild(column, "dayView");
             verify(view.visible);
-            compare(view.yOf(root.at(12, 0)), view.hourHeight * 12);
-            compare(view.yOf(root.at(23, 59)) < view.contentHeight, true);
-            verify(view.contentY > 0, "now is in view, not midnight");
+            compare(view.yOf(root.at(9, 0)), view.hourHeight, "08 starts the timeline");
+            compare(view.yOf(root.at(13, 0)), 4 * view.hourHeight + view.bandHeight / 2, "halfway through the 12-14 band");
+            compare(view.yOf(root.at(14, 0)), 4 * view.hourHeight + view.bandHeight);
+            compare(view.yOf(root.at(2, 0)), 0, "before the timeline: its top");
+            compare(view.stretches.filter(stretch => stretch.free).length, 2);
+            verify(view.yOf(root.at(22, 0)) <= view.contentHeight);
+            column.open = false;
+        }
+
+        function test_pageKeysStepTheDay() {
+            column.open = true;
+            column.forceActiveFocus();
+            keyClick(Qt.Key_PageDown);
+            compare(fakeDay.shownKey, "2026-11-22");
+            verify(!findChild(column, "nowLine").visible, "no now on another day");
+            keyClick(Qt.Key_PageUp);
+            keyClick(Qt.Key_PageUp);
+            compare(fakeDay.shownKey, "2026-11-20");
+            keyClick(Qt.Key_Escape);
+            compare(fakeDay.shownKey, "2026-11-21");
+            keyClick(Qt.Key_PageDown);
+            column.open = false;
+            compare(fakeDay.shownKey, "2026-11-21", "closed, the column shows today again");
+        }
+
+        function test_keysFromTheDeadlineInput() {
+            column.open = true;
+            const input = findChild(column, "deadlineInput");
+            input.forceActiveFocus();
+            keyClick(Qt.Key_PageDown);
+            compare(fakeDay.shownKey, "2026-11-22");
+            keyClick("x");
+            keyClick(Qt.Key_Escape);
+            compare(input.text, "", "Esc clears the input first");
+            compare(fakeDay.shownKey, "2026-11-22");
+            keyClick(Qt.Key_Escape);
+            compare(fakeDay.shownKey, "2026-11-21", "then goes back to today");
             column.open = false;
         }
 

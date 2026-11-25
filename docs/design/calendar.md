@@ -56,10 +56,10 @@ Akonadi), [activity.md](activity.md) (the actual lane) and
 |---|---|
 | Page Down | the next day |
 | Page Up | the day before |
-| Home | back to today |
+| Esc | back to today; on today, the usual step back (widget.md) |
 
 A click on a day in the month does the same. The column shows the
-chosen day until the panel closes; it opens on today again.
+chosen day until the column closes; it opens on today again.
 
 - **Past days** show the actual lane from ActivityWatch for that day.
 - **Future days** have no actual lane, no line at now, and no time at
@@ -141,4 +141,5 @@ The day strip gets a scale a reader can see at once:
 | Fold runs of 2 or more empty hours into a band | A full 24-hour timeline: mostly blank on a sparse day |
 | Month and a 7-day agenda beside the day | Seven day timelines: too narrow |
 | Page Up and Page Down step the day, as they step the project | ← and →: they switch columns |
+| Esc goes back to today | Home: the deadline input takes it to move its cursor |
 | Events coloured by their calendar | All in the accent: calendars look alike |

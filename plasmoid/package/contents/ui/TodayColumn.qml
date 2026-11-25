@@ -5,17 +5,17 @@ import QtQuick.Layouts
 import io.github.wangji20.topdo
 
 // The today column: the day's events from the KDE calendar. At rest, the next event large with a
-// countdown, and the day as a strip from 00:00 to 24:00 with a ring at now. Open, the day from
-// 00:00 to 24:00 as planned and as ActivityWatch saw it, and a summary: time per app, the events,
-// the day's todos. See docs/design/project-today.md and docs/design/activity.md.
+// countdown, and the day as a strip from 00:00 to 24:00 with a ring at now. Open, any day, today
+// first (Page Up, Page Down; Esc back to today): its hours as planned and as ActivityWatch saw them, empty ones
+// folded, and a summary: time per app, the events, the day's todos. See
+// docs/design/project-today.md, docs/design/activity.md and docs/design/calendar.md.
 ColumnLayout {
     id: today
 
     required property Style style
     required property TodoModel todos
     required property DeadlineModel deadlines
-    // A TodayModel, or in tests any object with its properties: events, now, next, countdown,
-    // tracked, activity, apps, activeSeconds.
+    // A TodayModel, or in tests a FakeDay.
     required property var day
     property bool active: false
     property bool open: false
@@ -23,6 +23,7 @@ ColumnLayout {
     readonly property var timed: day.events.filter(event => !event.allDay)
     readonly property var allDay: day.events.filter(event => event.allDay)
     readonly property var next: day.next >= 0 ? day.events[day.next] : null
+    readonly property var shownTimed: day.shownEvents.filter(event => !event.allDay)
     // The clock the column shows, to the minute: the day's own clock moves only every 30 seconds.
     property date shownNow: new Date()
 
@@ -48,6 +49,25 @@ ColumnLayout {
     }
 
     spacing: style.unit * 0.95
+    // Closed, the column shows today again.
+    onOpenChanged: if (!open)
+        day.showToday()
+    // Keys the deadline input leaves alone come up here.
+    Keys.onPressed: event => {
+        if (!today.open) {
+            return;
+        }
+        if (event.key === Qt.Key_PageDown) {
+            today.day.stepDay(1);
+        } else if (event.key === Qt.Key_PageUp) {
+            today.day.stepDay(-1);
+        } else if (event.key === Qt.Key_Escape && !today.day.shownIsToday) {
+            today.day.showToday(); // a step back before the panel's
+        } else {
+            return;
+        }
+        event.accepted = true;
+    }
 
     ColumnLabel {
         visible: !today.open // the panel's tabs show it
@@ -187,6 +207,35 @@ ColumnLayout {
             Layout.fillHeight: true
             spacing: today.style.unit * 0.3
 
+            // The shown day, and the keys that step it.
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: today.style.unit * 0.6
+
+                Text {
+                    objectName: "shownDay"
+                    text: today.day.shownStart.toLocaleDateString(Qt.locale(), "dddd d MMMM")
+                    color: today.day.shownIsToday ? today.style.accent : today.style.text
+                    font.family: today.style.geometric
+                    font.pixelSize: today.style.unit * 0.85
+                }
+
+                Text {
+                    Layout.fillWidth: true
+                    text: today.day.agenda.length > 0 ? today.day.agenda[0].relative : ""
+                    color: today.style.mid
+                    font.family: today.style.mono
+                    font.pixelSize: today.style.unit * 0.55
+                }
+
+                Text {
+                    text: today.day.shownIsToday ? "pgup pgdn  day" : "pgup pgdn  day   esc  today"
+                    color: today.style.dim
+                    font.family: today.style.mono
+                    font.pixelSize: today.style.unit * 0.5
+                }
+            }
+
             RowLayout {
                 Layout.fillWidth: true
                 Layout.leftMargin: dayView.rulerWidth
@@ -217,7 +266,7 @@ ColumnLayout {
                 Layout.fillHeight: true
                 style: today.style
                 day: today.day
-                timed: today.timed
+                timed: today.shownTimed
             }
         }
 
@@ -240,10 +289,12 @@ ColumnLayout {
                 spacing: today.style.unit * 0.3
 
                 SectionLabel {
-                    text: "SO FAR TODAY"
+                    visible: today.day.shownStart <= today.day.now
+                    text: today.day.shownIsToday ? "SO FAR TODAY" : "AT THE COMPUTER"
                 }
 
                 Text {
+                    visible: today.day.shownStart <= today.day.now
                     text: today.day.tracked ? `${today.duration(today.day.activeSeconds)} at the computer` : "not tracked"
                     color: today.style.text
                     font.family: today.style.geometric
@@ -298,7 +349,7 @@ ColumnLayout {
                 }
 
                 Text {
-                    visible: today.timed.length === 0
+                    visible: today.shownTimed.length === 0
                     text: "nothing planned"
                     color: today.style.dim
                     font.family: today.style.geometric
@@ -306,7 +357,7 @@ ColumnLayout {
                 }
 
                 Repeater {
-                    model: today.timed
+                    model: today.shownTimed
 
                     RowLayout {
                         id: event
@@ -346,12 +397,12 @@ ColumnLayout {
 
                 // Planned for today (Ctrl+T in the todo column), then due today.
                 SectionLabel {
-                    visible: today.todos.todayTodos.length > 0
+                    visible: today.day.shownIsToday && today.todos.todayTodos.length > 0
                     text: "TODAY'S TODOS"
                 }
 
                 Repeater {
-                    model: today.todos.todayTodos
+                    model: today.day.shownIsToday ? today.todos.todayTodos : []
 
                     Text {
                         required property var modelData

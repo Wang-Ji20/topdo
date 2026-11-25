@@ -26,18 +26,8 @@ Item {
         todos: todoModel
     }
 
-    // A day without a calendar: what TodayModel offers, as plain values.
-    QtObject {
+    FakeDay {
         id: fakeDay
-
-        property var events: []
-        property date now: new Date()
-        property int next: -1
-        property string countdown: ""
-        property bool tracked: false
-        property var activity: []
-        property var apps: []
-        property real activeSeconds: 0
     }
 
     Panel {

@@ -209,9 +209,12 @@ pick another project. The data and the keys are in
 The date and the time to the minute, small, under the column's label;
 then the day's events from the KDE calendar: the next event with a countdown,
 all-day events in one line, and the day as a strip from 00:00 to 24:00
-with a ring at the current time. Open, it shows the day from 00:00 to
-24:00 in two lanes, the events as planned and ActivityWatch's blocks as
-it happened, with a line at the current time; beside it, the time per
+with ticks, start times and a ring at the current time. Open, it shows a
+day, today first (Page Up and Page Down step it, Esc goes back to
+today), in two lanes, the events as planned and ActivityWatch's blocks
+as it happened, with its empty hours folded into thin bands and, on
+today, a line at the current time
+([calendar.md](calendar.md)); beside it, the time per
 app, the events, the day's todos (planned for today or due today), the
 deadlines with an input line to add them, and a grid of green dots, one
 per day for half a year, for the todos done that day; this summary

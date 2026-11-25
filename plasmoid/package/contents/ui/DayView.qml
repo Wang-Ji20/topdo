@@ -2,43 +2,91 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// The day from 00:00 to 24:00 as the open today column shows it: an hour ruler, the calendar's
-// events in the planned lane, ActivityWatch's blocks in the actual lane, and a line at now. It
-// scrolls, and opens with now in view. See docs/design/activity.md.
+// The shown day as the open today column shows it: an hour ruler, the calendar's events in the
+// planned lane, ActivityWatch's blocks in the actual lane, and on today a line at now. Empty hours
+// fold into free bands; the hours share the height, and the view scrolls when they need more.
+// See docs/design/activity.md and docs/design/calendar.md.
 Flickable {
     id: view
 
     required property Style style
     // A TodayModel, or in tests any object with its properties.
     required property var day
+    // The shown day's timed events.
     required property var timed
-    readonly property real hourHeight: style.unit * 2.6
+    readonly property real minHourHeight: style.unit * 2.6
+    readonly property real bandHeight: style.unit * 1.3
     readonly property real rulerWidth: style.unit * 2.2
     readonly property real laneWidth: (width - rulerWidth - style.unit) / 2
+    readonly property var stretches: day.stretches
+    readonly property int shownHours: stretches.reduce((sum, stretch) => stretch.free ? sum : sum + stretch.to - stretch.from, 0)
+    readonly property int bands: stretches.filter(stretch => stretch.free).length
+    readonly property real hourHeight: Math.max(minHourHeight, (height - style.unit - bands * bandHeight) / Math.max(1, shownHours))
+    // The top of each stretch.
+    readonly property var tops: {
+        const tops = [];
+        let y = 0;
+        for (const stretch of view.stretches) {
+            tops.push(y);
+            y += view.heightOf(stretch);
+        }
+        tops.push(y);
+        return tops;
+    }
+    // The hours the ruler labels: the edges and inner hours of the shown stretches.
+    readonly property var ruled: {
+        const hours = [];
+        for (const stretch of view.stretches) {
+            for (let hour = stretch.from; hour <= stretch.to; ++hour) {
+                if ((!stretch.free || hour === stretch.from || hour === stretch.to) && !hours.includes(hour)) {
+                    hours.push(hour);
+                }
+            }
+        }
+        return hours;
+    }
 
-    // Hours since today's midnight, clamped to the day.
+    function heightOf(stretch: var): real {
+        return stretch.free ? view.bandHeight : (stretch.to - stretch.from) * view.hourHeight;
+    }
+
+    // Hours since the shown day's midnight, cut to the day.
     function hourOf(when: date): real {
-        const midnight = new Date(view.day.now);
-        midnight.setHours(0, 0, 0, 0);
-        const hours = (when.getTime() - midnight.getTime()) / 3600000;
+        const hours = (when.getTime() - view.day.shownStart.getTime()) / 3600000;
         return Math.max(0, Math.min(24, hours));
     }
 
-    function yOf(when: date): real {
-        return view.hourOf(when) * view.hourHeight;
+    // The y of an hour: in a shown stretch by the hour, in a free band by its share of the band.
+    // Hours outside the timeline go to its edges.
+    function yOfHour(hour: real): real {
+        const stretches = view.stretches;
+        for (let i = 0; i < stretches.length; ++i) {
+            const stretch = stretches[i];
+            if (hour < stretch.to || i === stretches.length - 1) {
+                const into = Math.max(0, Math.min(hour, stretch.to) - stretch.from);
+                const share = stretch.free ? into / (stretch.to - stretch.from) * view.bandHeight : into * view.hourHeight;
+                return view.tops[i] + share;
+            }
+        }
+        return 0;
     }
 
-    // Scrolls so that now sits a third of the way down.
+    function yOf(when: date): real {
+        return view.yOfHour(view.hourOf(when));
+    }
+
+    // On today, scrolls so that now sits a third of the way down; on another day, to the top.
     function showNow() {
-        const target = view.yOf(view.day.now) - view.height / 3;
+        const target = view.day.shownIsToday ? view.yOf(view.day.now) - view.height / 3 : 0;
         view.contentY = Math.max(0, Math.min(view.contentHeight - view.height, target));
     }
 
     clip: true
-    contentHeight: hourHeight * 24 + style.unit
+    contentHeight: tops[tops.length - 1] + style.unit
     boundsBehavior: Flickable.StopAtBounds
     onVisibleChanged: if (visible)
         showNow()
+    onStretchesChanged: showNow()
     Component.onCompleted: showNow()
 
     Item {
@@ -47,19 +95,19 @@ Flickable {
         y: view.style.unit * 0.5
 
         Repeater {
-            model: 25
+            model: view.ruled
 
             Item {
                 id: hour
 
-                required property int index
+                required property int modelData
 
-                y: hour.index * view.hourHeight
+                y: view.yOfHour(hour.modelData)
                 width: view.width
 
                 Text {
                     y: -height / 2
-                    text: String(hour.index % 24).padStart(2, "0")
+                    text: String(hour.modelData % 24).padStart(2, "0")
                     color: view.style.dim
                     font.family: view.style.mono
                     font.pixelSize: view.style.unit * 0.5
@@ -70,12 +118,42 @@ Flickable {
                     width: view.width - view.rulerWidth
                     height: 1
                     color: view.style.hair
-                    opacity: hour.index % 6 === 0 ? 1 : 0.5
+                    opacity: hour.modelData % 6 === 0 ? 1 : 0.5
                 }
             }
         }
 
-        // The planned lane: the calendar's timed events.
+        // The free bands: "3 h free" across both lanes.
+        Repeater {
+            model: view.stretches.map((stretch, index) => ({
+                        stretch,
+                        index
+                    })).filter(entry => entry.stretch.free)
+
+            Rectangle {
+                id: band
+
+                required property var modelData
+
+                objectName: "freeBand"
+                x: view.rulerWidth
+                y: view.tops[modelData.index]
+                width: view.width - view.rulerWidth
+                height: view.bandHeight
+                color: view.style.withAlpha(view.style.hair, 0.1)
+
+                Text {
+                    anchors.centerIn: parent
+                    text: `${band.modelData.stretch.to - band.modelData.stretch.from} h free`
+                    color: view.style.dim
+                    font.family: view.style.mono
+                    font.pixelSize: view.style.unit * 0.5
+                    font.letterSpacing: view.style.unit * 0.08
+                }
+            }
+        }
+
+        // The planned lane: the calendar's timed events, each in its calendar's colour.
         Repeater {
             model: view.timed
 
@@ -83,16 +161,18 @@ Flickable {
                 id: planned
 
                 required property var modelData
+                readonly property color colour: modelData.colour ? modelData.colour : view.style.accent
                 readonly property bool past: modelData.end <= view.day.now
 
+                objectName: "planned-" + modelData.title
                 x: view.rulerWidth + view.style.unit * 0.3
                 y: view.yOf(modelData.start)
                 width: view.laneWidth - view.style.unit * 0.3
                 height: Math.max(view.style.unit * 0.5, view.yOf(modelData.end) - y)
                 radius: view.style.unit * 0.2
-                color: view.style.withAlpha(view.style.accent, 0.12)
+                color: view.style.withAlpha(colour, 0.14)
                 border.width: 1
-                border.color: view.style.accent
+                border.color: colour
                 opacity: past ? 0.6 : 1
 
                 Text {
@@ -153,7 +233,7 @@ Flickable {
         }
 
         Text {
-            visible: !view.day.tracked
+            visible: !view.day.tracked && view.day.shownIsToday
             x: view.rulerWidth + view.laneWidth + view.style.unit * 0.8
             y: view.yOf(view.day.now) + view.style.unit * 0.4
             width: view.laneWidth
@@ -164,8 +244,10 @@ Flickable {
             font.pixelSize: view.style.unit * 0.55
         }
 
-        // Now.
+        // Now, on today.
         Rectangle {
+            objectName: "nowLine"
+            visible: view.day.shownIsToday
             x: view.rulerWidth - view.style.unit * 0.3
             y: view.yOf(view.day.now)
             width: view.width - x
