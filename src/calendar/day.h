@@ -14,6 +14,9 @@ struct Event {
     QDateTime start;
     QDateTime end;
     bool allDay = false;
+    QString location;
+    QString calendar; // the name of the calendar it comes from
+    QString colour;   // the calendar's colour, "#rrggbb", or empty without one
 
     friend bool operator==(const Event &, const Event &) = default;
 };
@@ -34,5 +37,30 @@ std::optional<qsizetype> nextEvent(const QList<Event> &events, const QDateTime &
 // How long until the event: "in 28 min", "in 2 h 5 min", or, once it has started, "now, until
 // 15:30".
 QString countdown(const Event &event, const QDateTime &now);
+
+// A busy part of a day, in hours since its midnight: [from, to). An interval of no length, such
+// as now, makes the hour it falls in busy.
+struct Busy {
+    double from = 0;
+    double to = 0;
+};
+
+// The part of the day from `start` to `end`, cut to `day`.
+Busy busyOn(const QDateTime &start, const QDateTime &end, QDate day);
+
+// A stretch of the folded timeline: the hours [from, to) of the day, shown hour by hour or folded
+// into one free band.
+struct Stretch {
+    int from = 0;
+    int to = 0;
+    bool free = false;
+
+    friend bool operator==(const Stretch &, const Stretch &) = default;
+};
+
+// The open today column's timeline (docs/design/calendar.md, "The folded timeline"): the hours
+// from 08 to 22, widened to take in every busy interval, in stretches; two or more empty hours in
+// a row are one free stretch, any other run of hours one shown stretch.
+QList<Stretch> foldedTimeline(const QList<Busy> &busy);
 
 } // namespace topdo

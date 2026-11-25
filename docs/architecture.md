@@ -99,9 +99,12 @@ overwritten. Operations that can fail return `std::expected` with a message
 that names the file.
 
 **calendar** reads the day's events. `day.h` is pure, like core: an
-`Event` value, `happensOn`, `sortedDay`, `nextEvent` and `countdown`.
-`AkonadiCalendar` reads every calendar in Akonadi, the KDE service that
-also syncs Google calendars, read-only, and signals when they change. Only
+`Event` value (with its location, calendar and the calendar's colour),
+`happensOn`, `sortedDay`, `nextEvent`, `countdown`, and `foldedTimeline`,
+which folds a day's empty hours (see
+[design/calendar.md](design/calendar.md)). `AkonadiCalendar` reads every
+calendar in Akonadi, the KDE service that also syncs Google calendars,
+read-only, and signals when they change. Only
 the QML plugin uses this layer; core, store, the CLI and the MCP server
 don't depend on it.
 

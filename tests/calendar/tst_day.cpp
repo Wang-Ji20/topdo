@@ -1,25 +1,85 @@
 #include "day.h"
 
+#include <QRandomGenerator>
 #include <QTest>
 
+using topdo::Busy;
 using topdo::Event;
+using topdo::Stretch;
 
 namespace {
 
+// Seed for the property tests: TOPDO_SEED replays a failure, otherwise each run picks a new one.
+quint32 propertySeed() {
+    bool ok = false;
+    const quint32 fromEnvironment = qEnvironmentVariable("TOPDO_SEED").toUInt(&ok);
+    return ok ? fromEnvironment : QRandomGenerator::global()->generate();
+}
+
+Busy busy(double from, double to) { return {.from = from, .to = to}; }
+
+Stretch shown(int from, int to) { return {.from = from, .to = to, .free = false}; }
+
+Stretch freeBand(int from, int to) { return {.from = from, .to = to, .free = true}; }
+
+// Up to 6 random intervals of the day, some of no length.
+QList<Busy> randomBusy(QRandomGenerator &random) {
+    QList<Busy> intervals;
+    const int count = random.bounded(7);
+    for (int i = 0; i < count; ++i) {
+        const double from = random.bounded(24.0);
+        const double length = random.bounded(4) == 0 ? 0 : random.bounded(5.0);
+        intervals.append(busy(from, std::min(24.0, from + length)));
+    }
+    return intervals;
+}
+
+// Why the stretches break a rule of foldedTimeline() for `busy`, or empty.
+QString brokenRule(const QList<Stretch> &stretches, const QList<Busy> &busy) {
+    if (stretches.isEmpty() || stretches.first().from > 8 || stretches.last().to < 22) {
+        return QStringLiteral("doesn't cover 08 to 22");
+    }
+    for (qsizetype i = 0; i < stretches.size(); ++i) {
+        const Stretch &stretch = stretches.at(i);
+        if (i > 0 &&
+            (stretch.from != stretches.at(i - 1).to || stretch.free == stretches.at(i - 1).free)) {
+            return QStringLiteral("stretch %1 doesn't follow on from a different kind").arg(i);
+        }
+        if (stretch.free && stretch.to - stretch.from < 2) {
+            return QStringLiteral("free stretch %1 is shorter than 2 hours").arg(i);
+        }
+        for (const Busy &interval : busy) {
+            // An interval of no length is a point: it lies in the stretch whose hours hold it.
+            const bool point = interval.to <= interval.from;
+            const bool inside = point ? stretch.from <= interval.from && interval.from < stretch.to
+                                      : interval.from < stretch.to && interval.to > stretch.from;
+            if (inside && stretch.free) {
+                return QStringLiteral("free stretch %1 holds a busy interval").arg(i);
+            }
+            if (interval.from < stretches.first().from || interval.to > stretches.last().to) {
+                return QStringLiteral("a busy interval is outside the timeline");
+            }
+        }
+    }
+    return {};
+}
+
 QDateTime at(int hour, int minute = 0) { return {QDate(2026, 11, 21), QTime(hour, minute)}; }
 
-Event timed(const QString &title, int fromHour, int fromMinute, int toHour, int toMinute) {
-    return {
-        .title = title,
-        .start = at(fromHour, fromMinute),
-        .end = at(toHour, toMinute),
-        .allDay = false,
-    };
+Event makeEvent(const QString &title, const QDateTime &start, const QDateTime &end, bool allDay) {
+    Event event;
+    event.title = title;
+    event.start = start;
+    event.end = end;
+    event.allDay = allDay;
+    return event;
 }
 
-Event allDay(const QString &title) {
-    return {.title = title, .start = at(0), .end = at(0).addDays(1), .allDay = true};
+Event timed(const QString &title, int fromHour, int fromMinute, int toHour, int toMinute) {
+    return makeEvent(title, at(fromHour, fromMinute), at(toHour, toMinute), false);
 }
+
+Event allDay(const QString &title) { return makeEvent(title, at(0), at(0).addDays(1), true); }
 
 } // namespace
 
@@ -50,9 +110,7 @@ class TestDay : public QObject {
         QFETCH(QDateTime, end);
         QFETCH(bool, allDay);
         QFETCH(bool, today);
-        const Event event{.title = "x", .start = start, .end = end, .allDay = allDay};
-
-        QCOMPARE(topdo::happensOn(event, QDate(2026, 11, 21)), today);
+        QCOMPARE(topdo::happensOn(makeEvent("x", start, end, allDay), QDate(2026, 11, 21)), today);
     }
 
     void sortsAllDayFirstThenByStart() {
@@ -108,6 +166,47 @@ class TestDay : public QObject {
         QFETCH(QString, text);
 
         QCOMPARE(topdo::countdown(timed("Review", 15, 0, 15, 30), now), text);
+    }
+
+    void foldsEmptyHours_data() {
+        QTest::addColumn<QList<Busy>>("busy");
+        QTest::addColumn<QList<Stretch>>("stretches");
+
+        QTest::newRow("nothing: one free band") << QList<Busy>{} << QList{freeBand(8, 22)};
+        QTest::newRow("the design's example")
+            << QList{busy(8, 10), busy(13, 15), busy(16, 17)}
+            << QList{shown(8, 10), freeBand(10, 13), shown(13, 17), freeBand(17, 22)};
+        QTest::newRow("widens to an early start and now late")
+            << QList{busy(6.5, 7.5), busy(23.2, 23.2)}
+            << QList{shown(6, 8), freeBand(8, 23), shown(23, 24)};
+        QTest::newRow("an event ending on the hour leaves the next hour empty")
+            << QList{busy(9, 10), busy(11, 12)} << QList{shown(8, 12), freeBand(12, 22)};
+    }
+
+    void foldsEmptyHours() {
+        QFETCH(QList<Busy>, busy);
+        QFETCH(QList<Stretch>, stretches);
+
+        QCOMPARE(topdo::foldedTimeline(busy), stretches);
+    }
+
+    void foldedTimelineKeepsItsRules() {
+        const quint32 seed = propertySeed();
+        qInfo("seed %u (replay with TOPDO_SEED=%u)", seed, seed);
+        QRandomGenerator random(seed);
+        for (int i = 0; i < 2000; ++i) {
+            const QList<Busy> busy = randomBusy(random);
+            const QString broken = brokenRule(topdo::foldedTimeline(busy), busy);
+            QVERIFY2(
+                broken.isEmpty(),
+                qPrintable(QStringLiteral("seed %1, case %2: %3").arg(seed).arg(i).arg(broken)));
+        }
+    }
+
+    void cutsAnIntervalToTheDay() {
+        const Busy busy = topdo::busyOn(at(22).addDays(-1), at(1, 30), QDate(2026, 11, 21));
+        QCOMPARE(busy.from, 0.0);
+        QCOMPARE(busy.to, 1.5);
     }
 };
 

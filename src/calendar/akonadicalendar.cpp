@@ -1,10 +1,25 @@
 #include "akonadicalendar.h"
 
+#include <Akonadi/CollectionColorAttribute>
 #include <Akonadi/ETMCalendar>
 #include <KCalendarCore/Event>
 #include <KCalendarCore/OccurrenceIterator>
 
 namespace topdo {
+
+namespace {
+
+// The calendar an incidence comes from: its name and colour ("#rrggbb", or empty).
+std::pair<QString, QString> calendarOf(const Akonadi::ETMCalendar &calendar,
+                                       const KCalendarCore::Incidence::Ptr &incidence) {
+    const Akonadi::Item item = calendar.item(incidence);
+    const Akonadi::Collection collection = calendar.collection(item.parentCollection().id());
+    const auto *colour = collection.attribute<Akonadi::CollectionColorAttribute>();
+    const bool coloured = colour != nullptr && colour->color().isValid();
+    return {collection.displayName(), coloured ? colour->color().name() : QString()};
+}
+
+} // namespace
 
 AkonadiCalendar::AkonadiCalendar(QObject *parent)
     : QObject(parent),
@@ -27,11 +42,15 @@ QList<Event> AkonadiCalendar::eventsOn(QDate day) const {
             continue;
         }
         const QDateTime from = occurrences.occurrenceStartDate().toLocalTime();
+        const auto [calendar, colour] = calendarOf(*m_calendar, incidence);
         const Event event{
             .title = incidence->summary(),
             .start = from,
             .end = incidence->endDateForStart(from).toLocalTime(),
             .allDay = incidence->allDay(),
+            .location = incidence->location(),
+            .calendar = calendar,
+            .colour = colour,
         };
         if (happensOn(event, day)) { // the iterator also yields events that end at midnight
             events.append(event);
