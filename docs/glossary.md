@@ -22,6 +22,13 @@ panel's theme. See [user-manual.md](user-manual.md#configure-topdo).
 **Context.** A word that starts with `@` in a todo, such as `@phone`:
 where or how you do it.
 
+**Done dots.** The grid in the open today column with one dot per day
+for 26 weeks; its shade says how many todos were done that day. See
+[design/project-today.md](design/project-today.md#done-dots).
+
+**Drop line.** The line that shows, during a drag in the todo list, where
+the dragged todo will land and at which level.
+
 **Due date.** A `due:2026-11-21` word in a todo's text. The popup shows it
 as a date.
 
@@ -40,6 +47,10 @@ todo file: the format rules in short, by example.
 **MCP (Model Context Protocol).** An open protocol through which AI
 assistants such as Claude call tools that a program offers. topdo's MCP
 server offers tools to list, add and tick off todos.
+
+**Plan for today.** A `today:2026-11-25` tag on a todo: you mean to do it
+that day. It counts only on that date. See
+[design/format.md](design/format.md).
 
 **Plasmoid.** A Plasma widget: a small program that lives in a panel or on
 the desktop. topdo's badge and popup are one plasmoid.
@@ -62,6 +73,9 @@ file gives the same bytes") and checks it on many random inputs.
 
 **Section.** A group of the panel: the todos whose first project is the
 same. Todos without a project come first.
+
+**Sibling.** A todo with the same parent (or, at the top level, the same
+group) as another.
 
 **Subtask.** A todo with a `p:1` tag, under the todo with `id:1`.
 

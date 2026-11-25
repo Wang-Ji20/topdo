@@ -92,16 +92,61 @@ overview, then closes the panel.
   `add "what you typed"`.
 - Numbers, the same as `topdo list`, appear only here.
 - Beside the title, small: the todo's contexts and any project other
-  than its group (format.md, rule 8). A row looks the same highlighted
+  than its group (format.md, rule 9). A row looks the same highlighted
   or not, so the title never reflows; the keys are in the hint line at
   the bottom of the panel.
 - Subtasks sit right under their parent, in the parent's group, however
-  the lines are ordered in the file (format.md, rule 9).
+  the lines are ordered in the file (format.md, rule 10).
 - Undo covers removals only, from the panel, for as long as Plasma runs.
   The lines go back at their old line number; if the file changed above
   them since, they may land in another place, but no line is lost.
 - While it edits a todo or writes a new subtask, the input line doesn't
   filter, and Tab doesn't switch columns.
+- A todo planned for today (format.md, rule 8) shows a small `today` in
+  the accent colour beside its tags. Ctrl+T plans or unplans the
+  highlighted todo.
+- An edit keeps the list where it is scrolled: the model changes only
+  the rows that differ, never resets.
+
+#### Moving todos
+
+The list is an outline: a todo can move up and down among its siblings
+and in and out a level, by keys or by dragging. The edit is rule 15 of
+format.md; its subtasks, done ones included, move with it. Moving works
+only with an empty input: a filtered list doesn't show the levels.
+
+| Key | Moves the highlighted todo |
+|---|---|
+| Alt+↑ | before its previous sibling |
+| Alt+↓ | after its next sibling |
+| Alt+→ | in: it becomes the last subtask of its previous sibling |
+| Alt+← | out: it becomes the sibling right after its parent |
+
+Siblings are the shown todos with the same parent in the same group.
+Where a key has nowhere to go (Alt+↑ on a first sibling), nothing
+happens. The highlight follows the todo.
+
+Dragging, outliner style:
+
+```
+  3 ○ Plan trip
+  5 ○ └ Book hotel
+       ┄┄┄┄┄┄┄┄┄┄┄┄    <- the drop line, indented to the level it lands at
+  6 ○ Pack           <- dragged: up or down picks the gap, right or left the level
+```
+
+- A press and a move of a few pixels starts a drag; a click without a
+  move still ticks. The dragged row and its subtasks fade; a line in the
+  accent colour shows where the todo lands, indented to its level.
+- **Up and down pick the gap** between two rows: the upper half of a row
+  means the gap above it, the lower half the gap below.
+- **Right and left pick the level**, one level per indent of the list,
+  counted from the level the drag started at. The level is kept between
+  the level of the row below the gap and one deeper than the row above
+  it, so the drop never tears another todo from its parent.
+- At the top level, the todo joins the group of the row under the
+  pointer, and takes that group's project (format.md, rule 15).
+- Esc during a drag cancels it.
 
 | Key | Does |
 |---|---|
@@ -115,6 +160,8 @@ overview, then closes the panel.
 | Shift+Backspace | the same, with an empty input; with text typed, deletes a character |
 | Ctrl+Z | puts the last removed todo back, with its subtasks and notes; again for the one before |
 | Ctrl+H | shows or hides done todos |
+| Ctrl+T | plans the highlighted todo for today, or unplans it |
+| Alt+↑ ↓ ← → | moves the highlighted todo; see "Moving todos" |
 | Tab, Shift+Tab | opens the next or previous column |
 | ← → | with an empty input, opens the previous or next column; otherwise moves the cursor |
 
@@ -133,7 +180,9 @@ all-day events in one line, and the day as a strip from 00:00 to 24:00
 with a ring at the current time. Open, it shows the day from 00:00 to
 24:00 in two lanes, the events as planned and ActivityWatch's blocks as
 it happened, with a line at the current time; beside it, the time per
-app, the events and the todos due today. The data is in
+app, the events, the day's todos (planned for today or due today) and a
+grid of green dots, one per day for half a year, for the todos done that
+day. The data is in
 [project-today.md](project-today.md) and [activity.md](activity.md).
 
 ## Look

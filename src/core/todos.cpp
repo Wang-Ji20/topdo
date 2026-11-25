@@ -23,7 +23,7 @@ std::optional<QDate> dueDate(const QString &text) {
     return std::nullopt;
 }
 
-// Whether a word is one of the tags that the title leaves out; rule 8.
+// Whether a word is one of the tags that the title leaves out; rule 9.
 bool isTitleTag(const QString &word) {
     for (const QLatin1StringView key : {"id:"_L1, "p:"_L1, "pri:"_L1}) {
         if (word.startsWith(key) && word.size() > key.size()) {
@@ -72,7 +72,7 @@ qsizetype topLevelOf(const QList<Todo> &todos, qsizetype todo) {
     return todo;
 }
 
-// Rule 9: a top-level todo's group is its first project; a subtask's is its top-level todo's.
+// Rule 10: a top-level todo's group is its first project; a subtask's is its top-level todo's.
 void groupTodos(TodoList &list) {
     for (Todo &todo : list.todos) {
         if (todo.parent < 0) {

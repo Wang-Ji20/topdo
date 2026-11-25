@@ -89,3 +89,16 @@ long term.
       Android app serves the query API.
 - [ ] The home-screen badge (Kotlin `AppWidget`).
 - [ ] Install on the phone and use it for a week.
+
+## Milestone 9: friendlier todo and today columns
+
+- [x] An edit keeps the todo list where it is scrolled.
+- [x] Decide the designs: moving todos (format.md rule 15, widget.md
+      "Moving todos"), the plan for today (format.md rule 8) and the done
+      dots (project-today.md).
+- [ ] `core`: `moveTodo()` with its property tests.
+- [ ] The todo column: Alt+↑ ↓ ← → move the highlighted todo.
+- [ ] The todo column: drag a todo, outliner style.
+- [ ] Plan for today: `core` edit, Ctrl+T, the day's todos in the today column.
+- [ ] Done dots: `core` counts per day, the grid in the open today column.
+- [ ] Check dragging, the plan and the dots in the real top bar.

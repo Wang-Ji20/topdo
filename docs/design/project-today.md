@@ -65,13 +65,48 @@ empty, so topdo doesn't use it.
 | focal | the time of the next event, `15:00` |
 | next | its title and a countdown, `in 28 min` |
 | details | the day as a strip from 00:00 to 24:00, events as bars, a circle at now |
-| open | one row per event, past ones faded, the current one in the accent colour, a line at now; todos due today listed under the events |
+| open | one row per event, past ones faded, the current one in the accent colour, a line at now; the day's todos and the done dots under the events |
 
 - The badge gains the next event once this works (see widget.md).
 - topdo never writes to the calendar.
 - The calendar code lives in a new layer beside `store`: `src/calendar/`,
   used only by the QML plugin. `core` stays free of it; the CLI and MCP
   server don't link it.
+
+### The day's todos
+
+The open today column lists the todos for today under the events:
+
+- the todos planned for today (`today:` tag, format.md rule 8), open
+  and done, done ones struck through, so the plan shows its progress;
+- then the open todos due today that aren't planned.
+
+You plan a todo in the todo column with Ctrl+T ([widget.md](widget.md)).
+A plan holds for one day: tomorrow's list starts empty, and the old tags
+stay in the file, unseen, until the next Ctrl+T replaces the date.
+
+### Done dots
+
+A grid of dots, like the contribution graph on a GitHub profile, shows
+how many todos you finished each day over the last 26 weeks:
+
+```
+     Mon  ▪ ▪ · ▪ ■ ▪ …
+     Tue  · ▪ ▪ ■ ▪ ·
+     …
+     Sun  · · · ▪ · ◦      <- ◦ today, ringed in the accent colour
+```
+
+- One column per week, Monday at the top; the last column is this week.
+  Days after today have no dot.
+- A day's count is the number of done todos, at any depth, whose
+  completion date (`x 2026-11-25 …`) is that day. Done todos written
+  without a date don't count. The data is already in todo.txt, so the
+  dots agree on every device that syncs the file.
+- The shade: no dot fill for 0, then four steps of the theme's positive
+  (green) colour for 1, 2–3, 4–5 and 6 or more.
+- `core` counts the todos per day; the QML plugin offers the 26 × 7
+  counts; QML only draws them.
 
 ### Options
 
@@ -89,6 +124,7 @@ empty, so topdo doesn't use it.
 | Current project chosen in the panel, remembered | Set in `topdo.conf`: switching means editing a file |
 | Every top-level todo is a milestone | Only those with subtasks: a milestone would appear only once it has steps |
 | Today from Akonadi | `.ics` files: Google needs a separate sync tool |
+| Done dots count todos done per day, from todo.txt | Active time from ActivityWatch: only on this desktop, and only as far back as its records |
 
 ## Before building
 

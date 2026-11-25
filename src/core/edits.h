@@ -12,7 +12,7 @@
 
 namespace topdo {
 
-// Edits of a todo file; see docs/design/format.md, rules 11 to 14. Each takes a document and
+// Edits of a todo file; see docs/design/format.md, rules 12 to 16. Each takes a document and
 // returns the edited copy. `todo` is an index into findTodos(document).todos. Text is a single
 // line, without "\n".
 

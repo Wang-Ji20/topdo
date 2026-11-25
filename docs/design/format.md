@@ -5,7 +5,7 @@ Status: Decided, 2026-11-21. Replaces the Markdown format of 2026-11-19.
 The todo file is a [todo.txt](https://github.com/todotxt/todo.txt) file:
 one line is one todo. topdo follows the todo.txt rules, so any todo.txt
 app can read and edit the same file. A few `key:value` tags, which the
-spec leaves to apps, add due dates and subtasks.
+spec leaves to apps, add due dates, subtasks and a plan for the day.
 
 ## Example
 
@@ -70,15 +70,19 @@ Work
    - The badge counts only open top-level todos.
 7. **`pri:A` is the priority of a done todo**, as the spec suggests: it
    keeps the priority while the todo is done.
-8. **The title is the text without the `due:`, `id:`, `p:` and `pri:`
-   tags, the projects and the contexts.** Other words, `key:value` ones
+8. **`today:YYYY-MM-DD` plans a todo for that day.** The today column
+   lists the todos planned for today. On any other day the tag means
+   nothing, so a plan doesn't carry over: tomorrow starts empty. A value
+   that isn't a valid date is plain text; only the first one counts.
+9. **The title is the text without the `due:`, `id:`, `p:`, `pri:` and
+   `today:` tags, the projects and the contexts.** Other words, `key:value` ones
    such as a URL included, stay. The badge shows the title alone; the panel shows the
    title and, beside it as small tags, the contexts and any project other
    than the todo's group.
 
 ### Projects group the list
 
-9. **A top-level todo belongs to its first project; a subtask belongs to
+10. **A top-level todo belongs to its first project; a subtask belongs to
    the group of its top-level todo**, whatever projects it names. The
    panel lists the todos without a project first, then one group per
    project, in the order each project first appears on a top-level todo.
@@ -87,14 +91,14 @@ Work
 
 ### Numbers
 
-10. **Todos are numbered from 1 in file order**, open and done alike. The
-    number of a todo changes only when todos above it are added or
-    removed.
+11. **Todos are numbered from 1 in file order**, open and done alike. The
+    number of a todo changes only when todos above it are added, removed
+    or moved.
 
 ### Edits
 
-11. **An edit touches only its own lines.** Every other line keeps its
-    content and its place.
+12. **An edit touches only its own lines.** Every other line keeps its
+    content and its order; only a move (rule 15) shifts lines.
     - Ticking a todo writes `x`, a space, today's date and a space in front
       of it. A priority `(A) ` moves to the end of the text as `pri:A`; the
       creation date stays.
@@ -104,16 +108,47 @@ Work
       dates. Tags in the new text are written as given.
     - Removing a todo deletes its line and the lines of its subtasks, their
       subtasks, and so on.
-12. **A new todo is written as its text**, after the last line that isn't
+    - Planning a todo for today writes ` today:<today>` at the end of the
+      text, or replaces the date of its first `today:` tag. Unplanning
+      removes its `today:` tags.
+13. **A new todo is written as its text**, after the last line that isn't
     blank (at the top of an empty file). Adding to a project appends
     ` +Project` to the text unless the text already has that project.
-13. **A new subtask goes after its parent's last subtask** (after the
+14. **A new subtask goes after its parent's last subtask** (after the
     parent itself if it has none) and gets ` p:ID` with the parent's id. A
     parent without an `id:` tag gets ` id:N` at the end of its line, with N
     the smallest whole number from 1 that no todo uses as an id.
-14. **Done todos stay where they are.** The panel collapses them into a
+15. **Moving a todo moves its block**: its line and the lines of its
+    subtasks, their subtasks, and so on, in their order. The block goes
+    to a new parent, or to the top level of a group, and a place among
+    that level's todos:
+    - before a given todo of that level, or, without one, after the last
+      line of the level's last block (after the new parent's own line if
+      the level is empty; after the last line that isn't blank for an
+      empty top level);
+    - under a new parent, the todo's first `p:` tag gets the parent's id,
+      or ` p:ID` is appended, and a parent without an `id:` gets one as in
+      rule 14;
+    - at the top level, the todo loses its `p:` tags. In a group other
+      than its own, its first `+project` word becomes `+Group` and a later
+      `+Group` word goes; in the group without a project, it loses every
+      `+project` word.
+
+    Only the moved todo's line and a new parent's line change content.
+    Groups keep the order of rule 10, so moving a group's first todo below
+    another group's first todo swaps the two groups.
+
+    ```
+    Plan trip +Holiday id:1          Plan trip +Holiday id:1
+    Book hotel +Holiday p:1    ->    Pack +Holiday p:1
+    Buy milk                         Book hotel +Holiday p:1
+    Pack +Holiday                    Buy milk
+    ```
+
+    (`Pack` moved under `Plan trip`, before `Book hotel`.)
+16. **Done todos stay where they are.** The panel collapses them into a
     "Done" group; the file doesn't change. topdo has no `done.txt` archive.
-15. **The file is UTF-8 text with `\n` line endings.** topdo also reads
+17. **The file is UTF-8 text with `\n` line endings.** topdo also reads
     `\r\n` endings and a byte order mark, but always writes `\n`, no byte
     order mark, and a final newline. The content of each line stays as
     written.
@@ -149,6 +184,8 @@ Work
 | Tick writes a completion date | No date: a done todo with a creation date would then be ambiguous, which the spec warns about |
 | New todos without a creation date | Always add one: clutter for a list typed by hand |
 | New todos at the end | Sorted by priority: an add would move other lines |
+| A dated `today:` tag for the day's plan | `due:` set to today: a plan isn't a deadline, and the todo would show as late tomorrow; a `@today` context: it never expires |
+| A move takes the subtasks' lines along | Move only the todo's line: the panel would look the same, but the file would scatter a todo's subtasks far from it |
 | Done todos stay in place | Move them to `done.txt`: an edit then changes more than its line |
 | One folder in a shared config file | Per-frontend settings: the widget and CLI can drift to different files |
 | An INI config file, read with Qt's `QSettings` | TOML: Qt has no parser for it, and one key doesn't need one |

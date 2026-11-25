@@ -14,7 +14,7 @@ namespace topdo {
 // What the panel and the badge show of a todo list; see docs/design/widget.md.
 
 // The todos the panel lists, as indexes into list.todos: by group, each todo right before its
-// subtasks, todos at the same level in file order (format.md, rule 9). With a filter, the todos
+// subtasks, todos at the same level in file order (format.md, rule 10). With a filter, the todos
 // whose title, projects or contexts contain it (ignoring case), done or not; without one, the open
 // todos, and the done ones too if showDone is set.
 QList<qsizetype> filterTodos(const TodoList &list, const QString &filter, bool showDone);

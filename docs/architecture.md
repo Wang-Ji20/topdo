@@ -72,7 +72,7 @@ todo on the badge: late, then due today, then the first open one),
 `depthOf` (how deep a subtask is nested), and `milestonesOf` and
 `subtasksOf` (a project's milestones and their steps); `listLines` prints
 the list as `topdo list` does, for the CLI and the MCP server. The rules for where each edit acts are in
-[design/format.md](design/format.md), rules 11 to 14. The line rules that
+[design/format.md](design/format.md), rules 12 to 16. The line rules that
 both `findTodos` and the edits use live in one place, `todoline.h`.
 
 **store** owns the file on disk and the config file. It holds no state:
