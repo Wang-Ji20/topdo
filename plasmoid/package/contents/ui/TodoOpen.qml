@@ -242,6 +242,7 @@ FocusScope {
         ListView {
             id: list
 
+            objectName: "todoList"
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true

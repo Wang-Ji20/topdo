@@ -201,6 +201,27 @@ Item {
             compare(panel.openColumn, 1);
         }
 
+        // Regression: every edit reset the model, and the list jumped back to its top.
+        function test_tickingKeepsTheScrollPosition() {
+            let lines = "";
+            for (let i = 1; i <= 80; ++i) {
+                lines += `Todo ${i}\n`;
+            }
+            root.path = Fixture.write(lines);
+            todoModel.path = root.path;
+            const list = findChild(panel, "todoList");
+            for (let i = 0; i < 60; ++i) {
+                keyClick(Qt.Key_Down);
+            }
+            const scrolled = list.contentY;
+            verify(scrolled > 0, "the highlight scrolled the list");
+            keyClick(Qt.Key_Return);
+            compare(rows(), 79, "the ticked todo left the list");
+            compare(list.contentY, scrolled);
+            keyClick(Qt.Key_H, Qt.ControlModifier);
+            compare(list.contentY, scrolled, "showing the done todo again keeps it too");
+        }
+
         function test_leavingClearsTheFilter() {
             type("milk");
             keyClick(Qt.Key_Tab);

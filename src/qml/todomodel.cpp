@@ -14,6 +14,50 @@ namespace {
 // One todo is one line: line breaks in text from the panel become spaces, as in the CLI.
 QString oneLine(const QString &text) { return text.simplified(); }
 
+// The rows that differ between two versions of the list: `removed` rows from `at` give way to
+// `inserted` new ones. The rows before and after keep their place.
+struct RowChange {
+    qsizetype at = 0;
+    qsizetype removed = 0;
+    qsizetype inserted = 0;
+};
+
+// Rows match by their line's text, which an edit of another line leaves alone. A tick changes the
+// text, so the ticked row is one removed and, if still shown, one inserted.
+RowChange changedRows(const QStringList &before, const QStringList &after) {
+    const qsizetype shorter = std::min(before.size(), after.size());
+    qsizetype prefix = 0;
+    while (prefix < shorter && before.at(prefix) == after.at(prefix)) {
+        ++prefix;
+    }
+    qsizetype suffix = 0;
+    while (suffix < shorter - prefix &&
+           before.at(before.size() - 1 - suffix) == after.at(after.size() - 1 - suffix)) {
+        ++suffix;
+    }
+    return {
+        .at = prefix,
+        .removed = before.size() - prefix - suffix,
+        .inserted = after.size() - prefix - suffix,
+    };
+}
+
+// The line of each row.
+QStringList rowLines(const Document &document, const TodoList &list, const QList<qsizetype> &rows) {
+    QStringList lines;
+    for (const qsizetype todo : rows) {
+        lines.append(document.lines.at(list.todos.at(todo).line));
+    }
+    return lines;
+}
+
+// The rows without the changed ones.
+QList<qsizetype> keptRows(const QList<qsizetype> &rows, qsizetype at, qsizetype changed) {
+    QList<qsizetype> kept = rows;
+    kept.remove(at, changed);
+    return kept;
+}
+
 } // namespace
 
 TodoModel::TodoModel(QObject *parent)
@@ -235,15 +279,41 @@ void TodoModel::show(const Document &document) {
         return; // nothing changed, for example the watcher seeing our own save
     }
     m_document = document;
-    m_list = findTodos(document);
-    refilter();
+    showRows(document, findTodos(document));
     Q_EMIT todosChanged();
 }
 
 void TodoModel::refilter() {
-    beginResetModel();
-    m_rows = filterTodos(m_list, m_filter, m_showDone);
-    endResetModel();
+    if (!m_document) {
+        return; // nothing loaded yet
+    }
+    showRows(*m_document, m_list);
+}
+
+// Changes only the rows that differ, instead of a reset: a reset sends the view back to its top.
+void TodoModel::showRows(const Document &document, const TodoList &list) {
+    const QList<qsizetype> rows = filterTodos(list, m_filter, m_showDone);
+    const QStringList before = m_rowLines;
+    m_rowLines = rowLines(document, list, rows);
+    const RowChange change = changedRows(before, m_rowLines);
+    if (change.removed > 0) {
+        beginRemoveRows(
+            {}, static_cast<int>(change.at), static_cast<int>(change.at + change.removed - 1));
+        m_rows = keptRows(m_rows, change.at, change.removed);
+        endRemoveRows();
+    }
+    // The kept rows show the same lines, but their numbers, depths or groups may have changed.
+    m_list = list;
+    m_rows = keptRows(rows, change.at, change.inserted);
+    if (!m_rows.isEmpty()) {
+        Q_EMIT dataChanged(index(0), index(static_cast<int>(m_rows.size() - 1)));
+    }
+    if (change.inserted > 0) {
+        beginInsertRows(
+            {}, static_cast<int>(change.at), static_cast<int>(change.at + change.inserted - 1));
+        m_rows = rows;
+        endInsertRows();
+    }
 }
 
 void TodoModel::watch() {

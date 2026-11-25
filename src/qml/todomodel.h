@@ -98,6 +98,7 @@ class TodoModel : public QAbstractListModel {
     bool editTodo(int number, const std::function<Document(const Document &, qsizetype)> &change);
     void show(const Document &document);
     void refilter();
+    void showRows(const Document &document, const TodoList &list);
     void watch();
     void setError(const QString &error);
 
@@ -108,6 +109,7 @@ class TodoModel : public QAbstractListModel {
     std::optional<Document> m_document; // empty until the first load
     TodoList m_list;
     QList<qsizetype> m_rows; // indexes into m_list.todos, one per row
+    QStringList m_rowLines;  // the line of each row, to find the rows an edit changed
     QFileSystemWatcher m_watcher;
     // What remove() took out, the latest last. Kept while the model lives: for the widget, as
     // long as Plasma runs.
