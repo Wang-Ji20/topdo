@@ -132,7 +132,9 @@ logic of their own:
   store's `update`, taking todo numbers as `topdo list` shows them; a
   number that no longer names a todo changes nothing. `move` (the
   Alt+arrow keys) and `drop` (a drag; `dropDepth` for the drop line) move
-  a todo and return the row it lands on. An edit changes only the rows
+  a todo and return the row it lands on. `fold`, `unfold` and
+  `setGroupFolded` fold the list (see `folds.h`); a folded group shows as
+  one row whose `groupLine` role is set. An edit changes only the rows
   that differ, so the view keeps its scroll position. `ProjectModel`
   shows one project of the same `TodoModel` for the project column: its
   milestones with their steps, and the list of projects to choose from.

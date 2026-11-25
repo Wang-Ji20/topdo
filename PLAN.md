@@ -108,7 +108,7 @@ long term.
 - [x] ActivityWatch: up to two apps per slot, overlapping blocks side by side.
 - [x] ActivityWatch: a colour per app, from the theme, the summary bars as legend.
 - [x] The today column at rest: the date and the time.
-- [ ] The todo column: fold groups and subtasks.
+- [x] The todo column: fold groups and subtasks.
 - [ ] Deadlines: `ddl.txt` in the todo folder, entered in the panel, the
       nearest on the today column at rest.
 - [ ] The input line: date shorthands (`due:fri`, `due:12-08`, `due:+3d`)

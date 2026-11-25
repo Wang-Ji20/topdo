@@ -5,6 +5,7 @@
 #include <QFile>
 #include <QSaveFile>
 #include <QSignalSpy>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -76,6 +77,10 @@ class TestTodoModel : public QObject {
     Q_OBJECT
 
   private Q_SLOTS:
+    // TodoModel falls back on the user's files, such as ~/.local/state/topdo/folds; in tests
+    // those go to a folder of Qt's for tests instead.
+    void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+
     // By project, then in file order.
     void listsOpenTodos() {
         const Fixture fixture(exampleFile());
@@ -118,6 +123,53 @@ class TestTodoModel : public QObject {
         QCOMPARE(fixture.model.nextDue(), today.addDays(-1));
         QCOMPARE(fixture.model.lateCount(), 1);
         QCOMPARE(fixture.model.todayTodos(), QVariantList{});
+    }
+
+    // Rows (done hidden): 0 Call the bank, 1 Buy milk, 2 Plan trip, 3 └ Book hotel, 4 Write report.
+    void foldsAndRemembers() {
+        Fixture fixture(exampleFile());
+        TodoModel &model = fixture.model;
+        const QString foldsPath = fixture.dir.filePath("folds");
+        model.setFoldsPath(foldsPath);
+        const auto role = [&model](int row, TodoModel::Role role) {
+            return model.data(model.index(row), role);
+        };
+        QCOMPARE(model.rowCount(), 5);
+        QVERIFY(role(2, TodoModel::FoldableRole).toBool());
+
+        model.fold(2); // Plan trip's subtasks
+        QCOMPARE(model.rowCount(), 4);
+        QVERIFY(role(2, TodoModel::FoldedRole).toBool());
+        QCOMPARE(role(2, TodoModel::HiddenRole).toInt(), 1);
+
+        model.fold(2); // folded already: the Holiday group
+        QCOMPARE(model.rowCount(), 4);
+        QVERIFY(role(2, TodoModel::GroupLineRole).toBool());
+        QCOMPARE(model.foldedGroups(), QStringList{"Holiday"});
+
+        TodoModel again; // as after a restart
+        again.setPath(fixture.path);
+        again.setFoldsPath(foldsPath);
+        QCOMPARE(again.rowCount(), 4);
+
+        model.unfold(2); // the group line
+        QCOMPARE(model.rowCount(), 4);
+        QVERIFY(role(2, TodoModel::FoldedRole).toBool()); // Plan trip, still folded
+        model.unfold(2);
+        QCOMPARE(model.rowCount(), 5);
+    }
+
+    void typingIgnoresFolds() {
+        Fixture fixture(exampleFile());
+        TodoModel &model = fixture.model;
+        model.setFoldsPath(fixture.dir.filePath("folds"));
+        model.setGroupFolded("Holiday", true);
+
+        model.setFilter("hotel");
+
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.data(model.index(0), TodoModel::TitleRole).toString(),
+                 QString("Book hotel"));
     }
 
     void editsTheFile() {

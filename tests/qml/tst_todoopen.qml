@@ -60,6 +60,7 @@ Item {
     TestCase {
         function init() {
             mouseMove(root, root.width - 1, root.height - 1); // out of the list: hover moves the highlight
+            todoModel.foldsPath = Fixture.write(""); // no folds, and none kept from another test
             root.path = Fixture.write(root.example);
             todoModel.path = root.path;
             todoModel.showDone = false;
@@ -193,6 +194,36 @@ Item {
             compare(todoModel.todayTodos.map(todo => todo.title), ["Buy milk"]);
             keyClick(Qt.Key_T, Qt.ControlModifier);
             compare(file(), root.example);
+        }
+
+        function test_ctrlLeftFoldsSubtasksThenTheGroup() {
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Down); // Plan trip
+            keyClick(Qt.Key_Left, Qt.ControlModifier);
+            compare(rows(), 4, "Book hotel is hidden");
+            compare(panel.openColumn, 0, "Ctrl+← doesn't switch columns");
+            keyClick(Qt.Key_Left, Qt.ControlModifier);
+            compare(rows(), 4, "Holiday is one line");
+            compare(todoModel.foldedGroups, ["Holiday"]);
+            keyClick(Qt.Key_Return); // on the group line: unfolds it
+            compare(todoModel.foldedGroups, []);
+            keyClick(Qt.Key_Right, Qt.ControlModifier);
+            compare(rows(), 5);
+            compare(file(), root.example, "folding never touches the file");
+        }
+
+        function test_typingShowsFoldedMatches() {
+            todoModel.setGroupFolded("Holiday", true);
+            type("hotel");
+            compare(rows(), 1);
+        }
+
+        function test_aClickOnTheChevronFolds() {
+            const list = findChild(panel, "todoList");
+            tryVerify(() => list.itemAtIndex(2) !== null);
+            mouseClick(findChild(list.itemAtIndex(2), "chevron")); // ▾ of Plan trip
+            compare(rows(), 4);
+            compare(file(), root.example, "and doesn't tick");
         }
 
         function test_ctrlHShowsDoneTodos() {

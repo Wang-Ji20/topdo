@@ -63,10 +63,19 @@ FocusScope {
         column.highlight = 0;
     }
 
-    // Enter: ticks or unticks the highlighted todo, or adds on the add row.
+    // Whether the highlight is on a todo: not on the add row, nor on a folded group's line.
+    function onTodo(): bool {
+        return column.highlight < list.count && !column.roleAt(column.highlight, TodoModel.GroupLineRole);
+    }
+
+    // Enter: ticks or unticks the highlighted todo, unfolds a group line, or adds on the add row.
     function activate() {
         if (column.highlight >= list.count) {
             column.add();
+            return;
+        }
+        if (!column.onTodo()) {
+            column.todos.unfold(column.highlight);
             return;
         }
         const number = column.roleAt(column.highlight, TodoModel.NumberRole);
@@ -76,7 +85,7 @@ FocusScope {
     }
 
     function startEditing() {
-        if (column.highlight >= list.count) {
+        if (!column.onTodo()) {
             return;
         }
         const text = column.roleAt(column.highlight, TodoModel.TextRole);
@@ -93,7 +102,7 @@ FocusScope {
     }
 
     function startSubtask() {
-        if (column.highlight >= list.count) {
+        if (!column.onTodo()) {
             return;
         }
         column.subtaskOf = column.roleAt(column.highlight, TodoModel.NumberRole);
@@ -110,7 +119,7 @@ FocusScope {
 
     // Alt+arrows: moves the highlighted todo, and the highlight with it.
     function nudge(direction: int) {
-        if (column.highlight >= list.count) {
+        if (!column.onTodo()) {
             return;
         }
         const row = column.todos.move(column.roleAt(column.highlight, TodoModel.NumberRole), direction);
@@ -164,13 +173,13 @@ FocusScope {
 
     // Ctrl+T: plans the highlighted todo for today, or unplans it.
     function togglePlanned() {
-        if (column.highlight < list.count) {
+        if (column.onTodo()) {
             column.todos.togglePlanned(column.roleAt(column.highlight, TodoModel.NumberRole));
         }
     }
 
     function remove() {
-        if (column.highlight >= list.count) {
+        if (!column.onTodo()) {
             return;
         }
         column.todos.remove(column.roleAt(column.highlight, TodoModel.NumberRole));
@@ -293,6 +302,12 @@ FocusScope {
                             // Undoes a removal, not typing: the input holds a few words at most.
                             column.todos.undoRemove();
                             column.move(0);
+                        } else if (ctrl && event.key === Qt.Key_Left && input.text === "") {
+                            column.todos.fold(column.highlight);
+                            column.move(0);
+                        } else if (ctrl && event.key === Qt.Key_Right && input.text === "") {
+                            column.todos.unfold(column.highlight);
+                            column.move(0);
                         } else if (ctrl && event.key === Qt.Key_T) {
                             column.togglePlanned();
                         } else if (ctrl && event.key === Qt.Key_H) {
@@ -343,8 +358,12 @@ FocusScope {
             currentIndex: -1
             boundsBehavior: Flickable.StopAtBounds
             section.property: "section"
+            // A group's heading: a click folds or unfolds the group.
             section.delegate: Text {
+                id: heading
+
                 required property string section
+                readonly property bool folded: column.todos.foldedGroups.includes(section)
 
                 width: ListView.view.width
                 visible: column.typed === "" && section !== ""
@@ -352,11 +371,19 @@ FocusScope {
                 verticalAlignment: Text.AlignBottom
                 bottomPadding: column.style.unit * 0.25
                 leftPadding: column.style.unit * 0.45
-                text: section.toUpperCase()
+                text: (folded ? "▸ " : "▾ ") + section.toUpperCase()
                 color: column.style.dim
                 font.family: column.style.mono
                 font.pixelSize: column.style.unit * 0.55
                 font.letterSpacing: column.style.unit * 0.1
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        column.todos.setGroupFolded(heading.section, !heading.folded);
+                        input.forceActiveFocus();
+                    }
+                }
             }
 
             // The drop line: where a dragged todo lands, indented to its level. In the content, which
@@ -367,7 +394,7 @@ FocusScope {
                 parent: list.contentItem
                 objectName: "dropLine"
                 visible: target !== null
-                x: column.style.unit * 2.25 + column.dropDepth * column.indent
+                x: column.style.unit * 3.45 + column.dropDepth * column.indent // at the circles
                 y: target === null ? 0 : (column.dropBelow ? target.y + target.height : target.y) - height / 2
                 z: 1
                 width: list.width - x - column.style.unit * 0.45
@@ -403,6 +430,10 @@ FocusScope {
                 required property var due
                 required property list<string> tags
                 required property bool planned
+                required property bool groupLine
+                required property bool foldable
+                required property bool folded
+                required property int hidden
                 readonly property bool highlighted: index === column.highlight
                 readonly property var dueLabel: column.style.dueLabel(due)
 
@@ -429,10 +460,26 @@ FocusScope {
                     Text {
                         Layout.preferredWidth: column.style.unit * 1.2
                         horizontalAlignment: Text.AlignRight
+                        opacity: row.groupLine ? 0 : 1
                         text: row.number
                         color: column.style.dim
                         font.family: column.style.mono
                         font.pixelSize: column.style.unit * 0.55
+                    }
+
+                    // ▾ or ▸ before a todo with subtasks, or the line of a folded group; a click on it
+                    // folds or unfolds. Empty space before other todos, so the circles line up.
+                    Text {
+                        id: chevron
+
+                        objectName: "chevron"
+
+                        Layout.preferredWidth: column.style.unit * 0.6
+                        horizontalAlignment: Text.AlignHCenter
+                        opacity: row.foldable || row.groupLine ? 1 : 0
+                        text: row.folded ? "▸" : "▾"
+                        color: column.style.dim
+                        font.pixelSize: column.style.unit * 0.65
                     }
 
                     // Subtasks: indented, with a short line before the circle.
@@ -445,6 +492,7 @@ FocusScope {
                     }
 
                     Rectangle {
+                        visible: !row.groupLine
                         implicitWidth: column.style.unit * 0.55
                         implicitHeight: implicitWidth
                         radius: width / 2
@@ -456,9 +504,9 @@ FocusScope {
                     Text {
                         Layout.fillWidth: true
                         textFormat: Text.StyledText
-                        text: column.marked(row.title)
+                        text: row.groupLine ? `${row.hidden} todos` : column.marked(row.title)
                         wrapMode: Text.Wrap
-                        color: row.done ? column.style.dim : column.style.text
+                        color: row.done || row.groupLine ? column.style.dim : column.style.text
                         font.strikeout: row.done
                         font.family: column.style.geometric
                         font.pixelSize: column.style.unit * 0.85
@@ -470,6 +518,14 @@ FocusScope {
                     Text {
                         visible: row.tags.length > 0
                         text: row.tags.join("  ")
+                        color: column.style.dim
+                        font.family: column.style.mono
+                        font.pixelSize: column.style.unit * 0.55
+                    }
+
+                    Text {
+                        visible: row.folded && !row.groupLine
+                        text: `${row.hidden} hidden`
                         color: column.style.dim
                         font.family: column.style.mono
                         font.pixelSize: column.style.unit * 0.55
@@ -515,7 +571,7 @@ FocusScope {
                         }
                         column.pointer = mapToItem(list, mouse.x, mouse.y);
                         const moved = Math.hypot(mouse.x - pressedAt.x, mouse.y - pressedAt.y);
-                        if (!dragged && column.typed === "" && moved >= column.style.unit * 0.5) {
+                        if (!dragged && !row.groupLine && column.typed === "" && moved >= column.style.unit * 0.5) {
                             dragged = true;
                             column.highlight = row.index;
                             const start = mapToItem(list.contentItem, pressedAt.x, pressedAt.y);
@@ -530,11 +586,17 @@ FocusScope {
                             column.endDrag(true);
                         }
                     }
-                    onClicked: {
+                    onClicked: mouse => {
                         if (dragged) {
                             return; // the end of a drag, or one Esc cancelled
                         }
                         column.highlight = row.index;
+                        const onChevron = mapToItem(chevron, mouse.x, mouse.y);
+                        if (row.foldable && chevron.contains(onChevron)) {
+                            row.folded ? column.todos.unfold(row.index) : column.todos.fold(row.index);
+                            input.forceActiveFocus();
+                            return;
+                        }
                         column.activate();
                         input.forceActiveFocus();
                     }

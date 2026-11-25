@@ -4,6 +4,7 @@
 #include <QFile>
 #include <QQmlEngine>
 #include <QSaveFile>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QtQuickTest>
 
@@ -44,6 +45,9 @@ class Setup : public QObject {
 
   public Q_SLOTS:
     void qmlEngineAvailable(QQmlEngine *engine) {
+        // Models fall back on the user's files, such as ~/.local/state/topdo/folds; in tests
+        // those go to a folder of Qt's for tests instead.
+        QStandardPaths::setTestModeEnabled(true);
         engine->addImportPath(QStringLiteral(TOPDO_QML_DIR));
         qmlRegisterSingletonInstance("topdo.test", 1, 0, "Fixture", &m_fixture);
     }

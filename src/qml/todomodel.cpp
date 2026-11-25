@@ -42,20 +42,61 @@ RowChange changedRows(const QStringList &before, const QStringList &after) {
     };
 }
 
-// The line of each row.
-QStringList rowLines(const Document &document, const TodoList &list, const QList<qsizetype> &rows) {
+// The line of each row; for a folded group's line, a key that no todo line can be.
+QStringList rowLines(const Document &document, const TodoList &list, const QList<Row> &rows) {
     QStringList lines;
-    for (const qsizetype todo : rows) {
-        lines.append(document.lines.at(list.todos.at(todo).line));
+    for (const Row &row : rows) {
+        if (row.todo < 0) {
+            lines.append(QChar(u'\n') + list.sections.at(row.section).title);
+        } else {
+            lines.append(document.lines.at(list.todos.at(row.todo).line));
+        }
     }
     return lines;
 }
 
 // The rows without the changed ones.
-QList<qsizetype> keptRows(const QList<qsizetype> &rows, qsizetype at, qsizetype changed) {
-    QList<qsizetype> kept = rows;
+QList<Row> keptRows(const QList<Row> &rows, qsizetype at, qsizetype changed) {
+    QList<Row> kept = rows;
     kept.remove(at, changed);
     return kept;
+}
+
+// The place of row `row` among the todos of rows, or nothing for a folded group's line: the core
+// functions that move todos see the todos alone.
+std::optional<qsizetype> todoIndex(const QList<Row> &rows, int row) {
+    if (row < 0 || row >= rows.size() || rows.at(row).todo < 0) {
+        return std::nullopt;
+    }
+    return std::ranges::count_if(rows.first(row), [](const Row &each) { return each.todo >= 0; });
+}
+
+// What a folded group's line shows in the roles of a todo row.
+QVariant groupLineData(const TodoList &list, const Row &row, TodoModel::Role role) {
+    switch (role) {
+    case TodoModel::NumberRole:
+    case TodoModel::DepthRole:
+        return 0;
+    case TodoModel::SectionRole:
+        return list.sections.at(row.section).title;
+    case TodoModel::GroupLineRole:
+    case TodoModel::FoldedRole:
+        return true;
+    case TodoModel::HiddenRole:
+        return row.hidden;
+    case TodoModel::TagsRole:
+        return QStringList();
+    case TodoModel::TitleRole:
+    case TodoModel::TextRole:
+        return QString();
+    case TodoModel::DoneRole:
+    case TodoModel::PlannedRole:
+    case TodoModel::FoldableRole:
+        return false;
+    case TodoModel::DueRole:
+        return {};
+    }
+    return {};
 }
 
 Nudge nudgeOf(TodoModel::Direction direction) {
@@ -75,7 +116,10 @@ Nudge nudgeOf(TodoModel::Direction direction) {
 } // namespace
 
 TodoModel::TodoModel(QObject *parent)
-    : QAbstractListModel(parent), m_path(todoFilePath(configuredDir(defaultConfigFile()))) {
+    : QAbstractListModel(parent),
+      m_path(todoFilePath(configuredDir(defaultConfigFile()))),
+      m_foldsPath(defaultFoldsFile()),
+      m_folds(loadFolds(m_foldsPath).value_or(Folds{})) {
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, &TodoModel::reload);
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, &TodoModel::reload);
     reload();
@@ -89,8 +133,13 @@ QVariant TodoModel::data(const QModelIndex &index, int role) const {
     if (!checkIndex(index, CheckIndexOption::IndexIsValid)) {
         return {};
     }
-    const qsizetype todo = m_rows.at(index.row());
+    const Row &row = m_rows.at(index.row());
+    if (row.todo < 0) {
+        return groupLineData(m_list, row, static_cast<Role>(role));
+    }
+    const qsizetype todo = row.todo;
     const Todo &item = m_list.todos.at(todo);
+    const bool foldable = !subtasksOf(m_list, todo).isEmpty();
     switch (static_cast<Role>(role)) {
     case NumberRole:
         return static_cast<int>(todo + 1);
@@ -110,6 +159,14 @@ QVariant TodoModel::data(const QModelIndex &index, int role) const {
         return shownTags(m_list, todo);
     case PlannedRole:
         return item.planned == QDate::currentDate();
+    case GroupLineRole:
+        return false;
+    case FoldableRole:
+        return foldable;
+    case FoldedRole:
+        return foldable && m_filter.isEmpty() && m_folds.todos.contains(item.id);
+    case HiddenRole:
+        return row.hidden;
     }
     return {};
 }
@@ -125,6 +182,10 @@ QHash<int, QByteArray> TodoModel::roleNames() const {
         {DueRole, "due"},
         {TagsRole, "tags"},
         {PlannedRole, "planned"},
+        {GroupLineRole, "groupLine"},
+        {FoldableRole, "foldable"},
+        {FoldedRole, "folded"},
+        {HiddenRole, "hidden"},
     };
 }
 
@@ -135,6 +196,22 @@ void TodoModel::setPath(const QString &path) {
     m_path = path;
     Q_EMIT pathChanged();
     reload();
+}
+
+void TodoModel::setFoldsPath(const QString &path) {
+    if (path == m_foldsPath) {
+        return;
+    }
+    m_foldsPath = path;
+    m_folds = loadFolds(path).value_or(Folds{});
+    Q_EMIT foldsChanged();
+    refilter();
+}
+
+QStringList TodoModel::foldedGroups() const {
+    QStringList groups(m_folds.groups.cbegin(), m_folds.groups.cend());
+    groups.sort();
+    return groups;
 }
 
 void TodoModel::setFilter(const QString &filter) {
@@ -255,8 +332,7 @@ int TodoModel::moveTo(int number, const PlaceOf &placeOf) {
     std::optional<qsizetype> line;
     const auto change = [this, &placeOf, &line](const Document &document, qsizetype todo) {
         const TodoList list = findTodos(document);
-        const QList<qsizetype> rows = filterTodos(list, m_filter, m_showDone);
-        const std::optional<Place> place = placeOf(list, rows, todo);
+        const std::optional<Place> place = placeOf(list, rowsFor(list), todo);
         if (!place) {
             return document;
         }
@@ -269,8 +345,8 @@ int TodoModel::moveTo(int number, const PlaceOf &placeOf) {
     if (!editTodo(number, change) || !line) {
         return -1;
     }
-    const auto onLine = [this, &line](qsizetype todo) {
-        return m_list.todos.at(todo).line == *line;
+    const auto onLine = [this, &line](const Row &row) {
+        return row.todo >= 0 && m_list.todos.at(row.todo).line == *line;
     };
     const auto landed = std::ranges::find_if(m_rows, onLine);
     return landed == m_rows.end() ? -1 : static_cast<int>(std::distance(m_rows.begin(), landed));
@@ -278,31 +354,32 @@ int TodoModel::moveTo(int number, const PlaceOf &placeOf) {
 
 int TodoModel::move(int number, Direction direction) {
     return moveTo(number,
-                  [direction](const TodoList &list, const QList<qsizetype> &rows, qsizetype todo) {
-                      return nudgedPlace(list, rows, todo, nudgeOf(direction));
+                  [direction](const TodoList &list, const QList<Row> &rows, qsizetype todo) {
+                      return nudgedPlace(list, todosOf(rows), todo, nudgeOf(direction));
                   });
 }
 
 int TodoModel::dropDepth(int number, int row, bool below, int depth) const {
     const qsizetype todo = number - 1;
-    if (!m_filter.isEmpty() || todo < 0 || todo >= m_list.todos.size() || row < 0 ||
-        row >= m_rows.size()) {
-        return -1;
+    const std::optional<qsizetype> at = todoIndex(m_rows, row);
+    if (!m_filter.isEmpty() || todo < 0 || todo >= m_list.todos.size() || !at) {
+        return -1; // over a folded group's line, among others
     }
-    const std::optional<Drop> drop = dropPlace(m_list, m_rows, todo, row, below, depth);
+    const std::optional<Drop> drop = dropPlace(m_list, todosOf(m_rows), todo, *at, below, depth);
     return drop ? drop->depth : -1;
 }
 
 int TodoModel::drop(int number, int row, bool below, int depth) {
     return moveTo(number,
                   [row, below, depth](const TodoList &list,
-                                      const QList<qsizetype> &rows,
+                                      const QList<Row> &rows,
                                       qsizetype todo) -> std::optional<Place> {
-                      if (row < 0 || row >= rows.size()) {
+                      const std::optional<qsizetype> at = todoIndex(rows, row);
+                      if (!at) {
                           return std::nullopt;
                       }
                       const std::optional<Drop> drop =
-                          dropPlace(list, rows, todo, row, below, depth);
+                          dropPlace(list, todosOf(rows), todo, *at, below, depth);
                       return drop ? std::optional(drop->place) : std::nullopt;
                   });
 }
@@ -313,6 +390,51 @@ void TodoModel::togglePlanned(int number) {
         const bool planned = findTodos(document).todos.at(todo).planned == today;
         return setPlanned(document, todo, planned ? std::nullopt : std::optional(today));
     });
+}
+
+void TodoModel::fold(int row) {
+    if (row < 0 || row >= m_rows.size() || m_rows.at(row).todo < 0) {
+        return; // a group line is folded already
+    }
+    const qsizetype todo = m_rows.at(row).todo;
+    const Todo &item = m_list.todos.at(todo);
+    const bool foldable = !subtasksOf(m_list, todo).isEmpty();
+    if (foldable && !m_folds.todos.contains(item.id)) {
+        m_folds.todos.insert(item.id);
+    } else {
+        m_folds.groups.insert(m_list.sections.at(item.section).title);
+    }
+    applyFolds();
+}
+
+void TodoModel::unfold(int row) {
+    if (row < 0 || row >= m_rows.size()) {
+        return;
+    }
+    const Row &shown = m_rows.at(row);
+    if (shown.todo < 0) {
+        m_folds.groups.remove(m_list.sections.at(shown.section).title);
+    } else {
+        m_folds.todos.remove(m_list.todos.at(shown.todo).id);
+    }
+    applyFolds();
+}
+
+void TodoModel::setGroupFolded(const QString &group, bool folded) {
+    if (folded) {
+        m_folds.groups.insert(group);
+    } else {
+        m_folds.groups.remove(group);
+    }
+    applyFolds();
+}
+
+// Saves the folds and shows the rows they leave.
+void TodoModel::applyFolds() {
+    const std::expected<void, QString> saved = saveFolds(m_foldsPath, m_folds);
+    setError(saved ? QString() : saved.error());
+    Q_EMIT foldsChanged();
+    refilter();
 }
 
 // The block goes back at its old line. If the file changed above it since, that line may now be
@@ -385,9 +507,16 @@ void TodoModel::refilter() {
     showRows(*m_document, m_list);
 }
 
+// The rows the panel shows for a list: the todos filterTodos() lists, folded. While something is
+// typed, folds don't count: every match shows.
+QList<Row> TodoModel::rowsFor(const TodoList &list) const {
+    const QList<qsizetype> shown = filterTodos(list, m_filter, m_showDone);
+    return foldedRows(list, shown, m_filter.isEmpty() ? m_folds : Folds{});
+}
+
 // Changes only the rows that differ, instead of a reset: a reset sends the view back to its top.
 void TodoModel::showRows(const Document &document, const TodoList &list) {
-    const QList<qsizetype> rows = filterTodos(list, m_filter, m_showDone);
+    const QList<Row> rows = rowsFor(list);
     const QStringList before = m_rowLines;
     m_rowLines = rowLines(document, list, rows);
     const RowChange change = changedRows(before, m_rowLines);

@@ -2,6 +2,7 @@
 
 #include "document.h"
 #include "edits.h"
+#include "folds.h"
 #include "todos.h"
 
 #include <QAbstractListModel>
@@ -22,6 +23,10 @@ class TodoModel : public QAbstractListModel {
 
     // The todo file; by default the one in the configured todo folder.
     Q_PROPERTY(QString path READ path WRITE setPath NOTIFY pathChanged)
+    // The folds file; by default ~/.local/state/topdo/folds. Tests set it.
+    Q_PROPERTY(QString foldsPath READ foldsPath WRITE setFoldsPath NOTIFY foldsChanged)
+    // The folded groups, by project ("" for the group without one), for the group headings.
+    Q_PROPERTY(QStringList foldedGroups READ foldedGroups NOTIFY foldsChanged)
     // Text to filter the list by; see filterTodos().
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)
     Q_PROPERTY(bool showDone READ showDone WRITE setShowDone NOTIFY showDoneChanged)
@@ -53,6 +58,10 @@ class TodoModel : public QAbstractListModel {
         DueRole,
         TagsRole,    // shownTags(): contexts and projects other than the group's, with "@" and "+"
         PlannedRole, // whether it is planned for today
+        GroupLineRole, // whether the row is the line of a folded group, not a todo
+        FoldableRole,  // whether it is a todo with subtasks
+        FoldedRole,    // whether it is a folded todo or a folded group's line
+        HiddenRole,    // how many todos a folded todo or group line stands for
     };
     Q_ENUM(Role)
 
@@ -73,6 +82,9 @@ class TodoModel : public QAbstractListModel {
 
     [[nodiscard]] QString path() const { return m_path; }
     void setPath(const QString &path);
+    [[nodiscard]] QString foldsPath() const { return m_foldsPath; }
+    void setFoldsPath(const QString &path);
+    [[nodiscard]] QStringList foldedGroups() const;
     [[nodiscard]] QString filter() const { return m_filter; }
     void setFilter(const QString &filter);
     [[nodiscard]] bool showDone() const { return m_showDone; }
@@ -105,6 +117,12 @@ class TodoModel : public QAbstractListModel {
     // for the drop line, or -1 where it can't land; drop() moves it and returns its row, or -1.
     [[nodiscard]] Q_INVOKABLE int dropDepth(int number, int row, bool below, int depth) const;
     Q_INVOKABLE int drop(int number, int row, bool below, int depth);
+    // Ctrl+←: folds the subtasks of the todo of row `row`, or, for a todo without subtasks or one
+    // already folded, its group. Ctrl+→: unfolds the todo, or the group of a group line.
+    Q_INVOKABLE void fold(int row);
+    Q_INVOKABLE void unfold(int row);
+    // A click on a group's heading.
+    Q_INVOKABLE void setGroupFolded(const QString &group, bool folded);
     // Puts the last removed todo back, with its subtasks and notes.
     Q_INVOKABLE void undoRemove();
 
@@ -115,17 +133,21 @@ class TodoModel : public QAbstractListModel {
     void todosChanged();
     void errorChanged();
     void canUndoRemoveChanged();
+    void foldsChanged();
 
   private:
     void reload();
     bool edit(const std::function<Document(const Document &)> &change);
     bool editTodo(int number, const std::function<Document(const Document &, qsizetype)> &change);
+    // Where a todo goes, given the list and the rows the panel shows for it.
     using PlaceOf =
-        std::function<std::optional<Place>(const TodoList &, const QList<qsizetype> &, qsizetype)>;
+        std::function<std::optional<Place>(const TodoList &, const QList<Row> &, qsizetype)>;
     int moveTo(int number, const PlaceOf &placeOf);
     void show(const Document &document);
     void refilter();
     void showRows(const Document &document, const TodoList &list);
+    [[nodiscard]] QList<Row> rowsFor(const TodoList &list) const;
+    void applyFolds();
     void watch();
     void setError(const QString &error);
 
@@ -135,8 +157,10 @@ class TodoModel : public QAbstractListModel {
     QString m_error;
     std::optional<Document> m_document; // empty until the first load
     TodoList m_list;
-    QList<qsizetype> m_rows; // indexes into m_list.todos, one per row
-    QStringList m_rowLines;  // the line of each row, to find the rows an edit changed
+    QString m_foldsPath;
+    Folds m_folds;
+    QList<Row> m_rows;      // what each row shows
+    QStringList m_rowLines; // the line of each row, to find the rows an edit changed
     QFileSystemWatcher m_watcher;
     // What remove() took out, the latest last. Kept while the model lives: for the widget, as
     // long as Plasma runs.
