@@ -100,5 +100,5 @@ long term.
 - [x] The todo column: Alt+↑ ↓ ← → move the highlighted todo.
 - [x] The todo column: drag a todo, outliner style.
 - [x] Plan for today: `core` edit, Ctrl+T, the day's todos in the today column.
-- [ ] Done dots: `core` counts per day, the grid in the open today column.
+- [x] Done dots: `core` counts per day, the grid in the open today column.
 - [ ] Check dragging, the plan and the dots in the real top bar.

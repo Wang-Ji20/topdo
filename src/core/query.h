@@ -36,6 +36,12 @@ int depthOf(const TodoList &list, qsizetype todo);
 // file order.
 QList<qsizetype> dayTodos(const TodoList &list, QDate day);
 
+// How many todos were done on each day of the last `weeks` weeks, for the done dots of the today
+// column (docs/design/project-today.md): week by week from the Monday `weeks - 1` weeks before
+// today's, Monday to Sunday, -1 for the days after today. A done todo counts on its completion
+// date; one without a valid date doesn't count.
+QList<int> doneCounts(const TodoList &list, QDate today, int weeks);
+
 // The top-level todos of a section, in file order: the milestones of a project. See
 // docs/design/project-today.md.
 QList<qsizetype> milestonesOf(const TodoList &list, qsizetype section);

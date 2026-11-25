@@ -23,7 +23,7 @@ Item {
     TodoModel {
         id: todoModel
 
-        path: Fixture.write(`Call the bank due:${Qt.formatDate(new Date(), "yyyy-MM-dd")}\nBuy milk\nWrite report today:${Qt.formatDate(new Date(), "yyyy-MM-dd")}\n`)
+        path: Fixture.write(`Call the bank due:${Qt.formatDate(new Date(), "yyyy-MM-dd")}\nBuy milk\nWrite report today:${Qt.formatDate(new Date(), "yyyy-MM-dd")}\nx ${Qt.formatDate(new Date(), "yyyy-MM-dd")} Pay rent\n`)
     }
 
     QtObject {
@@ -95,6 +95,13 @@ Item {
         function test_placesHoursInTheDay() {
             compare(column.hourOf(root.at(14, 30)), 14.5);
             compare(column.hourOf(new Date(2026, 10, 20, 22, 0)), 0, "yesterday starts the day");
+        }
+
+        function test_doneDotsCountToday() {
+            const dots = findChild(column, "doneDots");
+            compare(todoModel.doneWeeks.length, 26 * 7);
+            compare(todoModel.doneWeeks[dots.todayIndex], 1, "Pay rent, done today");
+            compare(dots.todayIndex % 7, (new Date().getDay() + 6) % 7, "Monday at the top");
         }
 
         function test_listsTheDaysTodos() {

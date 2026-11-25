@@ -202,7 +202,7 @@ day. The data is in
   `google-poppins-fonts`.)
 - **Colour:** greys, plus the Plasma theme's highlight colour as the only
   accent (selection, progress, now). Red and amber only for late and soon
-  due dates.
+  due dates; the theme's positive green only for the done dots.
 - **Height:** about 430 px for the overview. Opening a column grows the
   panel to the full height of the screen below the top bar, so a long
   todo list or a whole day fits.
@@ -218,7 +218,7 @@ The `theme` key of `~/.config/topdo/topdo.conf` picks the panel's look
 | `theme=` | Panel |
 |---|---|
 | `plasma` (default) | the glass above, in the Plasma theme's colours |
-| `paper` | pale yellow paper, opaque, with a faint grain; text in blue-black ink, the accent a brighter blue ink, late in red ink, soon in ochre |
+| `paper` | pale yellow paper, opaque, with a faint grain; text in blue-black ink, the accent a brighter blue ink, late in red ink, soon in ochre, the done dots in green ink |
 
 - An unknown value means `plasma`.
 - The theme is read when the widget starts; restart Plasma

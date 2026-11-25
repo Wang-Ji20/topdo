@@ -1,5 +1,7 @@
 #include "query.h"
 
+#include <QHash>
+
 #include <algorithm>
 
 namespace topdo {
@@ -262,6 +264,23 @@ std::optional<Drop> dropPlace(const TodoList &list,
     const int shallowest = under ? std::min(depthOf(list, *under), deepest) : 0;
     const int level = std::clamp(depth, shallowest, deepest);
     return Drop{.place = placeBetween(list, above, under, section, level), .depth = level};
+}
+
+QList<int> doneCounts(const TodoList &list, QDate today, int weeks) {
+    QHash<QDate, int> perDay;
+    for (const Todo &todo : list.todos) {
+        if (todo.done && todo.completed) {
+            ++perDay[*todo.completed];
+        }
+    }
+    const QDate monday = today.addDays(1 - today.dayOfWeek());
+    const qsizetype days = qsizetype{7} * weeks;
+    const QDate first = monday.addDays(qint64{7} - days);
+    QList<int> counts;
+    for (QDate day = first; counts.size() < days; day = day.addDays(1)) {
+        counts.append(day > today ? -1 : perDay.value(day, 0));
+    }
+    return counts;
 }
 
 QStringList listLines(const Document &document, bool all) {

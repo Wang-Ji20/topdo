@@ -72,7 +72,8 @@ Small functions in `query.h` decide what the widget shows:
 parent), `shownTags` (the small tags beside a title), `nextTodo` (the
 todo on the badge: late, then due today, then the first open one),
 `depthOf` (how deep a subtask is nested), `dayTodos` (the todos the today
-column lists: planned for today, then due today), and `milestonesOf` and
+column lists: planned for today, then due today), `doneCounts` (todos done
+per day, for the done dots), and `milestonesOf` and
 `subtasksOf` (a project's milestones and their steps), `nudgedPlace` (the
 `Place` an Alt+arrow key moves a todo to, among the shown todos), `dropPlace`
 (the `Place` and level of a todo dragged over a row); `listLines` prints

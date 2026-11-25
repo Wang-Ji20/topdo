@@ -19,6 +19,7 @@ QtObject {
     readonly property color accent: paper ? "#2d55a6" : Kirigami.Theme.highlightColor
     readonly property color late: paper ? "#a3372b" : Kirigami.Theme.negativeTextColor
     readonly property color soon: paper ? "#9c6b14" : Kirigami.Theme.neutralTextColor
+    readonly property color positive: paper ? "#3b6e2e" : Kirigami.Theme.positiveTextColor
     // Graphite glass: the theme's background, a little lighter, mostly opaque. Paper is opaque.
     readonly property color glass: paper ? paperColour : withAlpha(Qt.lighter(Kirigami.Theme.backgroundColor, 1.3), 0.88)
     readonly property string geometric: "Poppins"

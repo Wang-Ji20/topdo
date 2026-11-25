@@ -48,7 +48,8 @@ Todo todo(qsizetype line,
           const QStringList &contexts = {},
           const QString &id = {},
           std::optional<QDate> due = {},
-          std::optional<QDate> planned = {}) {
+          std::optional<QDate> planned = {},
+          std::optional<QDate> completed = {}) {
     return {
         .line = line,
         .parent = parent,
@@ -61,6 +62,7 @@ Todo todo(qsizetype line,
         .id = id,
         .due = due,
         .planned = planned,
+        .completed = completed,
     };
 }
 
@@ -97,10 +99,32 @@ class TestTodos : public QObject {
                  QDate(2026, 11, 21)),
             todo(1, -1, 0, false, "Buy milk", "Buy milk"),
             todo(2, -1, 1, false, "Plan trip +Holiday id:1", "Plan trip", {"Holiday"}, {}, "1"),
-            todo(3, 2, 1, true, "Book flight +Holiday p:1", "Book flight", {"Holiday"}),
+            todo(3,
+                 2,
+                 1,
+                 true,
+                 "Book flight +Holiday p:1",
+                 "Book flight",
+                 {"Holiday"},
+                 {},
+                 "",
+                 {},
+                 {},
+                 QDate(2026, 11, 20)),
             todo(4, 2, 1, false, "Book hotel +Holiday p:1", "Book hotel", {"Holiday"}),
             todo(5, -1, 2, false, "Write report +Work", "Write report", {"Work"}),
-            todo(6, -1, 0, true, "Renew passport pri:B", "Renew passport"),
+            todo(6,
+                 -1,
+                 0,
+                 true,
+                 "Renew passport pri:B",
+                 "Renew passport",
+                 {},
+                 {},
+                 "",
+                 {},
+                 {},
+                 QDate(2026, 11, 19)),
         };
         QCOMPARE(list.todos, expected);
     }

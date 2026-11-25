@@ -35,6 +35,8 @@ class TodoModel : public QAbstractListModel {
     // The day's todos for the today column (dayTodos() in query.h), each a map with its title
     // and done state.
     Q_PROPERTY(QVariantList todayTodos READ todayTodos NOTIFY todosChanged)
+    // The done dots: todos done per day for 26 weeks, Monday first; see doneCounts() in query.h.
+    Q_PROPERTY(QList<int> doneWeeks READ doneWeeks NOTIFY todosChanged)
     // Whether undoRemove() has a removal to undo.
     Q_PROPERTY(bool canUndoRemove READ canUndoRemove NOTIFY canUndoRemoveChanged)
     // The last failure to read or write the file, or empty.
@@ -83,6 +85,7 @@ class TodoModel : public QAbstractListModel {
     [[nodiscard]] QDate nextDue() const;
     [[nodiscard]] QString error() const { return m_error; }
     [[nodiscard]] QVariantList todayTodos() const;
+    [[nodiscard]] QList<int> doneWeeks() const;
     [[nodiscard]] bool canUndoRemove() const { return !m_removed.isEmpty(); }
     // All todos of the file, for views other than this list, such as ProjectModel.
     [[nodiscard]] const TodoList &list() const { return m_list; }

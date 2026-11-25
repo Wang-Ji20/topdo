@@ -182,6 +182,11 @@ QDate TodoModel::nextDue() const {
     return next ? m_list.todos.at(*next).due.value_or(QDate()) : QDate();
 }
 
+QList<int> TodoModel::doneWeeks() const {
+    constexpr int Weeks = 26; // half a year: docs/design/project-today.md, "Done dots"
+    return doneCounts(m_list, QDate::currentDate(), Weeks);
+}
+
 QVariantList TodoModel::todayTodos() const {
     QVariantList todos;
     for (const qsizetype todo : dayTodos(m_list, QDate::currentDate())) {

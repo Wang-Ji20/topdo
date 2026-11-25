@@ -332,6 +332,23 @@ class TestQuery : public QObject {
         QCOMPARE(topdo::dayTodos(list, today()), (QList<qsizetype>{3, 4, 6, 0}));
     }
 
+    void countsDoneTodosPerDay() {
+        const TodoList list = todosIn({
+            "x 2026-11-19 a",            // Thursday, today
+            "x 2026-11-19 2026-11-01 b", // with a creation date too
+            "x 2026-11-16 c id:1",       // Monday
+            "x 2026-11-16 d p:1",        // a subtask counts
+            "x 2026-11-15 e",            // Sunday of the week before
+            "x f",                       // no date: doesn't count
+            "x 2026-11-40 g",            // not a date: doesn't count
+            "2026-11-19 h",              // open, with a creation date
+        });
+
+        const QList<int> counts = topdo::doneCounts(list, today(), 2);
+
+        QCOMPARE(counts, (QList<int>{0, 0, 0, 0, 0, 0, 1, 2, 0, 0, 2, -1, -1, -1}));
+    }
+
     void findsMilestonesAndSteps() {
         const TodoList list = todosIn({
             "Paper +AidWalk id:1",          // 0: milestone

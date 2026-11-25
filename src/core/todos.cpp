@@ -48,6 +48,14 @@ QStringList markedWords(const QString &text, QChar marker) {
     return found;
 }
 
+std::optional<QDate> completionDate(const TodoLine &parts) {
+    if (!parts.completed) {
+        return std::nullopt;
+    }
+    const QDate date = QDate::fromString(*parts.completed, Qt::ISODate);
+    return date.isValid() ? std::optional(date) : std::nullopt;
+}
+
 qsizetype sectionOf(QList<Section> &sections, const QStringList &projects) {
     if (projects.isEmpty()) {
         return 0;
@@ -133,6 +141,7 @@ TodoList findTodos(const Document &document) {
             .id = tagValue(parts.text, QStringLiteral("id")).value_or(QString()),
             .due = firstDate(parts.text, "due:"_L1),
             .planned = firstDate(parts.text, "today:"_L1),
+            .completed = completionDate(parts),
         });
         parentIds.append(tagValue(parts.text, QStringLiteral("p")).value_or(QString()));
     }

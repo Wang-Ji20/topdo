@@ -280,6 +280,53 @@ ColumnLayout {
                 }
             }
 
+            SectionLabel {
+                text: "DONE · 26 WEEKS"
+            }
+
+            // The done dots: one column per week, Monday at the top, today ringed.
+            Grid {
+                id: dots
+
+                readonly property real cell: Math.min(today.style.unit * 0.75, parent.width / 26)
+                // The days after today come last, as -1.
+                readonly property int todayIndex: today.todos.doneWeeks.length - 1 - today.todos.doneWeeks.filter(count => count < 0).length
+
+                // The shade of a day with `count` done todos: 1, 2–3, 4–5, 6 or more.
+                function alphaOf(count: int): real {
+                    return count >= 6 ? 1 : count >= 4 ? 0.75 : count >= 2 ? 0.55 : 0.35;
+                }
+
+                objectName: "doneDots"
+                rows: 7
+                flow: Grid.TopToBottom
+
+                Repeater {
+                    model: today.todos.doneWeeks
+
+                    Item {
+                        id: dot
+
+                        required property int index
+                        required property int modelData
+
+                        width: dots.cell
+                        height: dots.cell
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            visible: dot.modelData >= 0
+                            width: dots.cell * 0.72
+                            height: width
+                            radius: width / 2
+                            color: dot.modelData > 0 ? today.style.withAlpha(today.style.positive, dots.alphaOf(dot.modelData)) : today.style.hair
+                            border.width: dot.index === dots.todayIndex ? 1.5 : 0
+                            border.color: today.style.accent
+                        }
+                    }
+                }
+            }
+
             Item {
                 Layout.fillHeight: true
             }
