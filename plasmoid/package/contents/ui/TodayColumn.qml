@@ -7,7 +7,7 @@ import io.github.wangji20.topdo
 // The today column: the day's events from the KDE calendar. At rest, the next event large with a
 // countdown, and the day as a strip from 00:00 to 24:00 with a ring at now. Open, any day, today
 // first (Page Up, Page Down; Esc back to today): its hours as planned and as ActivityWatch saw them, empty ones
-// folded, and a summary: time per app, the events, the day's todos. See
+// folded, and beside it the month, the week's agenda, time per app and the day's todos. See
 // docs/design/project-today.md, docs/design/activity.md and docs/design/calendar.md.
 ColumnLayout {
     id: today
@@ -276,7 +276,7 @@ ColumnLayout {
 
             objectName: "summaryView"
             Layout.fillWidth: false
-            Layout.preferredWidth: today.width * 0.36
+            Layout.preferredWidth: today.width * 0.42
             Layout.fillHeight: true
             contentHeight: summary.implicitHeight
             clip: true
@@ -287,6 +287,22 @@ ColumnLayout {
 
                 width: summaryView.width
                 spacing: today.style.unit * 0.3
+
+                MonthGrid {
+                    objectName: "month"
+                    Layout.fillWidth: true
+                    style: today.style
+                    day: today.day
+                    deadlines: today.deadlines
+                }
+
+                Agenda {
+                    objectName: "agenda"
+                    Layout.fillWidth: true
+                    style: today.style
+                    day: today.day
+                    deadlines: today.deadlines
+                }
 
                 SectionLabel {
                     visible: today.day.shownStart <= today.day.now
@@ -340,57 +356,6 @@ ColumnLayout {
                             color: today.style.dim
                             font.family: today.style.mono
                             font.pixelSize: today.style.unit * 0.55
-                        }
-                    }
-                }
-
-                SectionLabel {
-                    text: "EVENTS"
-                }
-
-                Text {
-                    visible: today.shownTimed.length === 0
-                    text: "nothing planned"
-                    color: today.style.dim
-                    font.family: today.style.geometric
-                    font.pixelSize: today.style.unit * 0.7
-                }
-
-                Repeater {
-                    model: today.shownTimed
-
-                    RowLayout {
-                        id: event
-
-                        required property var modelData
-                        readonly property bool past: modelData.end <= today.day.now
-                        readonly property bool current: modelData.start <= today.day.now && today.day.now < modelData.end
-
-                        Layout.fillWidth: true
-                        opacity: past ? 0.6 : 1
-                        spacing: today.style.unit * 0.6
-
-                        Text {
-                            text: today.clock(event.modelData.start)
-                            color: event.current ? today.style.accent : today.style.dim
-                            font.family: today.style.mono
-                            font.pixelSize: today.style.unit * 0.55
-                        }
-
-                        Text {
-                            Layout.fillWidth: true
-                            text: event.modelData.title
-                            elide: Text.ElideRight
-                            color: event.current ? today.style.accent : today.style.text
-                            font.family: today.style.geometric
-                            font.pixelSize: today.style.unit * 0.75
-                        }
-
-                        Text {
-                            text: `${today.clock(event.modelData.start)}–${today.clock(event.modelData.end)}`
-                            color: today.style.dim
-                            font.family: today.style.mono
-                            font.pixelSize: today.style.unit * 0.5
                         }
                     }
                 }

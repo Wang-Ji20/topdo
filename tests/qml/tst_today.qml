@@ -79,6 +79,50 @@ Item {
                 "allDay": false
             }
         ]
+        monthName: "November 2026"
+        month: [
+            {
+                "key": "2026-11-21",
+                "day": 21,
+                "inMonth": true,
+                "today": true,
+                "shown": true,
+                "busy": true
+            },
+            {
+                "key": "2026-11-22",
+                "day": 22,
+                "inMonth": true,
+                "today": false,
+                "shown": false,
+                "busy": false
+            }
+        ]
+        // Today, and the day of the CVPR deadline, 3 days from the real today.
+        agenda: [
+            {
+                "key": "2026-11-21",
+                "label": "Sat 21",
+                "relative": "today",
+                "events": [
+                    {
+                        "title": "Standup",
+                        "start": root.at(9, 30),
+                        "end": root.at(10, 0),
+                        "allDay": false,
+                        "location": "Room 2",
+                        "calendar": "Work",
+                        "colour": "#3366cc"
+                    }
+                ]
+            },
+            {
+                "key": Qt.formatDate(new Date(Date.now() + 3 * 86400000), "yyyy-MM-dd"),
+                "label": "Tue 24",
+                "relative": "",
+                "events": []
+            }
+        ]
         now: root.at(14, 32)
         next: 2
         countdown: "in 28 min"
@@ -175,6 +219,29 @@ Item {
                 saved[2]];
             compare(strip.labelled.map(event => event.title), ["Standup", "Review"], "Coffee's label would run into Standup's");
             fakeDay.events = saved;
+        }
+
+        function test_aClickOnTheMonthShowsTheDay() {
+            column.open = true;
+            waitForRendering(column);
+            const month = findChild(column, "month");
+            const sunday = findChild(month, "day-2026-11-22");
+            verify(findChild(findChild(month, "day-2026-11-21"), "eventDot").visible);
+            verify(!findChild(sunday, "eventDot").visible);
+            mouseClick(sunday);
+            compare(fakeDay.shownKey, "2026-11-22");
+            fakeDay.showToday();
+            column.open = false;
+        }
+
+        function test_agendaListsEventsAndDeadlines() {
+            column.open = true;
+            const agenda = findChild(column, "agenda");
+            const first = findChild(agenda, "agenda-2026-11-21");
+            compare(findChild(first, "eventDetail").text, "Room 2 · Work");
+            const key = deadlineModel.upcoming[0].key;
+            compare(findChild(agenda, `agenda-${key}`).due.map(deadline => deadline.title), ["CVPR submission"]);
+            column.open = false;
         }
 
         function test_writesDurations() {

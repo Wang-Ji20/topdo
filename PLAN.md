@@ -127,7 +127,7 @@ long term.
 - [x] `src/calendar/`: the folded timeline; location, calendar and colour of an event.
 - [x] `TodayModel`: a shown day, the month's marks, the 7-day agenda.
 - [x] The open column: Page Up, Page Down and Esc; the folded timeline.
-- [ ] The open column: the month and the agenda; events in their calendar's colour.
+- [x] The open column: the month and the agenda; events in their calendar's colour.
 - [ ] At rest: the next event of the coming days when today has none left.
 
 ## Milestone 12: the project column as a GTD system
