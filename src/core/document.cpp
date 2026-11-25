@@ -36,6 +36,10 @@ Book hotel +Holiday p:1
 Blank lines are kept but aren't todos. Done todos stay in the file until
 you delete them.
 
+`ddl.txt`, if there is one, holds deadlines: a date, then a title, one
+per line, such as `2026-12-08 CVPR submission @paper`. `rec:yearly`
+repeats a date every year; `x ` in front marks one done.
+
 All the rules: https://github.com/Wang-Ji20/topdo/blob/main/docs/design/format.md
 )");
 }

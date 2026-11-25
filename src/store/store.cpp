@@ -132,6 +132,8 @@ std::expected<Document, QString> load(const QString &path) {
     return parse(file.readAll());
 }
 
+QString deadlineFilePath(const QString &dir) { return dir + u"/ddl.txt"; }
+
 std::expected<void, QString> save(const QString &path, const Document &document) {
     const QString dir = QFileInfo(path).absolutePath();
     if (!QDir().mkpath(dir)) {

@@ -48,6 +48,10 @@ std::expected<void, QString> saveFolds(const QString &path, const Folds &folds);
 // The todo file in a todo folder.
 QString todoFilePath(const QString &dir);
 
+// The deadlines file in a todo folder: ddl.txt, read and written with load(), save() and
+// update() as the todo file is. See docs/design/deadlines.md.
+QString deadlineFilePath(const QString &dir);
+
 // Reads a todo file. A missing file reads as an empty document; the first save creates it.
 std::expected<Document, QString> load(const QString &path);
 

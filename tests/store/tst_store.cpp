@@ -71,6 +71,8 @@ class TestStore : public QObject {
         QCOMPARE(topdo::loadFolds(path), folds);
     }
 
+    void namesTheDeadlineFile() { QCOMPARE(topdo::deadlineFilePath("/x"), QString("/x/ddl.txt")); }
+
     void namesTheTodoFile() { QCOMPARE(topdo::todoFilePath("/x"), QString("/x/todo.txt")); }
 
     void savesAndLoads() {

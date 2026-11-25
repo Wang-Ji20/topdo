@@ -1,5 +1,7 @@
 # Pure functions on value types: no QObject, no I/O. See docs/architecture.md.
 add_library(topdocore STATIC
+    deadlines.cpp
+    deadlines.h
     document.cpp
     document.h
     edits.cpp
