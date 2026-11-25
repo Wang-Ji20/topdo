@@ -1,11 +1,13 @@
 #include "activity.h"
 
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMap>
 
 #include <algorithm>
+#include <array>
 
 namespace topdo {
 
@@ -120,6 +122,43 @@ void addTitles(QMap<QString, qint64> &into, const QMap<QString, qint64> &titles)
     }
 }
 
+// A slot's apps: the one with the most time, and the next one if it has enough time of its own.
+QStringList slotApps(const Slot &slot) {
+    QList<std::pair<QString, qint64>> ranked;
+    for (const auto &[app, seconds] : slot.apps.asKeyValueRange()) {
+        ranked.append({app, seconds});
+    }
+    // Most time first; equal times by name, as the map gives them.
+    std::ranges::stable_sort(ranked, std::ranges::greater{}, &std::pair<QString, qint64>::second);
+    QStringList apps{ranked.first().first};
+    if (ranked.size() > 1 && ranked.at(1).second >= ActiveSeconds) {
+        apps.append(ranked.at(1).first);
+    }
+    return apps;
+}
+
+bool overlaps(const ActivityBlock &a, const ActivityBlock &b) {
+    return a.start < b.end && b.start < a.end;
+}
+
+// Lays out blocks sorted by start in two lanes: each takes the first lane free at its start, and
+// is shared if it overlaps another block. At most two blocks cover any moment, so two lanes do.
+QList<ActivityBlock> laidOut(QList<ActivityBlock> blocks) {
+    std::array<QDateTime, 2> laneEnds;
+    for (ActivityBlock &block : blocks) {
+        const bool firstFree = !laneEnds[0].isValid() || laneEnds[0] <= block.start;
+        block.lane = firstFree ? 0 : 1;
+        laneEnds.at(block.lane) = block.end;
+    }
+    for (ActivityBlock &block : blocks) {
+        const auto other = [&block](const ActivityBlock &each) {
+            return &each != &block && overlaps(each, block);
+        };
+        block.shared = std::ranges::any_of(blocks, other);
+    }
+    return blocks;
+}
+
 } // namespace
 
 QByteArray dayQuery(QDate day) {
@@ -166,41 +205,47 @@ QString shortTitle(const QString &title) {
 QList<ActivityBlock> activityBlocks(const QList<Span> &spans, QDate day) {
     const QList<Slot> daySlots = slotsOf(spans, day);
     QList<Growing> growing;
+    QHash<QString, qsizetype> latest; // the last block of each app, an index into growing
     for (qsizetype i = 0; i < daySlots.size(); ++i) {
         const Slot &slot = daySlots.at(i);
         if (slot.total < ActiveSeconds) {
             continue;
         }
-        const QString app = most(slot.apps);
-        const qint64 active = std::min(slot.total, SlotSeconds); // overlapping records count once
-        if (!growing.isEmpty() && growing.last().block.app == app &&
-            growing.last().lastSlot == i - 1) {
-            Growing &current = growing.last();
-            current.block.end = slot.last;
-            current.block.activeSeconds += active;
-            current.lastSlot = i;
-            addTitles(current.titles, slot.titles.value(app));
-            continue;
+        for (const QString &app : slotApps(slot)) {
+            const qint64 active = std::min(slot.apps.value(app), SlotSeconds);
+            const auto open = latest.constFind(app);
+            if (open != latest.cend() && growing.at(*open).lastSlot == i - 1) {
+                Growing &current = growing[*open];
+                current.block.end = slot.last;
+                current.block.activeSeconds += active;
+                current.lastSlot = i;
+                addTitles(current.titles, slot.titles.value(app));
+                continue;
+            }
+            latest.insert(app, growing.size());
+            growing.append({
+                .block =
+                    {
+                        .start = slot.first,
+                        .end = slot.last,
+                        .app = app,
+                        .title = {},
+                        .activeSeconds = active,
+                        .lane = 0,
+                        .shared = false,
+                    },
+                .lastSlot = i,
+                .titles = slot.titles.value(app),
+            });
         }
-        growing.append({
-            .block =
-                {
-                    .start = slot.first,
-                    .end = slot.last,
-                    .app = app,
-                    .title = {},
-                    .activeSeconds = active,
-                },
-            .lastSlot = i,
-            .titles = slot.titles.value(app),
-        });
     }
     QList<ActivityBlock> result;
     for (Growing &each : growing) {
         each.block.title = shortTitle(most(each.titles));
         result.append(each.block);
     }
-    return result;
+    std::ranges::stable_sort(result, {}, &ActivityBlock::start);
+    return laidOut(result);
 }
 
 QList<AppTime> appTimes(const QList<Span> &spans, QDate day) {

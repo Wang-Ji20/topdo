@@ -59,7 +59,18 @@ Item {
                 "title": "topdo",
                 "start": root.at(9, 0),
                 "end": root.at(11, 20),
-                "active": 7800
+                "active": 7800,
+                "lane": 0,
+                "shared": true
+            },
+            {
+                "app": "Edge",
+                "title": "docs",
+                "start": root.at(10, 0),
+                "end": root.at(10, 30),
+                "active": 1200,
+                "lane": 1,
+                "shared": true
             }
         ]
         property var apps: [
@@ -127,6 +138,17 @@ Item {
             compare(view.yOf(root.at(12, 0)), view.hourHeight * 12);
             compare(view.yOf(root.at(23, 59)) < view.contentHeight, true);
             verify(view.contentY > 0, "now is in view, not midnight");
+            column.open = false;
+        }
+
+        function test_overlappingBlocksSitSideBySide() {
+            column.open = true;
+            const view = findChild(column, "dayView");
+            const konsole = findChild(view, "block-Konsole");
+            const edge = findChild(view, "block-Edge");
+            verify(konsole.width < view.laneWidth / 2 + 1, "half the lane");
+            compare(edge.width, konsole.width);
+            verify(edge.x >= konsole.x + konsole.width, "Edge to the right of Konsole");
             column.open = false;
         }
 

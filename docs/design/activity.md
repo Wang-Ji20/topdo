@@ -39,11 +39,18 @@ check against the ActivityWatch web view:
 
 1. Cut the day into 15-minute **slots**.
 2. A slot is **active** if the records in it add up to at least 5
-   minutes. Its app is the one with the most time in it.
-3. Neighbouring active slots with the same app form one block.
+   minutes. Its apps are the one with the most time in it and, if it
+   has at least 5 minutes too, the one with the second most: work that
+   switches between two windows, an editor and a browser, shows both.
+3. Neighbouring active slots that share an app form one block of that
+   app, so at most two blocks cover any moment. A block's active time
+   is its app's time in its slots.
 4. A block's title is the window title with the most time in the block,
    cut at the first ` - ` or ` — `: `CVPR2027_AidWalk - Overleaf - Edge`
    becomes `CVPR2027_AidWalk`.
+5. Blocks that overlap share the actual lane: the earlier one takes
+   the left half, the other the right half. A block that overlaps no
+   other takes the whole lane.
 
 ```
 records  |edge·edge·konsole·edge·edge|edge·edge·edge|      |konsole·konsole|
@@ -95,6 +102,7 @@ last part `app` is skipped: `org.kde.kdeconnect.app` is `Kdeconnect`.
 |---|---|
 | Query the server for today, every 30 seconds | Read its SQLite database: an internal schema |
 | 15-minute slots, 5 active minutes, the top app | Every record as a bar: noise |
+| Up to two apps per slot, side by side | One app per slot: a stretch of switching between an editor and a browser showed only one of them |
 
 ## Open questions
 

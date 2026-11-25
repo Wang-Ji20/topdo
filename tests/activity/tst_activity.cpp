@@ -156,7 +156,9 @@ class TestActivity : public QObject {
                 .end = at(10, 25),
                 .app = "Microsoft-edge",
                 .title = "paper",
-                .activeSeconds = 23LL * 60,
+                .activeSeconds = 22LL * 60, // its own time: the glance at Konsole isn't Edge's
+                .lane = 0,
+                .shared = false,
             },
             {
                 .start = at(10, 50),
@@ -164,9 +166,46 @@ class TestActivity : public QObject {
                 .app = "Konsole",
                 .title = "fish",
                 .activeSeconds = 20LL * 60,
+                .lane = 0,
+                .shared = false,
             },
         };
         QCOMPARE(topdo::activityBlocks(spans, testDay()), expected);
+    }
+
+    void showsTwoAppsSideBySide() {
+        const QList<Span> spans{
+            span("com.microsoft.VSCode", "main.cpp - topdo", at(9, 0), 8),
+            span("microsoft-edge", "docs - Qt", at(9, 8), 6),
+            span("com.microsoft.VSCode", "main.cpp - topdo", at(9, 15), 15),
+            span("org.kde.konsole", "fish", at(9, 30), 15),
+        };
+
+        const QList<ActivityBlock> blocks = topdo::activityBlocks(spans, testDay());
+
+        QCOMPARE(blocks.size(), 3);
+        QCOMPARE(blocks.at(0).app, QString("VSCode"));
+        QCOMPARE(blocks.at(0).end, at(9, 30));
+        QCOMPARE(blocks.at(0).lane, 0);
+        QCOMPARE(blocks.at(1).app, QString("Microsoft-edge"));
+        QCOMPARE(blocks.at(1).end, at(9, 14));
+        QCOMPARE(blocks.at(1).lane, 1);
+        QVERIFY(blocks.at(0).shared && blocks.at(1).shared);
+        QCOMPARE(blocks.at(2).app, QString("Konsole"));
+        QCOMPARE(blocks.at(2).lane, 0);
+        QVERIFY(!blocks.at(2).shared);
+    }
+
+    void needsFiveMinutesForASecondApp() {
+        const QList<Span> spans{
+            span("com.microsoft.VSCode", "main.cpp", at(9, 0), 11),
+            span("microsoft-edge", "docs", at(9, 11), 4),
+        };
+
+        const QList<ActivityBlock> blocks = topdo::activityBlocks(spans, testDay());
+
+        QCOMPARE(blocks.size(), 1);
+        QCOMPARE(blocks.first().app, QString("VSCode"));
     }
 
     void skipsSlotsWithLittleTime() {
@@ -205,8 +244,9 @@ class TestActivity : public QObject {
         QCOMPARE(topdo::appTimes(spans, testDay()), expected);
     }
 
-    // Blocks are sorted, never overlap, stay within the day, and hold no more time than their
-    // length or than the records do.
+    // Blocks are sorted, stay within the day, and hold no more time than their length or than
+    // the records do. At most two cover any moment; blocks of one lane never overlap, and a block
+    // is shared exactly when it overlaps another.
     void blocksAreOrderedAndHonest() {
         // Overlapping records can fill the first and the last slot beyond the block's length.
         constexpr qint64 Overlap = 2LL * 15 * 60;
@@ -223,7 +263,18 @@ class TestActivity : public QObject {
                 QVERIFY2(at(0) <= block.start && block.start < block.end, where);
                 QVERIFY2(block.end <= at(0).addDays(1), where);
                 QVERIFY2(block.activeSeconds <= block.start.secsTo(block.end) + Overlap, where);
-                QVERIFY2(b == 0 || blocks.at(b - 1).end <= block.start, where);
+                QVERIFY2(b == 0 || blocks.at(b - 1).start <= block.start, where);
+                int covering = 0; // the blocks that cover the moment this one starts
+                bool overlapsAnother = false;
+                for (qsizetype o = 0; o < blocks.size(); ++o) {
+                    const ActivityBlock &other = blocks.at(o);
+                    const bool overlap = other.start < block.end && block.start < other.end;
+                    covering += other.start <= block.start && block.start < other.end ? 1 : 0;
+                    overlapsAnother = overlapsAnother || (o != b && overlap);
+                    QVERIFY2(o == b || !overlap || other.lane != block.lane, where);
+                }
+                QVERIFY2(covering <= 2, where);
+                QVERIFY2(block.shared == overlapsAnother, where);
                 active += block.activeSeconds;
             }
             QVERIFY2(active <= secondsWithin(spans), where);

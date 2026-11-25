@@ -117,9 +117,13 @@ Flickable {
 
                 required property var modelData
 
-                x: view.rulerWidth + view.laneWidth + view.style.unit * 0.8
+                objectName: "block-" + modelData.app
+                // Overlapping blocks take half the lane each, side by side.
+                readonly property real half: (view.laneWidth - view.style.unit * 0.2) / 2
+
+                x: view.rulerWidth + view.laneWidth + view.style.unit * 0.8 + (modelData.shared ? modelData.lane * (half + view.style.unit * 0.2) : 0)
                 y: view.yOf(modelData.start)
-                width: view.laneWidth
+                width: modelData.shared ? half : view.laneWidth
                 height: Math.max(2, view.yOf(modelData.end) - y)
                 radius: view.style.unit * 0.2
                 color: view.style.withAlpha(view.style.text, 0.14)

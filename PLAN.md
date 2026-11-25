@@ -102,3 +102,12 @@ long term.
 - [x] Plan for today: `core` edit, Ctrl+T, the day's todos in the today column.
 - [x] Done dots: `core` counts per day, the grid in the open today column.
 - [ ] Check dragging, the plan and the dots in the real top bar.
+
+## Milestone 10: a clearer today column, folding, deadlines
+
+- [x] ActivityWatch: up to two apps per slot, overlapping blocks side by side.
+- [ ] ActivityWatch: a colour per app, from the theme, the summary bars as legend.
+- [ ] The today column at rest: the date and the time.
+- [ ] The todo column: fold groups and subtasks.
+- [ ] Deadlines: `ddl.txt` in the todo folder, entered in the panel, the
+      nearest on the today column at rest.

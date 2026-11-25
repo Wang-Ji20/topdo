@@ -27,7 +27,8 @@ class TodayModel : public QObject {
     Q_PROPERTY(QString countdown READ countdown NOTIFY changed)
     // Whether ActivityWatch answered the last query.
     Q_PROPERTY(bool tracked READ tracked NOTIFY changed)
-    // One map per block of the day: app, title, start, end (QDateTime) and active (seconds).
+    // One map per block of the day: app, title, start, end (QDateTime), active (seconds), and
+    // lane (0 or 1) and shared, for blocks that overlap.
     Q_PROPERTY(QVariantList activity READ activity NOTIFY changed)
     // One map per app, most time first: app and seconds.
     Q_PROPERTY(QVariantList apps READ apps NOTIFY changed)

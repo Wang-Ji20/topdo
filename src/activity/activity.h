@@ -28,6 +28,8 @@ struct ActivityBlock {
     QString app;   // appName() of the app
     QString title; // shortTitle() of the window with the most time in the block
     qint64 activeSeconds = 0;
+    int lane = 0;        // 0 or 1: the half of the lane it takes while it overlaps another block
+    bool shared = false; // whether it overlaps another block
 
     friend bool operator==(const ActivityBlock &, const ActivityBlock &) = default;
 };
@@ -53,8 +55,10 @@ QString appName(const QString &app);
 // A window title cut at the first " - " or " — ": "paper.tex - Overleaf" is "paper.tex".
 QString shortTitle(const QString &title);
 
-// The blocks of `day`: 15-minute slots with at least 5 minutes of records, each led by its app
-// with the most time, neighbouring slots of one app merged. Sorted, never overlapping.
+// The blocks of `day`: 15-minute slots with at least 5 minutes of records, each with its app with
+// the most time and a second app with at least 5 minutes, neighbouring slots of one app merged,
+// laid out in two lanes. Sorted by start; at most two cover any moment. See
+// docs/design/activity.md, "From records to blocks".
 QList<ActivityBlock> activityBlocks(const QList<Span> &spans, QDate day);
 
 // The time per app within `day`, most first; apps with equal time by name.

@@ -27,6 +27,8 @@ QVariantMap blockMap(const ActivityBlock &block) {
         {QStringLiteral("start"), block.start.toLocalTime()},
         {QStringLiteral("end"), block.end.toLocalTime()},
         {QStringLiteral("active"), block.activeSeconds},
+        {QStringLiteral("lane"), block.lane},
+        {QStringLiteral("shared"), block.shared},
     };
 }
 
