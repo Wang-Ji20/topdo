@@ -357,25 +357,33 @@ FocusScope {
             // it go, which fought the binding. Set only during a drag; see startDrag().
             currentIndex: -1
             boundsBehavior: Flickable.StopAtBounds
-            section.property: "section"
-            // A group's heading: a click folds or unfolds the group.
-            section.delegate: Text {
+            // No headings while typing: the matches show as one list. Switching the property off,
+            // not hiding the headings, because a ListView places a heading once and never sees its
+            // height change: a heading that grew back would cover the rows under it.
+            section.property: column.typed === "" ? "section" : ""
+            // A group's heading: a click folds or unfolds the group. Its height never changes.
+            section.delegate: Item {
                 id: heading
 
                 required property string section
                 readonly property bool folded: column.todos.foldedGroups.includes(section)
 
                 width: ListView.view.width
-                visible: column.typed === "" && section !== ""
-                height: visible ? implicitHeight + column.style.unit * 0.9 : 0
-                verticalAlignment: Text.AlignBottom
-                bottomPadding: column.style.unit * 0.25
-                leftPadding: column.style.unit * 0.45
-                text: (folded ? "▸ " : "▾ ") + section.toUpperCase()
-                color: column.style.dim
-                font.family: column.style.mono
-                font.pixelSize: column.style.unit * 0.55
-                font.letterSpacing: column.style.unit * 0.1
+                height: section === "" ? 0 : label.implicitHeight + column.style.unit * 0.9
+                visible: section !== ""
+
+                Text {
+                    id: label
+
+                    anchors.bottom: parent.bottom
+                    bottomPadding: column.style.unit * 0.25
+                    leftPadding: column.style.unit * 0.45
+                    text: (heading.folded ? "▸ " : "▾ ") + heading.section.toUpperCase()
+                    color: column.style.dim
+                    font.family: column.style.mono
+                    font.pixelSize: column.style.unit * 0.55
+                    font.letterSpacing: column.style.unit * 0.1
+                }
 
                 MouseArea {
                     anchors.fill: parent

@@ -219,6 +219,31 @@ Item {
             compare(file(), root.example, "folding never touches the file");
         }
 
+        // Pairs of rows or group headings that cover each other in the list.
+        function overlaps(): list<string> {
+            const list = findChild(panel, "todoList");
+            const items = list.contentItem.children.filter(item => item.visible && item.height > 0 && item.objectName !== "dropLine");
+            items.sort((a, b) => a.y - b.y);
+            const found = [];
+            for (let i = 1; i < items.length; ++i) {
+                const above = items[i - 1];
+                if (items[i].y < above.y + above.height - 0.5) {
+                    found.push(`${above.title ?? above.section} / ${items[i].title ?? items[i].section}`);
+                }
+            }
+            return found;
+        }
+
+        // A heading hidden while typing, after a fold, came back over the first row.
+        function test_headingsNeverCoverRows() {
+            const steps = [() => todoModel.setGroupFolded("Holiday", true), () => todoModel.setGroupFolded("Holiday", false), () => type("x"), () => keyClick(Qt.Key_Backspace), () => todoModel.setGroupFolded("Holiday", true), () => keyClick(Qt.Key_H, Qt.ControlModifier), () => type("b"), () => keyClick(Qt.Key_Backspace), () => todoModel.setGroupFolded("Holiday", false)];
+            steps.forEach((step, i) => {
+                step();
+                waitForRendering(panel);
+                compare(overlaps(), [], `after step ${i}`);
+            });
+        }
+
         function test_typingShowsFoldedMatches() {
             todoModel.setGroupFolded("Holiday", true);
             type("hotel");
