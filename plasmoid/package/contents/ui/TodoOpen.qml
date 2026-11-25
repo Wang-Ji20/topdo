@@ -120,7 +120,8 @@ FocusScope {
         }
     }
 
-    function startDrag(number: int, depth: int, x: real) {
+    function startDrag(row: int, number: int, depth: int, x: real) {
+        list.currentIndex = row; // the view keeps its current item, so the dragged delegate lives
         column.dragNumber = number;
         column.dragDepth = depth;
         column.dragStartX = x;
@@ -157,6 +158,7 @@ FocusScope {
         }
         column.dragNumber = -1;
         column.dropDepth = -1;
+        list.currentIndex = -1;
         input.forceActiveFocus();
     }
 
@@ -327,7 +329,9 @@ FocusScope {
             Layout.fillHeight: true
             clip: true
             model: column.todos
-            currentIndex: column.highlight < count ? column.highlight : -1
+            // Not bound to the highlight: a view moves its current index itself when rows above
+            // it go, which fought the binding. Set only during a drag; see startDrag().
+            currentIndex: -1
             boundsBehavior: Flickable.StopAtBounds
             section.property: "section"
             section.delegate: Text {
@@ -467,8 +471,7 @@ FocusScope {
                     }
                 }
 
-                // A click ticks; a press and a move drags. The dragged row stays highlighted, so it
-                // stays the view's current item and its delegate lives while the list scrolls.
+                // A click ticks; a press and a move drags.
                 MouseArea {
                     property point pressedAt
                     property bool dragged: false
@@ -495,7 +498,7 @@ FocusScope {
                             dragged = true;
                             column.highlight = row.index;
                             const start = mapToItem(list.contentItem, pressedAt.x, pressedAt.y);
-                            column.startDrag(row.number, row.depth, start.x);
+                            column.startDrag(row.index, row.number, row.depth, start.x);
                         }
                         if (column.dragNumber >= 0) {
                             column.dragOver();
