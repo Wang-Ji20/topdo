@@ -40,11 +40,15 @@ these lists, so other apps can filter them too. The rules are in
 A todo is a **next action** if it is open, neither `@waiting` nor
 `@someday`, and one of:
 
-- the first open step of a project's current milestone (the current
-  milestone is its first open top-level todo that isn't `@waiting` or
-  `@someday`); if that milestone has no open steps, the milestone itself;
-- a top-level todo without a project that has a context: a single task
-  that has been sorted.
+- in a project, the current milestone (its first open top-level todo
+  that isn't `@waiting` or `@someday`) if it has no open steps; otherwise
+  its first step that isn't `@waiting` or `@someday`, found the same way
+  down that step's own subtasks;
+- a top-level todo without a project that has a context, a single task
+  that has been sorted, or its first such subtask, the same way.
+
+If the current milestone has open steps and all of them wait, the
+project has no next action.
 
 A project with open todos but no next action, because everything left is
 waiting, is **stalled**. The review lists stalled projects first.

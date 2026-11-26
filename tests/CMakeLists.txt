@@ -24,6 +24,7 @@ topdo_add_test(tst_store store/tst_store.cpp)
 topdo_add_test(tst_cli cli/tst_cli.cpp)
 topdo_add_test(tst_query core/tst_query.cpp)
 topdo_add_test(tst_folds core/tst_folds.cpp)
+topdo_add_test(tst_gtd core/tst_gtd.cpp)
 topdo_add_test(tst_deadlines core/tst_deadlines.cpp)
 topdo_add_test(tst_merge core/tst_merge.cpp)
 

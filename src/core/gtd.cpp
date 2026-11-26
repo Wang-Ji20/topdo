@@ -1,0 +1,114 @@
+#include "gtd.h"
+#include "query.h"
+
+#include <algorithm>
+
+namespace topdo {
+
+namespace {
+
+bool isOpenIn(const Todo &todo, qsizetype section) { return !todo.done && todo.section == section; }
+
+// The next action at or under an actionable todo: itself if it has no open subtasks, otherwise
+// the next action of its first actionable subtask.
+std::optional<qsizetype> actionUnder(const TodoList &list, qsizetype todo) {
+    const QList<qsizetype> subtasks = subtasksOf(list, todo);
+    const auto isOpen = [&list](qsizetype each) { return !list.todos.at(each).done; };
+    if (std::ranges::none_of(subtasks, isOpen)) {
+        return todo;
+    }
+    const auto isAction = [&list](qsizetype each) { return isActionable(list.todos.at(each)); };
+    const auto first = std::ranges::find_if(subtasks, isAction);
+    if (first == subtasks.end()) {
+        return std::nullopt; // what is left waits
+    }
+    return actionUnder(list, *first);
+}
+
+} // namespace
+
+QList<qsizetype> inboxTodos(const TodoList &list) {
+    QList<qsizetype> inbox;
+    for (qsizetype i = 0; i < list.todos.size(); ++i) {
+        const Todo &todo = list.todos.at(i);
+        if (!todo.done && todo.parent < 0 && todo.projects.isEmpty() && todo.contexts.isEmpty()) {
+            inbox.append(i);
+        }
+    }
+    return inbox;
+}
+
+QList<qsizetype> waitingTodos(const TodoList &list, QDate today) {
+    QList<qsizetype> waiting;
+    for (qsizetype i = 0; i < list.todos.size(); ++i) {
+        const Todo &todo = list.todos.at(i);
+        if (!todo.done && isWaiting(todo)) {
+            waiting.append(i);
+        }
+    }
+    const auto isPast = [&list, today](qsizetype each) {
+        const std::optional<QDate> followUp = list.todos.at(each).followUp;
+        return followUp && *followUp <= today;
+    };
+    std::ranges::stable_partition(waiting, isPast);
+    return waiting;
+}
+
+QList<qsizetype> somedayTodos(const TodoList &list) {
+    QList<qsizetype> someday;
+    for (qsizetype i = 0; i < list.todos.size(); ++i) {
+        const Todo &todo = list.todos.at(i);
+        if (!todo.done && isSomeday(todo)) {
+            someday.append(i);
+        }
+    }
+    return someday;
+}
+
+std::optional<qsizetype> nextActionOf(const TodoList &list, qsizetype section) {
+    const QList<qsizetype> milestones = milestonesOf(list, section);
+    const auto isAction = [&list](qsizetype each) { return isActionable(list.todos.at(each)); };
+    const auto current = std::ranges::find_if(milestones, isAction);
+    if (current == milestones.end()) {
+        return std::nullopt;
+    }
+    return actionUnder(list, *current);
+}
+
+QList<qsizetype> nextActions(const TodoList &list) {
+    QList<qsizetype> actions;
+    for (qsizetype section = 1; section < list.sections.size(); ++section) {
+        const std::optional<qsizetype> action = nextActionOf(list, section);
+        if (action) {
+            actions.append(*action);
+        }
+    }
+    for (const qsizetype milestone : milestonesOf(list, 0)) {
+        const Todo &todo = list.todos.at(milestone);
+        if (!isActionable(todo) || todo.contexts.isEmpty()) {
+            continue;
+        }
+        const std::optional<qsizetype> action = actionUnder(list, milestone);
+        if (action) {
+            actions.append(*action);
+        }
+    }
+    return actions;
+}
+
+bool isSomedayProject(const TodoList &list, qsizetype section) {
+    const auto isOpen = [section](const Todo &todo) { return isOpenIn(todo, section); };
+    const auto isOpenNotSomeday = [section](const Todo &todo) {
+        return isOpenIn(todo, section) && !isSomeday(todo);
+    };
+    return std::ranges::any_of(list.todos, isOpen) &&
+           std::ranges::none_of(list.todos, isOpenNotSomeday);
+}
+
+bool isStalled(const TodoList &list, qsizetype section) {
+    const auto isOpen = [section](const Todo &todo) { return isOpenIn(todo, section); };
+    return std::ranges::any_of(list.todos, isOpen) && !isSomedayProject(list, section) &&
+           !nextActionOf(list, section);
+}
+
+} // namespace topdo

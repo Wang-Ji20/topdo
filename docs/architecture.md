@@ -81,6 +81,12 @@ the list as `topdo list` does, for the CLI and the MCP server. The rules for whe
 [design/format.md](design/format.md), rules 12 to 16. The line rules that
 both `findTodos` and the edits use live in one place, `todoline.h`.
 
+`gtd.h` sorts the todos into the lists of GTD ([design/gtd.md](design/gtd.md)):
+`inboxTodos`, `waitingTodos`, `somedayTodos`, `nextActionOf` (a project's
+next action), `nextActions`, and `isStalled` and `isSomedayProject` for a
+project. `isActionable` in `todos.h` says whether an open todo is one to
+act on, neither `@waiting` nor `@someday`.
+
 **store** owns the file on disk and the config file. It holds no state:
 
 | Function | Does |

@@ -8,6 +8,8 @@ add_library(topdocore STATIC
     edits.h
     folds.cpp
     folds.h
+    gtd.cpp
+    gtd.h
     merge.cpp
     merge.h
     query.cpp

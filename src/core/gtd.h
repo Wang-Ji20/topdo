@@ -1,0 +1,40 @@
+#pragma once
+
+#include "todos.h"
+
+#include <QDate>
+#include <QList>
+
+#include <optional>
+
+namespace topdo {
+
+// The lists of GTD (Getting Things Done) over a todo list; see docs/design/gtd.md. A project is a
+// section other than section 0, the todos without a project. Every list holds indexes into
+// list.todos, in file order unless it says otherwise.
+
+// The inbox: open top-level todos with no +project and no @context.
+QList<qsizetype> inboxTodos(const TodoList &list);
+
+// The open @waiting todos: those past their follow-up date (on or before `today`) first.
+QList<qsizetype> waitingTodos(const TodoList &list, QDate today);
+
+// The open @someday todos.
+QList<qsizetype> somedayTodos(const TodoList &list);
+
+// A project's next action: the current milestone (its first actionable top-level todo), or, if
+// that has open subtasks, the first actionable one of them, the same way down. Nothing if there
+// is no actionable milestone, or the current one's open subtasks all wait.
+std::optional<qsizetype> nextActionOf(const TodoList &list, qsizetype section);
+
+// Every next action: each project's, in project order, then those of the actionable top-level
+// todos without a project that have a context, found the same way down their subtasks.
+QList<qsizetype> nextActions(const TodoList &list);
+
+// Whether a project has open todos and all of them are @someday.
+bool isSomedayProject(const TodoList &list, qsizetype section);
+
+// Whether a project has open todos, isn't a someday project, and has no next action.
+bool isStalled(const TodoList &list, qsizetype section);
+
+} // namespace topdo

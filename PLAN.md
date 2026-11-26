@@ -136,7 +136,7 @@ long term.
 - [x] Decide the design: [docs/design/gtd.md](docs/design/gtd.md) and
       format.md rules 18 to 20.
 - [x] `core`: `@waiting`, `@someday`, `wait:`; the badge skips them; the toggle edits.
-- [ ] `core`: the GTD lists: inbox, next actions, stalled and someday projects.
+- [x] `core`: the GTD lists: inbox, next actions, stalled and someday projects.
 - [ ] `core`: a project's progress, done per week; renaming a project in todo.txt and ddl.txt.
 - [ ] `TodoModel` views; Ctrl+W and Ctrl+M in every todo list.
 - [ ] The open project column: the views, the project cards, editing a project.
