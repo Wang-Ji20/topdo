@@ -206,8 +206,8 @@ At rest, the project with the nearest deadline, or else the latest
 progress: its deadline, progress and next action, and the sizes of the
 GTD lists ([gtd.md](gtd.md)).
 Open, a GTD system ([gtd.md](gtd.md)): Page Up and Page Down step through
-the views, the project cards, next actions, waiting, someday and the
-inbox. A card shows a project's progress, done per week, deadline and
+the views, the project cards, next actions, waiting, someday, the inbox
+and the weekly review. A card shows a project's progress, done per week, deadline and
 next action; Enter opens the project's own list. Every list works like
 the todo column.
 

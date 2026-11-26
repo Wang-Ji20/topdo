@@ -56,6 +56,7 @@ Item {
             root.path = Fixture.write(root.file);
             todoModel.path = root.path;
             deadlineModel.path = Fixture.write("");
+            projectModel.reviewPath = Fixture.write("");
             panel.open(-1);
             panel.forceActiveFocus();
         }
@@ -109,7 +110,7 @@ Item {
             verify(/\nx \d{4}-\d{2}-\d{2} Write discussion p:1\n/.test(Fixture.read(root.path)), Fixture.read(root.path));
             keyClick(Qt.Key_PageUp);
             keyClick(Qt.Key_PageUp);
-            compare(column().listView, "inbox", "wraps around");
+            compare(column().view, 5, "wraps around to the review");
         }
 
         function test_addsInAView() {
@@ -148,6 +149,27 @@ Item {
             keyClick(Qt.Key_Return);
             verify(/-12-08 CVPR \+AidWalk\n$/.test(Fixture.read(deadlineModel.path)), Fixture.read(deadlineModel.path));
             compare(projectModel.cards[0].deadline.title, "CVPR");
+        }
+
+        function test_weeklyReview() {
+            keyClick(Qt.Key_2);
+            keyClick(Qt.Key_PageUp); // the review, last
+            const review = findChild(panel, "reviewView");
+            verify(review !== null);
+            compare(findChild(review, "lastReview").text, "no review yet");
+            verify(review.steps[0].done, "no inbox: every todo has a project");
+            verify(!review.steps[3].done);
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Return); // Someday/Maybe
+            compare(column().view, 3);
+            keyClick(Qt.Key_Escape);
+            compare(column().view, 5, "Esc comes back to the review");
+            verify(findChild(panel, "reviewView").steps[3].done);
+            keyClick(Qt.Key_Return, Qt.ControlModifier);
+            compare(projectModel.reviewDays, 0);
+            compare(Fixture.read(projectModel.reviewPath), Qt.formatDate(new Date(), "yyyy-MM-dd") + "\n");
         }
 
         function test_escapeGoesBack() {

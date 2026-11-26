@@ -313,6 +313,14 @@ class TestTodoModel : public QObject {
         QCOMPARE(project.waitingCount(), 1);
         QCOMPARE(project.somedayCount(), 1);
 
+        QCOMPARE(project.stalled(), QStringList{"Visa"});
+        project.setReviewPath(fixture.dir.filePath("review"));
+        QCOMPARE(project.reviewDays(), -1);
+        project.markReviewed();
+        QCOMPARE(project.reviewDays(), 0);
+        QCOMPARE(readFile(fixture.dir.filePath("review")),
+                 QDate::currentDate().toString(Qt::ISODate).toUtf8() + "\n");
+
         QVERIFY(!project.rename("AidWalk", "Aid Walk"));
         QVERIFY(project.rename("AidWalk", "Walk"));
         QVERIFY(readFile(fixture.path).startsWith("Paper +Walk id:1\n"));

@@ -141,4 +141,5 @@ long term.
 - [x] `TodoModel` views; Ctrl+W and Ctrl+M in every todo list.
 - [x] The open project column: the views, the project cards, editing a project.
 - [x] Time per project from ActivityWatch; the column at rest.
-- [ ] The weekly review and its date.
+- [x] The weekly review and its date.
+- [ ] Check the project column in the real top bar.

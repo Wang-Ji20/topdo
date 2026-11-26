@@ -1,5 +1,6 @@
 #include "projectmodel.h"
 #include "gtd.h"
+#include "store.h"
 
 #include <QDate>
 
@@ -110,7 +111,10 @@ bool comesFirst(const QVariant &a, const QVariant &b) {
 
 } // namespace
 
-ProjectModel::ProjectModel(QObject *parent) : QObject(parent) {
+ProjectModel::ProjectModel(QObject *parent)
+    : QObject(parent),
+      m_reviewPath(defaultReviewFile()),
+      m_lastReview(loadReviewDate(m_reviewPath)) {
     connect(&m_activity, &ActivityWatch::changed, this, &ProjectModel::refresh);
     connect(&m_timeClock, &QTimer::timeout, this, &ProjectModel::fetchTime);
 }
@@ -128,6 +132,32 @@ void ProjectModel::setTrackTime(bool trackTime) {
     }
     Q_EMIT trackTimeChanged();
     refresh();
+}
+
+void ProjectModel::setReviewPath(const QString &path) {
+    if (path == m_reviewPath) {
+        return;
+    }
+    m_reviewPath = path;
+    m_lastReview = loadReviewDate(path);
+    Q_EMIT reviewChanged();
+}
+
+QString ProjectModel::lastReview() const {
+    return m_lastReview ? m_lastReview->toString(Qt::ISODate) : QString();
+}
+
+int ProjectModel::reviewDays() const {
+    return m_lastReview ? static_cast<int>(m_lastReview->daysTo(QDate::currentDate())) : -1;
+}
+
+void ProjectModel::markReviewed() {
+    const QDate today = QDate::currentDate();
+    if (!saveReviewDate(m_reviewPath, today)) {
+        return; // the date stays as it was; the review shows it
+    }
+    m_lastReview = today;
+    Q_EMIT reviewChanged();
 }
 
 // Asks for this week's records, from Monday to today.
@@ -204,6 +234,12 @@ void ProjectModel::refreshCards(const TodoList &list) {
     m_waiting = static_cast<int>(waiting.size());
     m_waitingPast = static_cast<int>(std::ranges::count_if(waiting, isPast));
     m_someday = static_cast<int>(somedayTodos(list).size());
+    m_stalled.clear();
+    for (qsizetype section = 1; section < list.sections.size(); ++section) {
+        if (isStalled(list, section)) {
+            m_stalled.append(list.sections.at(section).title);
+        }
+    }
 }
 
 void ProjectModel::refresh() {

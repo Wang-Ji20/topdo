@@ -71,6 +71,17 @@ class TestStore : public QObject {
         QCOMPARE(topdo::loadFolds(path), folds);
     }
 
+    void savesAndLoadsTheReviewDate() {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("state/topdo/review");
+        QVERIFY(!topdo::loadReviewDate(path).has_value());
+
+        QVERIFY(topdo::saveReviewDate(path, QDate(2026, 11, 26)).has_value());
+
+        QCOMPARE(readFile(path), QByteArray("2026-11-26\n"));
+        QCOMPARE(topdo::loadReviewDate(path), std::optional(QDate(2026, 11, 26)));
+    }
+
     void namesTheDeadlineFile() { QCOMPARE(topdo::deadlineFilePath("/x"), QString("/x/ddl.txt")); }
 
     void namesTheTodoFile() { QCOMPARE(topdo::todoFilePath("/x"), QString("/x/todo.txt")); }

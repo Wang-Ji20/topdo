@@ -99,6 +99,34 @@ std::expected<void, QString> saveFolds(const QString &path, const Folds &folds) 
     return {};
 }
 
+QString defaultReviewFile() {
+    const QString stateHome =
+        QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation);
+    return stateHome + u"/topdo/review";
+}
+
+std::optional<QDate> loadReviewDate(const QString &path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) {
+        return std::nullopt;
+    }
+    const QString text = QString::fromUtf8(file.readAll()).trimmed();
+    const QDate day = QDate::fromString(text, Qt::ISODate);
+    return day.isValid() ? std::optional(day) : std::nullopt;
+}
+
+std::expected<void, QString> saveReviewDate(const QString &path, QDate day) {
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QSaveFile file(path);
+    const QByteArray bytes = day.toString(Qt::ISODate).toUtf8() + '\n';
+    const bool written =
+        file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit();
+    if (!written) {
+        return std::unexpected(QStringLiteral("cannot write %1").arg(path));
+    }
+    return {};
+}
+
 std::expected<void, QString> saveToken(const QString &tokenFile, const QString &token) {
     QDir().mkpath(QFileInfo(tokenFile).absolutePath());
     QSaveFile file(tokenFile);

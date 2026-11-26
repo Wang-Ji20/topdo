@@ -3,10 +3,12 @@
 #include "document.h"
 #include "folds.h"
 
+#include <QDate>
 #include <QString>
 
 #include <expected>
 #include <functional>
+#include <optional>
 
 namespace topdo {
 
@@ -44,6 +46,16 @@ std::expected<Folds, QString> loadFolds(const QString &path);
 
 // Writes the folds file atomically, creating its folder if needed.
 std::expected<void, QString> saveFolds(const QString &path, const Folds &folds);
+
+// ~/.local/state/topdo/review: the day of the last weekly review, on this computer only, one
+// "YYYY-MM-DD" line. See docs/design/gtd.md, "Weekly review".
+QString defaultReviewFile();
+
+// The day in the review file; nothing for a missing file or one that holds no date.
+std::optional<QDate> loadReviewDate(const QString &path);
+
+// Writes the review file atomically, creating its folder if needed.
+std::expected<void, QString> saveReviewDate(const QString &path, QDate day);
 
 // The todo file in a todo folder.
 QString todoFilePath(const QString &dir);

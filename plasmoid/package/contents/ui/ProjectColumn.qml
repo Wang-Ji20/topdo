@@ -6,7 +6,8 @@ import io.github.wangji20.topdo
 
 // The project column. At rest, the project with the nearest deadline (or the latest progress):
 // its progress and next action, and the sizes of the GTD lists. Open, a GTD system: Page Up and Page Down step
-// through the views (the project cards, next actions, waiting, someday, the inbox), each a list
+// through the views (the project cards, next actions, waiting, someday, the inbox, the weekly
+// review), each but the cards and the review a list
 // that works like the todo column; Enter on a card opens that project's list, Esc comes back.
 // See docs/design/gtd.md and docs/design/project-today.md.
 FocusScope {
@@ -23,6 +24,12 @@ FocusScope {
     // The open view: an index into `views`, and the project opened from the cards, or empty.
     property int view: 0
     property string opened: ""
+    // The view to come back to with Esc from a list the review opened, or -1.
+    property int returnTo: -1
+    // Whether Someday/Maybe was opened since the last review: the review's fourth step.
+    property bool somedaySeen: false
+    // The review's steps not done yet.
+    readonly property int reviewSteps: [project.inboxCount > 0, project.stalled.length > 0, project.waitingPastCount > 0, !somedaySeen].filter(Boolean).length
     readonly property var views: [
         {
             "label": "PROJECTS",
@@ -48,18 +55,32 @@ FocusScope {
             "label": "INBOX",
             "name": "inbox",
             "count": column.project.inboxCount
+        },
+        {
+            "label": "REVIEW",
+            "name": "",
+            "count": column.reviewSteps
         }
     ]
     // The view name the list's TodoModel takes; see TodoModel::view.
     readonly property string listView: opened !== "" ? "+" + opened : views[view].name
     readonly property bool showsCards: view === 0 && opened === ""
+    readonly property bool showsReview: view === 5
     // The project the column at rest shows: the first card.
     readonly property var focal: project.cards.length > 0 ? project.cards[0] : null
     readonly property var focalDeadline: focal && focal.deadline.title !== undefined ? focal.deadline : null
 
     function stepView(by: int) {
-        column.view = (column.view + by + column.views.length) % column.views.length;
+        column.show((column.view + by + column.views.length) % column.views.length);
+        column.returnTo = -1;
+    }
+
+    function show(view: int) {
+        column.view = view;
         column.opened = "";
+        if (view === 3) {
+            column.somedaySeen = true;
+        }
     }
 
     function openProject(name: string) {
@@ -70,6 +91,7 @@ FocusScope {
     onOpenChanged: {
         column.opened = "";
         column.view = 0;
+        column.returnTo = -1;
         if (open) {
             column.forceActiveFocus();
         }
@@ -85,6 +107,9 @@ FocusScope {
             column.stepView(-1);
         } else if (event.key === Qt.Key_Escape && column.opened !== "") {
             column.opened = ""; // back to the cards, before the panel's step back
+        } else if (event.key === Qt.Key_Escape && column.returnTo >= 0) {
+            column.show(column.returnTo); // back to the review
+            column.returnTo = -1;
         } else {
             return; // on to the panel
         }
@@ -237,6 +262,14 @@ FocusScope {
         }
 
         Text {
+            objectName: "reviewAge"
+            text: column.project.reviewDays < 0 ? "no weekly review yet" : column.project.reviewDays === 0 ? "reviewed today" : `review ${column.project.reviewDays} days ago`
+            color: column.project.reviewDays < 0 || column.project.reviewDays > 7 ? column.style.late : column.style.dim
+            font.family: column.style.mono
+            font.pixelSize: column.style.unit * 0.55
+        }
+
+        Text {
             visible: column.focal !== null && column.focal.weekSeconds !== undefined
             text: visible ? `${column.style.duration(column.focal.weekSeconds)} on ${column.focal.name} this week` : ""
             color: column.style.dim
@@ -276,8 +309,8 @@ FocusScope {
                     MouseArea {
                         anchors.fill: parent
                         onClicked: {
-                            column.view = parent.index;
-                            column.opened = "";
+                            column.show(parent.index);
+                            column.returnTo = -1;
                         }
                     }
                 }
@@ -313,7 +346,7 @@ FocusScope {
             Layout.fillHeight: true
             focus: true
             active: column.open
-            sourceComponent: column.showsCards ? cardsView : listOfView
+            sourceComponent: column.showsCards ? cardsView : (column.showsReview ? reviewView : listOfView)
             onLoaded: (item as Item).forceActiveFocus()
         }
     }
@@ -327,6 +360,22 @@ FocusScope {
             project: column.project
             deadlines: column.deadlines
             onOpened: name => column.openProject(name)
+        }
+    }
+
+    Component {
+        id: reviewView
+
+        ReviewView {
+            focus: true
+            style: column.style
+            project: column.project
+            somedaySeen: column.somedaySeen
+            onStepOpened: view => {
+                column.show(view);
+                column.returnTo = 5;
+            }
+            onReviewed: column.somedaySeen = false
         }
     }
 

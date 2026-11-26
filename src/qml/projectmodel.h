@@ -42,6 +42,13 @@ class ProjectModel : public QObject {
     Q_PROPERTY(int waitingCount READ waitingCount NOTIFY changed)
     Q_PROPERTY(int waitingPastCount READ waitingPastCount NOTIFY changed)
     Q_PROPERTY(int somedayCount READ somedayCount NOTIFY changed)
+    // The stalled projects (isStalled()), for the weekly review.
+    Q_PROPERTY(QStringList stalled READ stalled NOTIFY changed)
+    // The review file; by default ~/.local/state/topdo/review. Tests set it.
+    Q_PROPERTY(QString reviewPath READ reviewPath WRITE setReviewPath NOTIFY reviewChanged)
+    // The day of the last weekly review as "yyyy-MM-dd", and the days since, or empty and -1.
+    Q_PROPERTY(QString lastReview READ lastReview NOTIFY reviewChanged)
+    Q_PROPERTY(int reviewDays READ reviewDays NOTIFY reviewChanged)
 
   public:
     explicit ProjectModel(QObject *parent = nullptr);
@@ -59,6 +66,14 @@ class ProjectModel : public QObject {
     [[nodiscard]] int waitingCount() const { return m_waiting; }
     [[nodiscard]] int waitingPastCount() const { return m_waitingPast; }
     [[nodiscard]] int somedayCount() const { return m_someday; }
+    [[nodiscard]] QStringList stalled() const { return m_stalled; }
+    [[nodiscard]] QString reviewPath() const { return m_reviewPath; }
+    void setReviewPath(const QString &path);
+    [[nodiscard]] QString lastReview() const;
+    [[nodiscard]] int reviewDays() const;
+
+    // Ctrl+Enter in the review: marks the weekly review done today.
+    Q_INVOKABLE void markReviewed();
 
     // Renames a project in todo.txt and ddl.txt. Returns false, changing nothing, if the new name
     // is empty, has a space or a "+", or is the old one.
@@ -68,6 +83,7 @@ class ProjectModel : public QObject {
     void todosChanged();
     void deadlinesChanged();
     void trackTimeChanged();
+    void reviewChanged();
     void changed();
 
   private:
@@ -86,6 +102,9 @@ class ProjectModel : public QObject {
     int m_waiting = 0;
     int m_waitingPast = 0;
     int m_someday = 0;
+    QStringList m_stalled;
+    QString m_reviewPath;
+    std::optional<QDate> m_lastReview;
 };
 
 } // namespace topdo
