@@ -128,7 +128,8 @@ long term.
 - [x] `TodayModel`: a shown day, the month's marks, the 7-day agenda.
 - [x] The open column: Page Up, Page Down and Esc; the folded timeline.
 - [x] The open column: the month and the agenda; events in their calendar's colour.
-- [ ] At rest: the next event of the coming days when today has none left.
+- [x] At rest: the next event of the coming days when today has none left.
+- [ ] Check the calendar in the real top bar, with Akonadi's colours.
 
 ## Milestone 12: the project column as a GTD system
 

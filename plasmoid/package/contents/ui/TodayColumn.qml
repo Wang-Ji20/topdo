@@ -23,6 +23,8 @@ ColumnLayout {
     readonly property var timed: day.events.filter(event => !event.allDay)
     readonly property var allDay: day.events.filter(event => event.allDay)
     readonly property var next: day.next >= 0 ? day.events[day.next] : null
+    // With nothing more today, the first event of the coming days leads instead.
+    readonly property var later: !next && day.later.title !== undefined ? day.later : null
     readonly property var shownTimed: day.shownEvents.filter(event => !event.allDay)
     // The clock the column shows, to the minute: the day's own clock moves only every 30 seconds.
     property date shownNow: new Date()
@@ -107,11 +109,12 @@ ColumnLayout {
     }
 
     Text {
-        text: today.next ? today.clock(today.next.start) : "—"
-        color: today.next ? today.style.text : today.style.dim
+        objectName: "focal"
+        text: today.next ? today.clock(today.next.start) : (today.later ? `${today.later.dayLabel} ${today.clock(today.later.start)}` : "—")
+        color: today.next || today.later ? today.style.text : today.style.dim
         font.family: today.style.geometric
         font.weight: Font.Light
-        font.pixelSize: today.style.unit * 4.2
+        font.pixelSize: today.style.unit * (today.later ? 3.2 : 4.2) // a day name makes it wider
     }
 
     ColumnLayout {
@@ -120,10 +123,11 @@ ColumnLayout {
         spacing: today.style.unit * 0.2
 
         Text {
+            objectName: "nextTitle"
             Layout.fillWidth: true
-            text: today.next ? today.next.title : (today.timed.length > 0 ? "nothing more today" : "nothing planned")
+            text: today.next ? today.next.title : (today.later ? today.later.title : (today.timed.length > 0 ? "nothing more today" : "nothing planned"))
             elide: Text.ElideRight
-            color: today.next ? today.style.text : today.style.mid
+            color: today.next || today.later ? today.style.text : today.style.mid
             font.family: today.style.geometric
             font.pixelSize: today.style.unit * 1.1
         }
@@ -132,6 +136,16 @@ ColumnLayout {
             visible: today.day.countdown !== ""
             text: today.day.countdown
             color: today.style.accent
+            font.family: today.style.mono
+            font.pixelSize: today.style.unit * 0.62
+        }
+
+        // "nothing more today · tomorrow" over a later event.
+        Text {
+            objectName: "laterDay"
+            visible: today.later !== null
+            text: today.later ? [today.timed.length > 0 ? "nothing more today" : "nothing planned today", today.later.day].filter(Boolean).join(" · ") : ""
+            color: today.style.mid
             font.family: today.style.mono
             font.pixelSize: today.style.unit * 0.62
         }

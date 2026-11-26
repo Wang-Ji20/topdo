@@ -360,6 +360,19 @@ Item {
             fakeDay.events = [];
             fakeDay.next = -1;
             compare(column.next, null);
+            compare(findChild(column, "focal").text, "—");
+            fakeDay.later = {
+                "title": "Dentist",
+                "start": new Date(2026, 10, 22, 9, 0),
+                "end": new Date(2026, 10, 22, 10, 0),
+                "allDay": false,
+                "day": "tomorrow",
+                "dayLabel": "Sun"
+            };
+            compare(findChild(column, "focal").text, "Sun 09:00");
+            compare(findChild(column, "nextTitle").text, "Dentist");
+            compare(findChild(column, "laterDay").text, "nothing planned today · tomorrow");
+            fakeDay.later = {};
             fakeDay.events = saved;
             fakeDay.next = 2;
         }
