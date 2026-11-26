@@ -32,6 +32,10 @@ Document setPlanned(const Document &document, qsizetype todo, std::optional<QDat
 // such word. Changes nothing if the text would end up empty or the line would read as done.
 Document setContext(const Document &document, qsizetype todo, const QString &context, bool on);
 
+// Renames a project: every word "+from" on any line, done ones included, becomes "+to"; nothing
+// else changes. Works on todo.txt and ddl.txt alike. `to` is a project name without spaces.
+Document renameProject(const Document &document, const QString &from, const QString &to);
+
 // Removes a todo with its subtasks, their subtasks, and so on.
 Document removeTodo(const Document &document, qsizetype todo);
 

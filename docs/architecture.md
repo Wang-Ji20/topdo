@@ -83,8 +83,10 @@ both `findTodos` and the edits use live in one place, `todoline.h`.
 
 `gtd.h` sorts the todos into the lists of GTD ([design/gtd.md](design/gtd.md)):
 `inboxTodos`, `waitingTodos`, `somedayTodos`, `nextActionOf` (a project's
-next action), `nextActions`, and `isStalled` and `isSomedayProject` for a
-project. `isActionable` in `todos.h` says whether an open todo is one to
+next action), `nextActions`, `isStalled` and `isSomedayProject` for a
+project, and `progressOf` and `doneWeeksOf` for its card. `renameProject`
+in `edits.h` renames a project on every line of a document, todo.txt or
+ddl.txt. `isActionable` in `todos.h` says whether an open todo is one to
 act on, neither `@waiting` nor `@someday`.
 
 **store** owns the file on disk and the config file. It holds no state:

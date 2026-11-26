@@ -111,4 +111,38 @@ bool isStalled(const TodoList &list, qsizetype section) {
            !nextActionOf(list, section);
 }
 
+Progress progressOf(const TodoList &list, qsizetype section) {
+    Progress progress;
+    for (const Todo &todo : list.todos) {
+        if (todo.section != section) {
+            continue;
+        }
+        ++progress.total;
+        if (!todo.done) {
+            continue;
+        }
+        ++progress.done;
+        if (todo.completed && (!progress.lastDone || *todo.completed > *progress.lastDone)) {
+            progress.lastDone = todo.completed;
+        }
+    }
+    return progress;
+}
+
+QList<int> doneWeeksOf(const TodoList &list, qsizetype section, QDate today, int weeks) {
+    const QDate monday = today.addDays(1 - today.dayOfWeek());
+    const QDate first = monday.addDays(qint64{-7} * (weeks - 1));
+    QList<int> counts(weeks, 0);
+    for (const Todo &todo : list.todos) {
+        if (todo.section != section || !todo.done || !todo.completed) {
+            continue;
+        }
+        const qint64 week = first.daysTo(*todo.completed) / 7;
+        if (*todo.completed >= first && *todo.completed <= today && week < weeks) {
+            ++counts[week];
+        }
+    }
+    return counts;
+}
+
 } // namespace topdo

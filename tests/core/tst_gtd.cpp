@@ -111,6 +111,36 @@ class TestGtd : public QObject {
         QCOMPARE(found ? list.todos.at(*found).title : QString(), action);
     }
 
+    void measuresProgress() {
+        const TodoList list = todosIn({
+            "a +P id:1",
+            "x 2026-11-20 b +P p:1",
+            "x 2026-11-24 c +P",
+            "x d +P",
+            "e +Q",
+        });
+
+        const topdo::Progress progress = topdo::progressOf(list, sectionNamed(list, "P"));
+        QCOMPARE(progress.done, 3);
+        QCOMPARE(progress.total, 4);
+        QCOMPARE(progress.lastDone.value_or(QDate()), QDate(2026, 11, 24));
+    }
+
+    void countsDoneWeeks() {
+        const TodoList list = todosIn({
+            "x 2026-11-16 a +P",
+            "x 2026-11-22 b +P",
+            "x 2026-11-23 c +P",
+            "x 2026-11-25 d +P",
+            "x 2026-11-25 e +Q",
+            "x 2026-10-01 f +P",
+        });
+
+        // Today, Thursday 26 November: this week from Monday 23, the week before from 16.
+        QCOMPARE(topdo::doneWeeksOf(list, sectionNamed(list, "P"), today(), 3),
+                 (QList<int>{0, 2, 2}));
+    }
+
     // On random files: every next action is actionable and belongs to its project; the inbox
     // holds open top-level todos without projects or contexts; a stalled project has open todos
     // and no next action.

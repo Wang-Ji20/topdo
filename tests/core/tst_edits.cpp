@@ -1,5 +1,6 @@
 #include "edits.h"
 #include "randomfile.h"
+#include "todoline.h"
 #include "todos.h"
 
 #include <QSet>
@@ -273,6 +274,30 @@ class TestEdits : public QObject {
         const Document edited = topdo::setContext({.lines = {"a", line}}, 1, "waiting", on);
 
         QCOMPARE(edited.lines, (QStringList{"a", expected}));
+    }
+
+    void renamesAProject() {
+        const Document document{
+            .lines =
+                {
+                    "a +AidWalk",
+                    "x 2026-11-20 b +AidWalk +AidWalk p:1",
+                    "c +AidWalk2",
+                    "d+AidWalk",
+                    "",
+                    "e +Other",
+                },
+        };
+
+        const Document renamed = topdo::renameProject(document, "AidWalk", "Walk");
+
+        QCOMPARE(renamed.lines,
+                 (QStringList{"a +Walk",
+                              "x 2026-11-20 b +Walk +Walk p:1",
+                              "c +AidWalk2",
+                              "d+AidWalk",
+                              "",
+                              "e +Other"}));
     }
 
     void removesSubtasks() {
@@ -560,6 +585,23 @@ class TestEdits : public QObject {
             QVERIFY2(after.todos.at(todo).done == list.todos.at(todo).done, qPrintable(where));
             const bool asAsked = after.todos.at(todo).contexts.contains(context) == on;
             QVERIFY2(asAsked || edited == document, qPrintable(where));
+        });
+    }
+
+    // Renaming changes only the lines with the old project word, and renaming back to a name no
+    // line had gives the file back.
+    void renameTouchesOnlyItsLines() {
+        forRandomTodos([](const Document &document,
+                          const TodoList &,
+                          qsizetype,
+                          QRandomGenerator &,
+                          const QString &where) {
+            const Document renamed = topdo::renameProject(document, "Work", "Job");
+            for (const qsizetype line : changedLines(document, renamed)) {
+                QVERIFY2(topdo::wordsOf(document.lines.at(line)).contains("+Work"),
+                         qPrintable(where));
+            }
+            QVERIFY2(topdo::renameProject(renamed, "Job", "Work") == document, qPrintable(where));
         });
     }
 

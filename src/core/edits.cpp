@@ -2,10 +2,13 @@
 #include "todoline.h"
 #include "todos.h"
 
+#include <QRegularExpression>
 #include <QSet>
 
 #include <algorithm>
 #include <ranges>
+
+using namespace Qt::StringLiterals;
 
 namespace topdo {
 
@@ -419,6 +422,17 @@ Document setContext(const Document &document, qsizetype todo, const QString &con
     Document edited = document;
     edited.lines[line] = *changed;
     return edited;
+}
+
+Document renameProject(const Document &document, const QString &from, const QString &to) {
+    // The word alone, between spaces or line ends (format.md, rule 4), so that +AidWalk2 stays.
+    const QRegularExpression word(u"(?<=^| )\\+"_s + QRegularExpression::escape(from) +
+                                  u"(?= |$)"_s);
+    Document renamed = document;
+    for (QString &line : renamed.lines) {
+        line.replace(word, u'+' + to);
+    }
+    return renamed;
 }
 
 std::expected<Document, QString>

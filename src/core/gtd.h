@@ -37,4 +37,19 @@ bool isSomedayProject(const TodoList &list, qsizetype section);
 // Whether a project has open todos, isn't a someday project, and has no next action.
 bool isStalled(const TodoList &list, qsizetype section);
 
+// How far a project has come: its done todos out of all, at any depth, and the latest completion
+// date among them.
+struct Progress {
+    int done = 0;
+    int total = 0;
+    std::optional<QDate> lastDone;
+
+    friend bool operator==(const Progress &, const Progress &) = default;
+};
+Progress progressOf(const TodoList &list, qsizetype section);
+
+// How many of a project's todos were done in each of the last `weeks` weeks, Monday to Sunday,
+// the oldest first and this week last. A done todo counts on its completion date.
+QList<int> doneWeeksOf(const TodoList &list, qsizetype section, QDate today, int weeks);
+
 } // namespace topdo
