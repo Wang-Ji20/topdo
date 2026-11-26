@@ -13,13 +13,22 @@ constexpr auto QueryUrl = "http://localhost:5600/api/0/query/";
 
 } // namespace
 
-ActivityWatch::ActivityWatch(QObject *parent) : QObject(parent) {}
+QUrl ActivityWatch::defaultUrl() { return QUrl{QString::fromLatin1(QueryUrl)}; }
+
+ActivityWatch::ActivityWatch(QObject *parent, QUrl url) : QObject(parent), m_url(std::move(url)) {}
 
 void ActivityWatch::fetch(QDate day) {
-    if (m_pending != nullptr) {
+    if (m_pending != nullptr && day == m_pendingDay) {
         return;
     }
-    QNetworkRequest request(QUrl(QString::fromLatin1(QueryUrl)));
+    if (m_pending != nullptr) {
+        // The answer for another day: the latest question wins.
+        m_pending->disconnect(this);
+        m_pending->abort();
+        m_pending->deleteLater();
+    }
+    m_pendingDay = day;
+    QNetworkRequest request(m_url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
     m_pending = m_network.post(request, dayQuery(day));
     connect(m_pending, &QNetworkReply::finished, this, [this] { receive(m_pending); });
@@ -27,6 +36,7 @@ void ActivityWatch::fetch(QDate day) {
 
 void ActivityWatch::receive(QNetworkReply *reply) {
     m_pending = nullptr;
+    m_day = m_pendingDay;
     reply->deleteLater();
     const QByteArray body = reply->readAll();
     std::expected<QList<Span>, QString> spans = parseReply(body);

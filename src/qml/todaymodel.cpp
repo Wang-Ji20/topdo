@@ -258,7 +258,7 @@ void TodayModel::fetchActivity() {
 }
 
 void TodayModel::summarise() {
-    if (m_shown > m_now.date()) {
+    if (m_activityWatch.day() != m_shown) {
         return; // the answer for a day shown before
     }
     m_blocks = activityBlocks(m_activityWatch.spans(), m_shown);
