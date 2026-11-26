@@ -402,6 +402,25 @@ Document setPlanned(const Document &document, qsizetype todo, std::optional<QDat
     return edited;
 }
 
+Document setContext(const Document &document, qsizetype todo, const QString &context, bool on) {
+    const qsizetype line = lineOf(document, todo);
+    const TodoLine parts = splitTodoLine(document.lines.at(line));
+    const QString word = u'@' + context;
+    const bool has = wordsOf(parts.text).contains(word);
+    if (has == on) {
+        return document;
+    }
+    const auto isWord = [&word](const QString &each) { return each == word; };
+    const QString text = on ? parts.text + u' ' + word : withoutWords(parts.text, isWord);
+    const std::optional<QString> changed = withText(parts, text);
+    if (!changed) {
+        return document;
+    }
+    Document edited = document;
+    edited.lines[line] = *changed;
+    return edited;
+}
+
 std::expected<Document, QString>
 editTodos(const Document &document, const QList<qsizetype> &numbers, const TodoEdit &edit) {
     const qsizetype count = findTodos(document).todos.size();

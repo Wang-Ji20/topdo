@@ -32,6 +32,9 @@ Book hotel +Holiday p:1
 | `due:2026-12-01` | the due date |
 | `today:2026-11-25` | planned for that day: the today column lists it then |
 | `id:1`, `p:1` | a todo with `p:1` is a subtask of the one with `id:1` |
+| `@waiting` | you wait on someone else for it |
+| `wait:2026-12-01` | the day to follow up a `@waiting` todo |
+| `@someday` | maybe some day, not now |
 
 Blank lines are kept but aren't todos. Done todos stay in the file until
 you delete them.

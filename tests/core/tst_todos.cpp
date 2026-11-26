@@ -62,6 +62,7 @@ Todo todo(qsizetype line,
         .id = id,
         .due = due,
         .planned = planned,
+        .followUp = std::nullopt,
         .completed = completed,
     };
 }
@@ -312,6 +313,24 @@ class TestTodos : public QObject {
 
         QCOMPARE(first.title, title);
         QCOMPARE(first.planned.value_or(QDate()), planned);
+    }
+
+    void readsGtdLists() {
+        const TodoList list = todosIn({
+            "Reply from Li @waiting wait:2026-12-01 +AidWalk",
+            "Learn Rust @someday",
+            "Call @phone",
+            "x Old @waiting",
+        });
+
+        QCOMPARE(list.todos.at(0).title, "Reply from Li");
+        QCOMPARE(list.todos.at(0).followUp.value_or(QDate()), QDate(2026, 12, 1));
+        QVERIFY(topdo::isWaiting(list.todos.at(0)));
+        QVERIFY(!topdo::isActionable(list.todos.at(0)));
+        QVERIFY(topdo::isSomeday(list.todos.at(1)));
+        QVERIFY(!topdo::isActionable(list.todos.at(1)));
+        QVERIFY(topdo::isActionable(list.todos.at(2)));
+        QVERIFY(!topdo::isActionable(list.todos.at(3))); // done
     }
 
     // Splitting a line and joining its parts gives back the line.

@@ -25,13 +25,15 @@ struct Todo {
     qsizetype parent = -1; // index in TodoList::todos; -1 for a top-level todo
     qsizetype section = 0; // index in TodoList::sections
     bool done = false;
-    QString text;         // everything after the priority and the dates, as written
-    QString title;        // the text without the due:, id:, p: and pri: tags, projects and contexts
+    QString text;  // everything after the priority and the dates, as written
+    QString title; // the text without the due:, id:, p:, pri:, today: and wait: tags, projects and
+                   // contexts
     QStringList projects; // the +project words, without the "+", in text order
     QStringList contexts; // the @context words, without the "@", in text order
     QString id;           // the value of its id: tag, or empty
     std::optional<QDate> due;
     std::optional<QDate> planned;   // the date of its today: tag, the day it is planned for
+    std::optional<QDate> followUp;  // the date of its wait: tag, to follow up a @waiting todo
     std::optional<QDate> completed; // a done todo's completion date, if it has a valid one
 
     friend bool operator==(const Todo &, const Todo &) = default;
@@ -43,6 +45,18 @@ struct TodoList {
 
     friend bool operator==(const TodoList &, const TodoList &) = default;
 };
+
+// The contexts of the GTD lists (format.md, rules 18 and 19), without the "@".
+inline constexpr QLatin1StringView WaitingContext("waiting");
+inline constexpr QLatin1StringView SomedayContext("someday");
+
+// Whether the todo waits on someone else (@waiting) or may be done some day (@someday).
+bool isWaiting(const Todo &todo);
+bool isSomeday(const Todo &todo);
+
+// Whether an open todo is one to act on: neither @waiting nor @someday. Only these count in the
+// badge and can be the next todo.
+bool isActionable(const Todo &todo);
 
 // Finds the todos of a document, their subtasks and their projects.
 TodoList findTodos(const Document &document);

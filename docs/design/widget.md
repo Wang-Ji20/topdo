@@ -26,6 +26,8 @@ large, built from circle, square and line.
   warning colour when it refused; otherwise sync stays out of sight.
 - The next todo is the most urgent one: the earliest late or due-today
   todo, otherwise the first open todo (`nextTodo()` in core).
+- The counts and the next todo leave out `@waiting` and `@someday`
+  todos ([gtd.md](gtd.md)): they aren't yours to act on now.
 - It sits at the exact centre of the screen, whatever the width of the app
   menu on the left and the tray on the right.
 - A click, or a global shortcut (Meta+Space; Meta+T is KWin's tiles editor), opens and closes the panel.

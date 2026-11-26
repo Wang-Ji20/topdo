@@ -27,6 +27,11 @@ Document setText(const Document &document, qsizetype todo, const QString &text);
 // if the text would end up empty or the line would read as done.
 Document setPlanned(const Document &document, qsizetype todo, std::optional<QDate> day);
 
+// Gives a todo the context `@context` (without the "@"), or with `on` false takes it away;
+// format.md, rule 20. Adding appends " @context" unless the text has it; removing drops every
+// such word. Changes nothing if the text would end up empty or the line would read as done.
+Document setContext(const Document &document, qsizetype todo, const QString &context, bool on);
+
 // Removes a todo with its subtasks, their subtasks, and so on.
 Document removeTodo(const Document &document, qsizetype todo);
 

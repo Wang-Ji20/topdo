@@ -280,6 +280,8 @@ class TestQuery : public QObject {
         QTest::newRow("done doesn't count") << QStringList{"a", "x b due:2026-11-01"} << 0;
         QTest::newRow("subtasks count") << QStringList{"a id:1", "b due:2026-11-18 p:1"} << 1;
         QTest::newRow("nothing open") << QStringList{"x a"} << -1;
+        QTest::newRow("waiting and someday don't count")
+            << QStringList{"a @waiting due:2026-11-01", "b @someday", "c"} << 2;
     }
 
     void picksTheNextTodo() {

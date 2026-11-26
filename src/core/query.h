@@ -24,8 +24,8 @@ QList<qsizetype> filterTodos(const TodoList &list, const QString &filter, bool s
 // its group's.
 QStringList shownTags(const TodoList &list, qsizetype todo);
 
-// The todo the badge shows: the open todo with the earliest due date on or before today (late
-// ones first), otherwise the first open todo. Nothing if no todo is open.
+// The todo the badge shows: the actionable todo (isActionable()) with the earliest due date on or
+// before today (late ones first), otherwise the first actionable todo. Nothing if there is none.
 std::optional<qsizetype> nextTodo(const TodoList &list, QDate today);
 
 // How deep a todo is nested: 0 for a top-level todo, 1 for its subtasks, and so on.

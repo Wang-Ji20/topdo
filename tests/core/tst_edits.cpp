@@ -251,6 +251,30 @@ class TestEdits : public QObject {
         QCOMPARE(edited.lines, (QStringList{"a", expected}));
     }
 
+    void setsContexts_data() {
+        QTest::addColumn<QString>("line");
+        QTest::addColumn<bool>("on");
+        QTest::addColumn<QString>("expected");
+
+        QTest::newRow("add") << "(A) Reply +AidWalk" << true << "(A) Reply +AidWalk @waiting";
+        QTest::newRow("has it already") << "Reply @waiting" << true << "Reply @waiting";
+        QTest::newRow("remove every one")
+            << "Reply @waiting wait:2026-12-01 @waiting" << false << "Reply wait:2026-12-01";
+        QTest::newRow("not there") << "Reply @waitingroom" << false << "Reply @waitingroom";
+        QTest::newRow("never blanks a line") << "@waiting" << false << "@waiting";
+        QTest::newRow("never ticks a todo") << "x" << true << "x";
+    }
+
+    void setsContexts() {
+        QFETCH(QString, line);
+        QFETCH(bool, on);
+        QFETCH(QString, expected);
+
+        const Document edited = topdo::setContext({.lines = {"a", line}}, 1, "waiting", on);
+
+        QCOMPARE(edited.lines, (QStringList{"a", expected}));
+    }
+
     void removesSubtasks() {
         QStringList lines = example();
         lines.insert(5, "Pack p:1 id:2");
@@ -514,6 +538,27 @@ class TestEdits : public QObject {
             QVERIFY2(after.todos.size() == list.todos.size(), qPrintable(where));
             QVERIFY2(after.todos.at(todo).done == list.todos.at(todo).done, qPrintable(where));
             const bool asAsked = after.todos.at(todo).planned == day;
+            QVERIFY2(asAsked || edited == document, qPrintable(where));
+        });
+    }
+
+    void setContextTouchesOneLine() {
+        forRandomTodos([](const Document &document,
+                          const TodoList &list,
+                          qsizetype todo,
+                          QRandomGenerator &random,
+                          const QString &where) {
+            const bool on = random.bounded(2) == 1;
+            const QString context = random.bounded(2) == 1 ? "waiting" : "someday";
+            const Document edited = topdo::setContext(document, todo, context, on);
+            const QList<qsizetype> changed = changedLines(document, edited);
+            const bool onlyItsLine =
+                changed.isEmpty() || changed == QList{list.todos.at(todo).line};
+            QVERIFY2(onlyItsLine, qPrintable(where));
+            const TodoList after = topdo::findTodos(edited);
+            QVERIFY2(after.todos.size() == list.todos.size(), qPrintable(where));
+            QVERIFY2(after.todos.at(todo).done == list.todos.at(todo).done, qPrintable(where));
+            const bool asAsked = after.todos.at(todo).contexts.contains(context) == on;
             QVERIFY2(asAsked || edited == document, qPrintable(where));
         });
     }

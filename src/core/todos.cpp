@@ -3,13 +3,16 @@
 
 #include <QHash>
 
+#include <algorithm>
+#include <array>
+
 using namespace Qt::StringLiterals;
 
 namespace topdo {
 
 namespace {
 
-// The first valid "key:YYYY-MM-DD" tag: due: (rule 5) or today: (rule 8).
+// The first valid "key:YYYY-MM-DD" tag: due: (rule 5), today: (rule 8) or wait: (rule 20).
 std::optional<QDate> firstDate(const QString &text, QLatin1StringView key) {
     for (const QString &word : wordsOf(text)) {
         const std::optional<QDate> date = tagDate(word, key);
@@ -27,7 +30,9 @@ bool isTitleTag(const QString &word) {
             return true;
         }
     }
-    return tagDate(word, "due:"_L1).has_value() || tagDate(word, "today:"_L1).has_value();
+    return std::ranges::any_of(
+        std::array{"due:"_L1, "today:"_L1, "wait:"_L1},
+        [&word](QLatin1StringView key) { return tagDate(word, key).has_value(); });
 }
 
 // A +project or @context word: the marker and at least one character.
@@ -120,6 +125,12 @@ void linkSubtasks(QList<Todo> &todos, const QStringList &parentIds) {
 
 } // namespace
 
+bool isWaiting(const Todo &todo) { return todo.contexts.contains(WaitingContext); }
+
+bool isSomeday(const Todo &todo) { return todo.contexts.contains(SomedayContext); }
+
+bool isActionable(const Todo &todo) { return !todo.done && !isWaiting(todo) && !isSomeday(todo); }
+
 TodoList findTodos(const Document &document) {
     TodoList list{.sections = {Section{}}, .todos = {}};
     QStringList parentIds;
@@ -141,6 +152,7 @@ TodoList findTodos(const Document &document) {
             .id = tagValue(parts.text, QStringLiteral("id")).value_or(QString()),
             .due = firstDate(parts.text, "due:"_L1),
             .planned = firstDate(parts.text, "today:"_L1),
+            .followUp = firstDate(parts.text, "wait:"_L1),
             .completed = completionDate(parts),
         });
         parentIds.append(tagValue(parts.text, QStringLiteral("p")).value_or(QString()));
