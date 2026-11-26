@@ -1,5 +1,6 @@
 #pragma once
 
+#include "activitywatch.h"
 #include "deadlinemodel.h"
 #include "todomodel.h"
 
@@ -7,6 +8,7 @@
 #include <QPointer>
 #include <QQmlEngine>
 #include <QStringList>
+#include <QTimer>
 #include <QVariantList>
 
 namespace topdo {
@@ -30,6 +32,12 @@ class ProjectModel : public QObject {
     // title and days, or an empty map) with pace (open todos a day to make it, or 0). The
     // nearest deadline first, then the latest progress.
     Q_PROPERTY(QVariantList cards READ cards NOTIFY changed)
+    // Whether to ask ActivityWatch, every 5 minutes, for the time spent on each project; off by
+    // default, so tests stay off the network. Cards then also have todaySeconds and weekSeconds,
+    // from the window titles that name the project (secondsNaming()).
+    Q_PROPERTY(bool trackTime READ trackTime WRITE setTrackTime NOTIFY trackTimeChanged)
+    // Whether ActivityWatch answered the last question.
+    Q_PROPERTY(bool tracked READ tracked NOTIFY changed)
     // The sizes of the GTD lists, and the waiting todos past their follow-up date.
     Q_PROPERTY(int inboxCount READ inboxCount NOTIFY changed)
     Q_PROPERTY(int nextCount READ nextCount NOTIFY changed)
@@ -62,6 +70,9 @@ class ProjectModel : public QObject {
     [[nodiscard]] DeadlineModel *deadlines() const { return m_deadlines; }
     void setDeadlines(DeadlineModel *deadlines);
     [[nodiscard]] QVariantList cards() const { return m_cards; }
+    [[nodiscard]] bool trackTime() const { return m_trackTime; }
+    void setTrackTime(bool trackTime);
+    [[nodiscard]] bool tracked() const { return m_trackTime && m_activity.reachable(); }
     [[nodiscard]] int inboxCount() const { return m_inbox; }
     [[nodiscard]] int nextCount() const { return m_next; }
     [[nodiscard]] int waitingCount() const { return m_waiting; }
@@ -75,16 +86,21 @@ class ProjectModel : public QObject {
   Q_SIGNALS:
     void todosChanged();
     void deadlinesChanged();
+    void trackTimeChanged();
     void projectChanged();
     void changed();
 
   private:
     void refresh();
     void refreshCards(const TodoList &list);
+    void fetchTime();
 
     QPointer<TodoModel> m_todos;
     QPointer<DeadlineModel> m_deadlines;
     QVariantList m_cards;
+    bool m_trackTime = false;
+    ActivityWatch m_activity;
+    QTimer m_timeClock;
     int m_inbox = 0;
     int m_next = 0;
     int m_waiting = 0;

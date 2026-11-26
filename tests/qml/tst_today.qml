@@ -245,8 +245,8 @@ Item {
         }
 
         function test_writesDurations() {
-            compare(column.duration(18 * 60), "18 min");
-            compare(column.duration(3 * 3600 + 2 * 60), "3 h 02");
+            compare(column.style.duration(18 * 60), "18 min");
+            compare(column.style.duration(3 * 3600 + 2 * 60), "3 h 02");
         }
 
         function test_foldsTheEmptyHours() {

@@ -5,6 +5,7 @@
 #include <QDate>
 
 #include <algorithm>
+#include <chrono>
 
 namespace topdo {
 
@@ -28,6 +29,11 @@ QVariantMap milestoneMap(const TodoList &list, qsizetype todo) {
     milestone.insert(QStringLiteral("steps"), steps);
     return milestone;
 }
+
+using namespace std::chrono_literals;
+
+// How often to ask ActivityWatch for the week's time per project.
+constexpr auto TimeInterval = 5min;
 
 // The weeks of done todos a card shows.
 constexpr int CardWeeks = 8;
@@ -91,6 +97,16 @@ cardOf(const TodoList &list, qsizetype section, const DeadlineModel *deadlines, 
     };
 }
 
+// Adds the time spent on a card's project today and this week, from the week's spans.
+void addTime(QVariantMap &card, const QList<Span> &spans, QDate today) {
+    const QString name = card.value(QStringLiteral("name")).toString();
+    const QDateTime midnight(today, QTime(0, 0));
+    const QDateTime monday = midnight.addDays(1 - today.dayOfWeek());
+    const QDateTime now = QDateTime::currentDateTime();
+    card.insert(QStringLiteral("todaySeconds"), secondsNaming(spans, name, midnight, now));
+    card.insert(QStringLiteral("weekSeconds"), secondsNaming(spans, name, monday, now));
+}
+
 // Cards with a deadline first, the nearest first; then the latest progress first.
 bool comesFirst(const QVariant &a, const QVariant &b) {
     const QVariantMap left = a.toMap();
@@ -124,7 +140,31 @@ qsizetype shownSection(const TodoList &list, const QString &project) {
 
 } // namespace
 
-ProjectModel::ProjectModel(QObject *parent) : QObject(parent) {}
+ProjectModel::ProjectModel(QObject *parent) : QObject(parent) {
+    connect(&m_activity, &ActivityWatch::changed, this, &ProjectModel::refresh);
+    connect(&m_timeClock, &QTimer::timeout, this, &ProjectModel::fetchTime);
+}
+
+void ProjectModel::setTrackTime(bool trackTime) {
+    if (trackTime == m_trackTime) {
+        return;
+    }
+    m_trackTime = trackTime;
+    if (m_trackTime) {
+        m_timeClock.start(TimeInterval);
+        fetchTime();
+    } else {
+        m_timeClock.stop();
+    }
+    Q_EMIT trackTimeChanged();
+    refresh();
+}
+
+// Asks for this week's records, from Monday to today.
+void ProjectModel::fetchTime() {
+    const QDate today = QDate::currentDate();
+    m_activity.fetch(today.addDays(1 - today.dayOfWeek()), today.dayOfWeek());
+}
 
 void ProjectModel::setTodos(TodoModel *todos) {
     if (todos == m_todos) {
@@ -179,7 +219,11 @@ void ProjectModel::refreshCards(const TodoList &list) {
             return !todo.done && todo.section == section;
         };
         if (std::ranges::any_of(list.todos, isOpen) && !isSomedayProject(list, section)) {
-            m_cards.append(cardOf(list, section, m_deadlines, today));
+            QVariantMap card = cardOf(list, section, m_deadlines, today);
+            if (tracked()) {
+                addTime(card, m_activity.spans(), today);
+            }
+            m_cards.append(card);
         }
     }
     std::ranges::stable_sort(m_cards, comesFirst);

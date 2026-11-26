@@ -155,7 +155,9 @@ logic of their own:
   day, for the open column's month and agenda. `ProjectModel`
   offers the project column a card per active project (progress, done
   per week, next action, the nearest deadline from `DeadlineModel` and
-  the pace it needs), the sizes of the GTD lists, and renaming a project
+  the pace it needs, and, with `trackTime`, the time spent on it today and
+  this week from the window titles ActivityWatch saw), the sizes of the
+  GTD lists, and renaming a project
   in todo.txt and ddl.txt; also one project's milestones with their
   steps, and the list of projects to choose from.
   `TodayModel` offers today's events from `AkonadiCalendar`, the next

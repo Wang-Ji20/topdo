@@ -41,15 +41,6 @@ ColumnLayout {
         return Qt.formatTime(when, "HH:mm");
     }
 
-    // "3 h 02", "18 min".
-    function duration(seconds: real): string {
-        const minutes = Math.round(seconds / 60);
-        if (minutes < 60) {
-            return `${minutes} min`;
-        }
-        return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
-    }
-
     spacing: style.unit * 0.95
     // Closed, the column shows today again.
     onOpenChanged: if (!open)
@@ -325,7 +316,7 @@ ColumnLayout {
 
                 Text {
                     visible: today.day.shownStart <= today.day.now
-                    text: today.day.tracked ? `${today.duration(today.day.activeSeconds)} at the computer` : "not tracked"
+                    text: today.day.tracked ? `${today.style.duration(today.day.activeSeconds)} at the computer` : "not tracked"
                     color: today.style.text
                     font.family: today.style.geometric
                     font.pixelSize: today.style.unit * 1.0
@@ -366,7 +357,7 @@ ColumnLayout {
                         Text {
                             Layout.preferredWidth: today.style.unit * 3.6
                             horizontalAlignment: Text.AlignRight
-                            text: today.duration(app.modelData.seconds)
+                            text: today.style.duration(app.modelData.seconds)
                             color: today.style.dim
                             font.family: today.style.mono
                             font.pixelSize: today.style.unit * 0.55

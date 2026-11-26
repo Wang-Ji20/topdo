@@ -161,9 +161,9 @@ QList<ActivityBlock> laidOut(QList<ActivityBlock> blocks) {
 
 } // namespace
 
-QByteArray dayQuery(QDate day) {
-    const QString from = withOffset(dayStart(day));
-    const QString to = withOffset(dayStart(day.addDays(1)));
+QByteArray dayQuery(QDate first, int days) {
+    const QString from = withOffset(dayStart(first));
+    const QString to = withOffset(dayStart(first.addDays(days)));
     const QJsonObject request{
         {QStringLiteral("timeperiods"), QJsonArray{from + u'/' + to}},
         {QStringLiteral("query"), QJsonArray{QString::fromUtf8(Query)}},
@@ -272,6 +272,22 @@ QList<AppTime> appTimes(const QList<Span> &spans, QDate day) {
     }
     std::ranges::stable_sort(times, std::ranges::greater{}, &AppTime::seconds);
     return times;
+}
+
+qint64 secondsNaming(const QList<Span> &spans,
+                     const QString &name,
+                     const QDateTime &from,
+                     const QDateTime &to) {
+    qint64 milliseconds = 0;
+    for (const Span &span : spans) {
+        if (!span.title.contains(name, Qt::CaseInsensitive)) {
+            continue;
+        }
+        const QDateTime start = std::max(span.start, from);
+        const QDateTime end = std::min(span.end, to);
+        milliseconds += std::max<qint64>(0, start.msecsTo(end));
+    }
+    return milliseconds / 1000;
 }
 
 } // namespace topdo

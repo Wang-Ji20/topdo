@@ -40,6 +40,15 @@ QtObject {
         return Qt.hsla(hue, saturation, lightness, 1);
     }
 
+    // "3 h 02", "18 min".
+    function duration(seconds: real): string {
+        const minutes = Math.round(seconds / 60);
+        if (minutes < 60) {
+            return `${minutes} min`;
+        }
+        return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`;
+    }
+
     function withAlpha(colour: color, alpha: real): color {
         return Qt.rgba(colour.r, colour.g, colour.b, alpha);
     }

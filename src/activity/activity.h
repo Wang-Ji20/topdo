@@ -43,8 +43,9 @@ struct AppTime {
     friend bool operator==(const AppTime &, const AppTime &) = default;
 };
 
-// The body of the query request for `day`'s window records while not AFK, in local time.
-QByteArray dayQuery(QDate day);
+// The body of the query request for the window records while not AFK of `days` days from
+// `first`, in local time.
+QByteArray dayQuery(QDate first, int days = 1);
 
 // The spans of the server's answer to dayQuery(), or why it isn't one.
 std::expected<QList<Span>, QString> parseReply(const QByteArray &reply);
@@ -68,5 +69,12 @@ QStringList appsInOrder(const QList<ActivityBlock> &blocks);
 
 // The time per app within `day`, most first; apps with equal time by name.
 QList<AppTime> appTimes(const QList<Span> &spans, QDate day);
+
+// The seconds from `from` to `to` of the spans whose window title names `name`, ignoring case:
+// the time spent on a project. See "Projects" in docs/design/gtd.md.
+qint64 secondsNaming(const QList<Span> &spans,
+                     const QString &name,
+                     const QDateTime &from,
+                     const QDateTime &to);
 
 } // namespace topdo

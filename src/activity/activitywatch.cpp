@@ -17,8 +17,8 @@ QUrl ActivityWatch::defaultUrl() { return QUrl{QString::fromLatin1(QueryUrl)}; }
 
 ActivityWatch::ActivityWatch(QObject *parent, QUrl url) : QObject(parent), m_url(std::move(url)) {}
 
-void ActivityWatch::fetch(QDate day) {
-    if (m_pending != nullptr && day == m_pendingDay) {
+void ActivityWatch::fetch(QDate day, int days) {
+    if (m_pending != nullptr && day == m_pendingDay && days == m_pendingDays) {
         return;
     }
     if (m_pending != nullptr) {
@@ -28,9 +28,10 @@ void ActivityWatch::fetch(QDate day) {
         m_pending->deleteLater();
     }
     m_pendingDay = day;
+    m_pendingDays = days;
     QNetworkRequest request(m_url);
     request.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
-    m_pending = m_network.post(request, dayQuery(day));
+    m_pending = m_network.post(request, dayQuery(day, days));
     connect(m_pending, &QNetworkReply::finished, this, [this] { receive(m_pending); });
 }
 

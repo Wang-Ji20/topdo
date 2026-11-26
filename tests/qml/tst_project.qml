@@ -68,11 +68,12 @@ Item {
             return findChild(panel, "projectColumn");
         }
 
-        function test_overviewShowsTheCurrentMilestone() {
-            compare(projectModel.name, "AidWalk");
-            const shown = column();
-            compare(shown.currentMilestone.title, "Paper");
-            compare(shown.nextStep.title, "Write discussion");
+        function test_atRestLeadsWithAProject() {
+            compare(findChild(column(), "focalProject").text, "AidWalk", "the latest progress");
+            compare(column().focal.next, "Write discussion");
+            deadlineModel.add("2030-01-01 Report due +Work");
+            compare(findChild(column(), "focalProject").text, "Work", "a deadline leads");
+            verify(findChild(column(), "focalDeadline").text.startsWith("Report due"));
         }
 
         function type(text: string) {

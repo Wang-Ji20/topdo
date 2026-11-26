@@ -24,12 +24,12 @@ class ActivityWatch : public QObject {
 
     explicit ActivityWatch(QObject *parent = nullptr, QUrl url = defaultUrl());
 
-    // Asks for `day`'s records, unless an answer for that day is still on its way. One on its way
-    // for another day is dropped.
-    void fetch(QDate day);
+    // Asks for the records of `days` days from `day`, unless an answer for them is still on its
+    // way. One on its way for other days is dropped.
+    void fetch(QDate day, int days = 1);
 
     [[nodiscard]] const QList<Span> &spans() const { return m_spans; }
-    // The day spans() holds the records of.
+    // The first day spans() holds the records of.
     [[nodiscard]] QDate day() const { return m_day; }
     // Whether the last answer came from the server.
     [[nodiscard]] bool reachable() const { return m_reachable; }
@@ -43,6 +43,7 @@ class ActivityWatch : public QObject {
     QUrl m_url;
     QNetworkAccessManager m_network;
     QDate m_pendingDay;
+    int m_pendingDays = 0;
     QDate m_day;
     QNetworkReply *m_pending = nullptr;
     QList<Span> m_spans;

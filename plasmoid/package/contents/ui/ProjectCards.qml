@@ -287,6 +287,16 @@ FocusScope {
                             font.family: cards.style.mono
                             font.pixelSize: cards.style.unit * 0.55
                         }
+
+                        // Time spent, from the window titles that name the project.
+                        Text {
+                            objectName: "timeSpent"
+                            visible: card.modelData.weekSeconds !== undefined
+                            text: visible ? `${cards.style.duration(card.modelData.weekSeconds)} this week · ${cards.style.duration(card.modelData.todaySeconds)} today` : ""
+                            color: cards.style.mid
+                            font.family: cards.style.mono
+                            font.pixelSize: cards.style.unit * 0.55
+                        }
                     }
 
                     RowLayout {

@@ -82,6 +82,24 @@ class TestActivity : public QObject {
         QVERIFY(query.contains("not-afk"));
     }
 
+    void asksForSeveralDays() {
+        const QJsonObject request = QJsonDocument::fromJson(topdo::dayQuery(testDay(), 7)).object();
+        const QString period = request.value("timeperiods").toArray().first().toString();
+        QCOMPARE(QDateTime::fromString(period.split(u'/').at(1), Qt::ISODate), at(0).addDays(7));
+    }
+
+    void addsUpTheTimeNamingAProject() {
+        const QList<Span> spans = {
+            {.start = at(9), .end = at(10), .app = "edge", .title = "CVPR2027_AidWalk - Overleaf"},
+            {.start = at(10), .end = at(10, 30), .app = "konsole", .title = "aidwalk: make"},
+            {.start = at(11), .end = at(12), .app = "edge", .title = "Mail"},
+            {.start = at(23), .end = at(23).addSecs(7200), .app = "x", .title = "AidWalk"},
+        };
+
+        QCOMPARE(topdo::secondsNaming(spans, "AidWalk", at(0), at(0).addDays(1)),
+                 qint64{150} * 60); // 1 h, 30 min and the last one, cut at midnight
+    }
+
     void readsTheServersAnswer() {
         const QJsonObject event{
             {"timestamp", "2026-11-21T09:00:00.831081685Z"}, // ActivityWatch writes nanoseconds
