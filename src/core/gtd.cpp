@@ -111,6 +111,58 @@ bool isStalled(const TodoList &list, qsizetype section) {
            !nextActionOf(list, section);
 }
 
+bool isTree(const View &view) {
+    return view.kind == View::Kind::All || view.kind == View::Kind::Project;
+}
+
+QList<qsizetype> viewTodos(
+    const TodoList &list, const View &view, const QString &filter, bool showDone, QDate today) {
+    QList<qsizetype> matching = filterTodos(list, filter, showDone);
+    QList<qsizetype> listed;
+    switch (view.kind) {
+    case View::Kind::All:
+        return matching;
+    case View::Kind::Project:
+        for (const qsizetype todo : matching) {
+            if (list.sections.at(list.todos.at(todo).section).title == view.project) {
+                listed.append(todo);
+            }
+        }
+        return listed;
+    case View::Kind::Inbox:
+        listed = inboxTodos(list);
+        break;
+    case View::Kind::Next:
+        listed = nextActions(list);
+        break;
+    case View::Kind::Waiting:
+        listed = waitingTodos(list, today);
+        break;
+    case View::Kind::Someday:
+        listed = somedayTodos(list);
+        break;
+    }
+    const auto isMatching = [&matching](qsizetype todo) { return !matching.contains(todo); };
+    listed.removeIf(isMatching);
+    return listed;
+}
+
+QString viewGroup(const TodoList &list, qsizetype todo, const View &view) {
+    const Todo &item = list.todos.at(todo);
+    switch (view.kind) {
+    case View::Kind::All:
+    case View::Kind::Project:
+    case View::Kind::Waiting:
+    case View::Kind::Someday:
+        return list.sections.at(item.section).title;
+    case View::Kind::Next:
+        return item.contexts.isEmpty() ? QString() : u'@' + item.contexts.first();
+    case View::Kind::Inbox:
+        return {};
+    }
+    return {};
+}
+
 Progress progressOf(const TodoList &list, qsizetype section) {
     Progress progress;
     for (const Todo &todo : list.todos) {

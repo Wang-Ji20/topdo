@@ -71,6 +71,39 @@ std::optional<qsizetype> todoIndex(const QList<Row> &rows, int row) {
     return std::ranges::count_if(rows.first(row), [](const Row &each) { return each.todo >= 0; });
 }
 
+// The view a name stands for; see TodoModel::view.
+View viewNamed(const QString &name) {
+    if (name.startsWith(u'+') && name.size() > 1) {
+        return {.kind = View::Kind::Project, .project = name.sliced(1)};
+    }
+    const QHash<QString, View::Kind> kinds = {
+        {QStringLiteral("inbox"), View::Kind::Inbox},
+        {QStringLiteral("next"), View::Kind::Next},
+        {QStringLiteral("waiting"), View::Kind::Waiting},
+        {QStringLiteral("someday"), View::Kind::Someday},
+    };
+    return {.kind = kinds.value(name, View::Kind::All), .project = {}};
+}
+
+// The text a todo added in a view is written as: with the view's project or context.
+QString textIn(const View &view, const QString &text) {
+    const auto withWord = [&text](const QString &word) {
+        return QStringList(text.split(u' ')).contains(word) ? text : text + u' ' + word;
+    };
+    switch (view.kind) {
+    case View::Kind::Waiting:
+        return withWord(u'@' + WaitingContext);
+    case View::Kind::Someday:
+        return withWord(u'@' + SomedayContext);
+    case View::Kind::All:
+    case View::Kind::Project: // addTodo() adds the project
+    case View::Kind::Inbox:
+    case View::Kind::Next:
+        return text;
+    }
+    return text;
+}
+
 // What a folded group's line shows in the roles of a todo row.
 QVariant groupLineData(const TodoList &list, const Row &row, TodoModel::Role role) {
     switch (role) {
@@ -150,9 +183,9 @@ QVariant TodoModel::data(const QModelIndex &index, int role) const {
     case DoneRole:
         return item.done;
     case DepthRole:
-        return depthOf(m_list, todo);
+        return isTree(m_view) ? depthOf(m_list, todo) : 0;
     case SectionRole:
-        return m_list.sections.at(item.section).title;
+        return viewGroup(m_list, todo, m_view);
     case DueRole:
         return item.due ? QVariant(*item.due) : QVariant();
     case TagsRole:
@@ -162,9 +195,9 @@ QVariant TodoModel::data(const QModelIndex &index, int role) const {
     case GroupLineRole:
         return false;
     case FoldableRole:
-        return foldable;
+        return foldable && isTree(m_view);
     case FoldedRole:
-        return foldable && m_filter.isEmpty() && m_folds.todos.contains(item.id);
+        return foldable && isTree(m_view) && m_filter.isEmpty() && m_folds.todos.contains(item.id);
     case HiddenRole:
         return row.hidden;
     }
@@ -187,6 +220,16 @@ QHash<int, QByteArray> TodoModel::roleNames() const {
         {FoldedRole, "folded"},
         {HiddenRole, "hidden"},
     };
+}
+
+void TodoModel::setView(const QString &view) {
+    if (view == m_viewName) {
+        return;
+    }
+    m_viewName = view;
+    m_view = viewNamed(view);
+    Q_EMIT viewChanged();
+    refilter();
 }
 
 void TodoModel::setPath(const QString &path) {
@@ -283,7 +326,12 @@ void TodoModel::add(const QString &text) {
     if (line.isEmpty()) {
         return;
     }
-    edit([line](const Document &document) { return addTodo(document, line, std::nullopt); });
+    const QString written = textIn(m_view, line);
+    const std::optional<QString> project =
+        m_view.kind == View::Kind::Project ? std::optional(m_view.project) : std::nullopt;
+    edit([written, project](const Document &document) {
+        return addTodo(document, written, project);
+    });
 }
 
 void TodoModel::addSubtask(int number, const QString &text) {
@@ -328,8 +376,8 @@ void TodoModel::remove(int number) {
 // Moves a todo to the place `placeOf` finds for it in the file as it is on disk, with the rows
 // the panel shows for it. Returns the row the todo lands on, or -1 if it didn't move.
 int TodoModel::moveTo(int number, const PlaceOf &placeOf) {
-    if (!m_filter.isEmpty()) {
-        return -1; // a filtered list doesn't show the levels
+    if (!canMove()) {
+        return -1; // a filtered or flat list doesn't show the levels
     }
     std::optional<qsizetype> line;
     const auto change = [this, &placeOf, &line](const Document &document, qsizetype todo) {
@@ -364,7 +412,7 @@ int TodoModel::move(int number, Direction direction) {
 int TodoModel::dropDepth(int number, int row, bool below, int depth) const {
     const qsizetype todo = number - 1;
     const std::optional<qsizetype> at = todoIndex(m_rows, row);
-    if (!m_filter.isEmpty() || todo < 0 || todo >= m_list.todos.size() || !at) {
+    if (!canMove() || todo < 0 || todo >= m_list.todos.size() || !at) {
         return -1; // over a folded group's line, among others
     }
     const std::optional<Drop> drop = dropPlace(m_list, todosOf(m_rows), todo, *at, below, depth);
@@ -394,8 +442,19 @@ void TodoModel::togglePlanned(int number) {
     });
 }
 
+void TodoModel::toggleContext(int number, const QString &context) {
+    editTodo(number, [&context](const Document &document, qsizetype todo) {
+        const bool has = findTodos(document).todos.at(todo).contexts.contains(context);
+        return setContext(document, todo, context, !has);
+    });
+}
+
+void TodoModel::toggleWaiting(int number) { toggleContext(number, WaitingContext); }
+
+void TodoModel::toggleSomeday(int number) { toggleContext(number, SomedayContext); }
+
 void TodoModel::fold(int row) {
-    if (row < 0 || row >= m_rows.size() || m_rows.at(row).todo < 0) {
+    if (!isTree(m_view) || row < 0 || row >= m_rows.size() || m_rows.at(row).todo < 0) {
         return; // a group line is folded already
     }
     const qsizetype todo = m_rows.at(row).todo;
@@ -509,11 +568,13 @@ void TodoModel::refilter() {
     showRows(*m_document, m_list);
 }
 
-// The rows the panel shows for a list: the todos filterTodos() lists, folded. While something is
-// typed, folds don't count: every match shows.
+// The rows the panel shows for a list: the todos the view lists (viewTodos()), folded in a tree
+// view. While something is typed, folds don't count: every match shows.
 QList<Row> TodoModel::rowsFor(const TodoList &list) const {
-    const QList<qsizetype> shown = filterTodos(list, m_filter, m_showDone);
-    return foldedRows(list, shown, m_filter.isEmpty() ? m_folds : Folds{});
+    const QList<qsizetype> shown =
+        viewTodos(list, m_view, m_filter, m_showDone, QDate::currentDate());
+    const bool folded = m_filter.isEmpty() && isTree(m_view);
+    return foldedRows(list, shown, folded ? m_folds : Folds{});
 }
 
 // Changes only the rows that differ, instead of a reset: a reset sends the view back to its top.

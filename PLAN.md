@@ -138,7 +138,7 @@ long term.
 - [x] `core`: `@waiting`, `@someday`, `wait:`; the badge skips them; the toggle edits.
 - [x] `core`: the GTD lists: inbox, next actions, stalled and someday projects.
 - [x] `core`: a project's progress, done per week; renaming a project in todo.txt and ddl.txt.
-- [ ] `TodoModel` views; Ctrl+W and Ctrl+M in every todo list.
+- [x] `TodoModel` views; Ctrl+W and Ctrl+M in every todo list.
 - [ ] The open project column: the views, the project cards, editing a project.
 - [ ] Time per project from ActivityWatch; the column at rest.
 - [ ] The weekly review and its date.

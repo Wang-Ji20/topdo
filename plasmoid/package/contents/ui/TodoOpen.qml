@@ -178,6 +178,19 @@ FocusScope {
         }
     }
 
+    // Ctrl+W and Ctrl+M: sorts the highlighted todo into Waiting for, or Someday/Maybe, and back.
+    function toggleWaiting() {
+        if (column.onTodo()) {
+            column.todos.toggleWaiting(column.roleAt(column.highlight, TodoModel.NumberRole));
+        }
+    }
+
+    function toggleSomeday() {
+        if (column.onTodo()) {
+            column.todos.toggleSomeday(column.roleAt(column.highlight, TodoModel.NumberRole));
+        }
+    }
+
     function remove() {
         if (!column.onTodo()) {
             return;
@@ -310,6 +323,10 @@ FocusScope {
                             column.move(0);
                         } else if (ctrl && event.key === Qt.Key_T) {
                             column.togglePlanned();
+                        } else if (ctrl && event.key === Qt.Key_W) {
+                            column.toggleWaiting();
+                        } else if (ctrl && event.key === Qt.Key_M) {
+                            column.toggleSomeday();
                         } else if (ctrl && event.key === Qt.Key_H) {
                             column.todos.showDone = !column.todos.showDone;
                         } else if (event.key === Qt.Key_Escape && input.text !== "") {

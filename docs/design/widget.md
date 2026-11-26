@@ -193,6 +193,8 @@ Dragging, outliner style:
 | Ctrl+Z | puts the last removed todo back, with its subtasks and notes; again for the one before |
 | Ctrl+H | shows or hides done todos |
 | Ctrl+T | plans the highlighted todo for today, or unplans it |
+| Ctrl+W | adds or removes `@waiting` ([gtd.md](gtd.md)) |
+| Ctrl+M | adds or removes `@someday` ("maybe") |
 | Alt+↑ ↓ ← → | moves the highlighted todo; see "Moving todos" |
 | Ctrl+← → | folds or unfolds; see "Folding" |
 | Tab, Shift+Tab | opens the next or previous column |

@@ -193,6 +193,17 @@ Item {
             compare(file(), root.example);
         }
 
+        function test_ctrlWAndCtrlMSortTheTodo() {
+            keyClick(Qt.Key_Down); // Buy milk
+            keyClick(Qt.Key_W, Qt.ControlModifier);
+            verify(file().includes("\nBuy milk @waiting\n"), file());
+            keyClick(Qt.Key_W, Qt.ControlModifier);
+            keyClick(Qt.Key_M, Qt.ControlModifier);
+            verify(file().includes("\nBuy milk @someday\n"), file());
+            keyClick(Qt.Key_M, Qt.ControlModifier);
+            compare(file(), root.example);
+        }
+
         function test_ctrlLeftFoldsSubtasksThenTheGroup() {
             keyClick(Qt.Key_Down);
             keyClick(Qt.Key_Down); // Plan trip

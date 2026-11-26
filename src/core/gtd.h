@@ -4,6 +4,7 @@
 
 #include <QDate>
 #include <QList>
+#include <QString>
 
 #include <optional>
 
@@ -36,6 +37,35 @@ bool isSomedayProject(const TodoList &list, qsizetype section);
 
 // Whether a project has open todos, isn't a someday project, and has no next action.
 bool isStalled(const TodoList &list, qsizetype section);
+
+// Which todos a todo list of the panel shows; see "The open column" in docs/design/gtd.md.
+struct View {
+    enum class Kind {
+        All,     // the todo column: every group
+        Project, // one project: the todos of `project`
+        Inbox,
+        Next,
+        Waiting,
+        Someday,
+    };
+    Kind kind = Kind::All;
+    QString project; // for Kind::Project, without the "+"
+
+    friend bool operator==(const View &, const View &) = default;
+};
+
+// Whether a view lists todos as a tree (All, Project), where todos can be moved and folded, or as
+// a flat list.
+bool isTree(const View &view);
+
+// The todos a view lists for a filter (as filterTodos() matches it): All and Project as
+// filterTodos() orders them, the GTD lists as their functions above do, open todos only.
+QList<qsizetype> viewTodos(
+    const TodoList &list, const View &view, const QString &filter, bool showDone, QDate today);
+
+// The heading a todo is grouped under in a view: its group (project) in All, Project, Waiting and
+// Someday, its first context in Next, none in the inbox. Empty for no heading.
+QString viewGroup(const TodoList &list, qsizetype todo, const View &view);
 
 // How far a project has come: its done todos out of all, at any depth, and the latest completion
 // date among them.

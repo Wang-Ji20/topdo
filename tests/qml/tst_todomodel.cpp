@@ -104,6 +104,38 @@ class TestTodoModel : public QObject {
         QCOMPARE(model.error(), QString());
     }
 
+    void showsAView() {
+        Fixture fixture("Reply +AidWalk @waiting\nPaper +AidWalk id:1\nRun +AidWalk p:1\n"
+                        "Buy a lamp\nCall @phone\n");
+        TodoModel &model = fixture.model;
+
+        model.setView("next");
+        QCOMPARE(titles(model), (QStringList{"Run", "Call"}));
+        QCOMPARE(role(model, 0, TodoModel::DepthRole), 0); // a flat list
+        QCOMPARE(role(model, 1, TodoModel::SectionRole), "@phone");
+        QCOMPARE(model.move(3, TodoModel::Direction::Up), -1);
+
+        model.setView("+AidWalk");
+        QCOMPARE(titles(model), (QStringList{"Reply", "Paper", "Run"}));
+        model.add("Write");
+        QVERIFY(readFile(fixture.path).endsWith("Write +AidWalk\n"));
+
+        model.setView("waiting");
+        model.add("Visa");
+        QVERIFY(readFile(fixture.path).endsWith("Visa @waiting\n"));
+        QCOMPARE(titles(model), (QStringList{"Reply", "Visa"}));
+
+        model.setView("inbox");
+        QCOMPARE(titles(model), QStringList{"Buy a lamp"});
+        model.toggleWaiting(4); // Buy a lamp
+        QCOMPARE(titles(model), QStringList{});
+        QVERIFY(readFile(fixture.path).contains("Buy a lamp @waiting\n"));
+        model.toggleSomeday(4);
+        QVERIFY(readFile(fixture.path).contains("Buy a lamp @waiting @someday\n"));
+        QCOMPARE(model.openCount(),
+                 3); // Paper, Write, Call: the waiting and someday ones don't count
+    }
+
     void filtersAndShowsDone() {
         Fixture fixture(exampleFile());
         TodoModel &model = fixture.model;

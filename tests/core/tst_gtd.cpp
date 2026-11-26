@@ -111,6 +111,29 @@ class TestGtd : public QObject {
         QCOMPARE(found ? list.todos.at(*found).title : QString(), action);
     }
 
+    void listsTheTodosOfAView() {
+        using Kind = topdo::View::Kind;
+        const TodoList list = todosIn(example());
+        const auto listed = [&list](const topdo::View &view, const QString &filter) {
+            return titles(list, topdo::viewTodos(list, view, filter, false, today()));
+        };
+
+        QCOMPARE(listed({.kind = Kind::Project, .project = "AidWalk"}, ""),
+                 (QStringList{"Reply from Prof. Li", "Paper", "Run ablation"}));
+        QCOMPARE(listed({.kind = Kind::Next, .project = {}}, "bulb"), QStringList{"Buy bulb"});
+        QCOMPARE(listed({.kind = Kind::Waiting, .project = {}}, "visa"), QStringList{"Visa"});
+        QCOMPARE(listed({.kind = Kind::Inbox, .project = {}}, ""), QStringList{"Buy a lamp"});
+    }
+
+    void groupsByView() {
+        using Kind = topdo::View::Kind;
+        const TodoList list = todosIn({"Call @phone @home", "Run +AidWalk @computer"});
+
+        QCOMPARE(topdo::viewGroup(list, 0, {.kind = Kind::Next, .project = {}}), "@phone");
+        QCOMPARE(topdo::viewGroup(list, 1, {.kind = Kind::Waiting, .project = {}}), "AidWalk");
+        QCOMPARE(topdo::viewGroup(list, 1, {.kind = Kind::Inbox, .project = {}}), "");
+    }
+
     void measuresProgress() {
         const TodoList list = todosIn({
             "a +P id:1",

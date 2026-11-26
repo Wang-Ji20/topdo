@@ -145,7 +145,9 @@ logic of their own:
   number that no longer names a todo changes nothing. `move` (the
   Alt+arrow keys) and `drop` (a drag; `dropDepth` for the drop line) move
   a todo and return the row it lands on. `fold`, `unfold` and
-  `setGroupFolded` fold the list (see `folds.h`); a folded group shows as
+  `setGroupFolded` fold the list (see `folds.h`); `view` narrows it to
+  one project or a GTD list (`View` in `gtd.h`), so the project column
+  reuses the todo column's list; a folded group shows as
   one row whose `groupLine` role is set. An edit changes only the rows
   that differ, so the view keeps its scroll position. `DeadlineModel`
   lists `ddl.txt` the same way, nearest first, with the 3 nearest as a

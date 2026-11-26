@@ -3,6 +3,7 @@
 #include "document.h"
 #include "edits.h"
 #include "folds.h"
+#include "gtd.h"
 #include "todos.h"
 
 #include <QAbstractListModel>
@@ -27,6 +28,9 @@ class TodoModel : public QAbstractListModel {
     Q_PROPERTY(QString foldsPath READ foldsPath WRITE setFoldsPath NOTIFY foldsChanged)
     // The folded groups, by project ("" for the group without one), for the group headings.
     Q_PROPERTY(QStringList foldedGroups READ foldedGroups NOTIFY foldsChanged)
+    // Which todos the list shows (see View in gtd.h): "" for every group, "+Name" for one
+    // project, or "inbox", "next", "waiting" or "someday". Anything else shows every group.
+    Q_PROPERTY(QString view READ view WRITE setView NOTIFY viewChanged)
     // Text to filter the list by; see filterTodos().
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)
     Q_PROPERTY(bool showDone READ showDone WRITE setShowDone NOTIFY showDoneChanged)
@@ -85,6 +89,8 @@ class TodoModel : public QAbstractListModel {
     [[nodiscard]] QString foldsPath() const { return m_foldsPath; }
     void setFoldsPath(const QString &path);
     [[nodiscard]] QStringList foldedGroups() const;
+    [[nodiscard]] QString view() const { return m_viewName; }
+    void setView(const QString &view);
     [[nodiscard]] QString filter() const { return m_filter; }
     void setFilter(const QString &filter);
     [[nodiscard]] bool showDone() const { return m_showDone; }
@@ -102,6 +108,8 @@ class TodoModel : public QAbstractListModel {
     // All todos of the file, for views other than this list, such as ProjectModel.
     [[nodiscard]] const TodoList &list() const { return m_list; }
 
+    // Adds a todo; in a project's view it gets the project, in the waiting or someday view the
+    // context (format.md, rules 13, 18 and 19).
     Q_INVOKABLE void add(const QString &text);
     Q_INVOKABLE void addSubtask(int number, const QString &text);
     Q_INVOKABLE void setDone(int number, bool done);
@@ -109,7 +117,11 @@ class TodoModel : public QAbstractListModel {
     Q_INVOKABLE void remove(int number);
     // Plans a todo for today, or unplans it if it is planned for today.
     Q_INVOKABLE void togglePlanned(int number);
-    // Moves a todo among its shown siblings, or a level in or out, while no filter is set.
+    // Ctrl+W and Ctrl+M: adds or removes @waiting, or @someday.
+    Q_INVOKABLE void toggleWaiting(int number);
+    Q_INVOKABLE void toggleSomeday(int number);
+    // Moves a todo among its shown siblings, or a level in or out, while no filter is set, in a
+    // view that lists a tree (isTree()).
     // Returns the row it lands on, or -1 if it didn't move.
     Q_INVOKABLE int move(int number, Direction direction);
     // A drag of a todo over row `row`, in the gap above it or, with `below`, under it, at
@@ -128,6 +140,7 @@ class TodoModel : public QAbstractListModel {
 
   Q_SIGNALS:
     void pathChanged();
+    void viewChanged();
     void filterChanged();
     void showDoneChanged();
     void todosChanged();
@@ -148,10 +161,14 @@ class TodoModel : public QAbstractListModel {
     void showRows(const Document &document, const TodoList &list);
     [[nodiscard]] QList<Row> rowsFor(const TodoList &list) const;
     void applyFolds();
+    void toggleContext(int number, const QString &context);
+    [[nodiscard]] bool canMove() const { return m_filter.isEmpty() && isTree(m_view); }
     void watch();
     void setError(const QString &error);
 
     QString m_path;
+    QString m_viewName;
+    View m_view;
     QString m_filter;
     bool m_showDone = false;
     QString m_error;
