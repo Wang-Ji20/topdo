@@ -230,6 +230,7 @@ void TodoModel::setView(const QString &view) {
     m_view = viewNamed(view);
     Q_EMIT viewChanged();
     refilter();
+    Q_EMIT todosChanged(); // doneCount follows the view
 }
 
 void TodoModel::setPath(const QString &path) {
@@ -283,7 +284,20 @@ int TodoModel::openCount() const {
 }
 
 int TodoModel::doneCount() const {
-    return static_cast<int>(std::ranges::count_if(m_list.todos, &Todo::done));
+    switch (m_view.kind) {
+    case View::Kind::All:
+        return static_cast<int>(std::ranges::count_if(m_list.todos, &Todo::done));
+    case View::Kind::Project:
+        return static_cast<int>(std::ranges::count_if(m_list.todos, [this](const Todo &todo) {
+            return todo.done && m_list.sections.at(todo.section).title == m_view.project;
+        }));
+    case View::Kind::Inbox:
+    case View::Kind::Next:
+    case View::Kind::Waiting:
+    case View::Kind::Someday:
+        return 0; // the GTD lists hold open todos only
+    }
+    return 0;
 }
 
 int TodoModel::lateCount() const {

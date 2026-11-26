@@ -5,7 +5,7 @@ import io.github.wangji20.topdo
 import topdo.test
 
 // The project column, driven with keys through the whole panel, on a real todo file.
-// See docs/design/project-today.md.
+// See docs/design/gtd.md and docs/design/project-today.md.
 Item {
     id: root
 
@@ -32,6 +32,7 @@ Item {
         id: projectModel
 
         todos: todoModel
+        deadlines: deadlineModel
     }
 
     FakeDay {
@@ -57,6 +58,7 @@ Item {
         function init() {
             root.path = Fixture.write(root.file);
             todoModel.path = root.path;
+            deadlineModel.path = Fixture.write("");
             projectModel.project = "";
             panel.open(-1);
             panel.forceActiveFocus();
@@ -73,23 +75,82 @@ Item {
             compare(shown.nextStep.title, "Write discussion");
         }
 
-        function test_enterTicksTheHighlightedRow() {
-            keyClick(Qt.Key_2);
-            compare(column().rows.length, 5, "three milestones and the current one's two steps");
-            keyClick(Qt.Key_Down);
-            keyClick(Qt.Key_Down); // Write discussion
-            keyClick(Qt.Key_Return);
-            verify(/\nx \d{4}-\d{2}-\d{2} Write discussion p:1\n/.test(Fixture.read(root.path)), Fixture.read(root.path));
+        function type(text: string) {
+            for (const character of text) {
+                keyClick(character);
+            }
         }
 
-        function test_pageDownPicksTheNextProject() {
+        function shownList(): Item {
+            return findChild(panel, "todoOpen");
+        }
+
+        function test_opensOnTheProjectCards() {
+            keyClick(Qt.Key_2);
+            const cards = findChild(panel, "projectCards");
+            verify(cards !== null);
+            compare(projectModel.cards.map(card => card.name), ["AidWalk", "Work"]);
+            keyClick(Qt.Key_Return); // opens AidWalk
+            compare(column().opened, "AidWalk");
+            compare(shownList().todos.view, "+AidWalk");
+            compare(shownList().todos.rowCount(), 3, "Paper, Write discussion, Supplement");
+            keyClick(Qt.Key_Escape);
+            compare(column().opened, "", "back to the cards");
+            verify(findChild(panel, "projectCards") !== null);
+            keyClick(Qt.Key_Escape);
+            compare(panel.openColumn, -1);
+        }
+
+        function test_pageDownStepsThroughTheViews() {
             keyClick(Qt.Key_2);
             keyClick(Qt.Key_PageDown);
-            compare(projectModel.name, "Work");
-            keyClick(Qt.Key_PageDown);
-            compare(projectModel.name, "AidWalk", "wraps around");
+            compare(column().listView, "next");
+            const next = shownList().todos;
+            compare(next.data(next.index(0, 0), TodoModel.TitleRole), "Write discussion");
+            compare(next.data(next.index(1, 0), TodoModel.TitleRole), "Report");
+            keyClick(Qt.Key_Return); // ticks Write discussion
+            verify(/\nx \d{4}-\d{2}-\d{2} Write discussion p:1\n/.test(Fixture.read(root.path)), Fixture.read(root.path));
             keyClick(Qt.Key_PageUp);
-            compare(projectModel.name, "Work");
+            keyClick(Qt.Key_PageUp);
+            compare(column().listView, "inbox", "wraps around");
+        }
+
+        function test_addsInAView() {
+            keyClick(Qt.Key_2);
+            keyClick(Qt.Key_PageDown);
+            keyClick(Qt.Key_PageDown); // waiting
+            type("Reply from Li");
+            keyClick(Qt.Key_Return);
+            verify(Fixture.read(root.path).endsWith("Reply from Li @waiting\n"), Fixture.read(root.path));
+        }
+
+        function test_aNewProjectStartsWithItsFirstTodo() {
+            keyClick(Qt.Key_2);
+            type("Thesis");
+            keyClick(Qt.Key_Return);
+            compare(column().opened, "Thesis");
+            type("Outline");
+            keyClick(Qt.Key_Return);
+            verify(Fixture.read(root.path).endsWith("Outline +Thesis\n"), Fixture.read(root.path));
+        }
+
+        function test_ctrlERenamesAProject() {
+            keyClick(Qt.Key_2);
+            keyClick(Qt.Key_E, Qt.ControlModifier);
+            const input = findChild(panel, "cardsInput");
+            compare(input.text, "AidWalk");
+            input.text = "Walk";
+            keyClick(Qt.Key_Return);
+            verify(Fixture.read(root.path).startsWith("Paper +Walk id:1\n"), Fixture.read(root.path));
+        }
+
+        function test_ctrlDGivesAProjectADeadline() {
+            keyClick(Qt.Key_2);
+            keyClick(Qt.Key_D, Qt.ControlModifier);
+            type("12-08 CVPR");
+            keyClick(Qt.Key_Return);
+            verify(/-12-08 CVPR \+AidWalk\n$/.test(Fixture.read(deadlineModel.path)), Fixture.read(deadlineModel.path));
+            compare(projectModel.cards[0].deadline.title, "CVPR");
         }
 
         function test_escapeGoesBack() {

@@ -112,6 +112,7 @@ class TestTodoModel : public QObject {
 
         model.setView("next");
         QCOMPARE(titles(model), (QStringList{"Run", "Call"}));
+        QCOMPARE(model.doneCount(), 0);
         QCOMPARE(role(model, 0, TodoModel::DepthRole), 0); // a flat list
         QCOMPARE(role(model, 1, TodoModel::SectionRole), "@phone");
         QCOMPARE(model.move(3, TodoModel::Direction::Up), -1);

@@ -34,8 +34,9 @@ class TodoModel : public QAbstractListModel {
     // Text to filter the list by; see filterTodos().
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)
     Q_PROPERTY(bool showDone READ showDone WRITE setShowDone NOTIFY showDoneChanged)
-    Q_PROPERTY(int openCount READ openCount NOTIFY todosChanged)   // open top-level todos
-    Q_PROPERTY(int doneCount READ doneCount NOTIFY todosChanged)   // done todos, at any depth
+    Q_PROPERTY(int openCount READ openCount NOTIFY todosChanged) // open top-level todos
+    // Done todos, at any depth, of the view: all, a project's, or none in a GTD list.
+    Q_PROPERTY(int doneCount READ doneCount NOTIFY todosChanged)
     Q_PROPERTY(int totalCount READ totalCount NOTIFY todosChanged) // all todos, at any depth
     Q_PROPERTY(int lateCount READ lateCount NOTIFY todosChanged)   // open todos due before today
     Q_PROPERTY(

@@ -4,10 +4,11 @@ import QtQuick
 import QtQuick.Layouts
 import io.github.wangji20.topdo
 
-// The project column: one +project of the todo file. At rest, its name, a square per milestone
-// and the current milestone with its next step. Open, every milestone with the current one's
-// steps; ↑ ↓ move the highlight, Enter ticks, Page Up and Page Down pick another project.
-// See docs/design/project-today.md.
+// The project column. At rest, one +project of the todo file: its name, a square per milestone
+// and the current milestone with its next step. Open, a GTD system: Page Up and Page Down step
+// through the views (the project cards, next actions, waiting, someday, the inbox), each a list
+// that works like the todo column; Enter on a card opens that project's list, Esc comes back.
+// See docs/design/gtd.md and docs/design/project-today.md.
 FocusScope {
     id: column
 
@@ -16,94 +17,99 @@ FocusScope {
     required property Style style
     required property TodoModel todos
     required property ProjectModel project
+    required property DeadlineModel deadlines
     property bool active: false
     property bool open: false
-    property int highlight: 0
-
-    // The open view's rows: each milestone, and under the current one its steps.
-    readonly property var rows: {
-        const rows = [];
-        column.project.milestones.forEach((milestone, index) => {
-            rows.push({
-                number: milestone.number,
-                title: milestone.title,
-                done: milestone.done,
-                step: false,
-                now: index === column.project.current
-            });
-            if (index === column.project.current) {
-                milestone.steps.forEach(step => rows.push({
-                        number: step.number,
-                        title: step.title,
-                        done: step.done,
-                        step: true,
-                        now: false
-                    }));
-            }
-        });
-        return rows;
-    }
+    // The open view: an index into `views`, and the project opened from the cards, or empty.
+    property int view: 0
+    property string opened: ""
+    readonly property var views: [
+        {
+            "label": "PROJECTS",
+            "name": "",
+            "count": column.project.cards.length
+        },
+        {
+            "label": "NEXT",
+            "name": "next",
+            "count": column.project.nextCount
+        },
+        {
+            "label": "WAITING",
+            "name": "waiting",
+            "count": column.project.waitingCount
+        },
+        {
+            "label": "SOMEDAY",
+            "name": "someday",
+            "count": column.project.somedayCount
+        },
+        {
+            "label": "INBOX",
+            "name": "inbox",
+            "count": column.project.inboxCount
+        }
+    ]
+    // The view name the list's TodoModel takes; see TodoModel::view.
+    readonly property string listView: opened !== "" ? "+" + opened : views[view].name
+    readonly property bool showsCards: view === 0 && opened === ""
     readonly property var currentMilestone: project.current >= 0 ? project.milestones[project.current] : null
     readonly property var nextStep: currentMilestone ? currentMilestone.steps.find(step => !step.done) ?? null : null
 
-    // Asks for the project `by` places on from the one shown, wrapping around.
+    // Tells the panel which project the column at rest shows: the last one opened.
     signal projectPicked(string name)
 
-    function pickProject(by: int) {
-        const names = column.project.projects;
-        if (names.length === 0) {
-            return;
-        }
-        const at = names.indexOf(column.project.name);
-        column.projectPicked(names[(at + by + names.length) % names.length]);
-        column.highlight = 0;
+    function stepView(by: int) {
+        column.view = (column.view + by + column.views.length) % column.views.length;
+        column.opened = "";
     }
 
-    function move(by: int) {
-        column.highlight = Math.max(0, Math.min(column.highlight + by, column.rows.length - 1));
-    }
-
-    function tick() {
-        const row = column.rows[column.highlight];
-        if (row) {
-            column.todos.setDone(row.number, !row.done);
-        }
+    function openProject(name: string) {
+        column.opened = name;
+        column.projectPicked(name);
     }
 
     // The column stays loaded when it opens, so it takes the keys itself.
     onOpenChanged: {
+        column.opened = "";
+        column.view = 0;
         if (open) {
-            column.highlight = 0;
             column.forceActiveFocus();
         }
     }
+    // Keys the cards and the list leave alone come up here.
     Keys.onPressed: event => {
-        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
         if (!column.open) {
             return;
         }
-        if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) {
-            column.move(1);
-        } else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) {
-            column.move(-1);
-        } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            column.tick();
-        } else if (event.key === Qt.Key_PageDown) {
-            column.pickProject(1);
+        if (event.key === Qt.Key_PageDown) {
+            column.stepView(1);
         } else if (event.key === Qt.Key_PageUp) {
-            column.pickProject(-1);
+            column.stepView(-1);
+        } else if (event.key === Qt.Key_Escape && column.opened !== "") {
+            column.opened = ""; // back to the cards, before the panel's step back
         } else {
             return; // on to the panel
         }
         event.accepted = true;
     }
 
+    // The list of a view other than the cards; the todo file is the panel's.
+    TodoModel {
+        id: viewTodos
+
+        path: column.todos.path
+        foldsPath: column.todos.foldsPath
+        view: column.listView
+    }
+
+    // At rest.
     ColumnLayout {
         anchors.fill: parent
+        visible: !column.open
         spacing: column.style.unit * 0.95
 
         ColumnLabel {
-            visible: !column.open // the panel's tabs show it
             Layout.fillWidth: true
             style: column.style
             number: 2
@@ -134,7 +140,7 @@ FocusScope {
         // One square per milestone: filled when done, outlined in the accent colour when current.
         Flow {
             Layout.fillWidth: true
-            visible: !column.open && column.project.milestones.length > 0
+            visible: column.project.milestones.length > 0
             spacing: column.style.unit * 0.45
 
             Repeater {
@@ -162,7 +168,7 @@ FocusScope {
 
         ColumnLayout {
             Layout.fillWidth: true
-            visible: !column.open && column.currentMilestone !== null
+            visible: column.currentMilestone !== null
             spacing: column.style.unit * 0.3
 
             Text {
@@ -194,7 +200,7 @@ FocusScope {
         }
 
         Text {
-            visible: !column.open && column.project.name !== "" && column.currentMilestone === null
+            visible: column.project.name !== "" && column.currentMilestone === null
             text: "ALL DONE"
             color: column.style.dim
             font.family: column.style.mono
@@ -202,86 +208,99 @@ FocusScope {
             font.letterSpacing: column.style.unit * 0.1
         }
 
-        ListView {
-            id: list
-
-            Layout.fillWidth: true
+        Item {
             Layout.fillHeight: true
-            visible: column.open
-            clip: true
-            model: column.open ? column.rows : []
-            boundsBehavior: Flickable.StopAtBounds
-            currentIndex: column.highlight
+        }
+    }
 
-            delegate: Item {
-                id: row
+    // Open: the views across the top, then the cards or a list.
+    ColumnLayout {
+        anchors.fill: parent
+        visible: column.open
+        spacing: column.style.unit * 0.8
 
-                required property int index
-                required property var modelData
-                readonly property bool highlighted: index === column.highlight
+        Row {
+            objectName: "viewTabs"
+            spacing: column.style.unit * 1.2
 
-                width: ListView.view.width
-                height: cells.implicitHeight + column.style.unit * 0.6
+            Repeater {
+                model: column.views
 
-                Rectangle {
-                    anchors.fill: parent
-                    radius: column.style.unit * 0.4
-                    color: row.highlighted ? column.style.withAlpha(column.style.accent, 0.16) : "transparent"
-                }
+                Text {
+                    required property int index
+                    required property var modelData
 
-                RowLayout {
-                    id: cells
+                    text: `${modelData.label} ${modelData.count}`
+                    color: index === column.view ? column.style.accent : column.style.dim
+                    font.family: column.style.mono
+                    font.pixelSize: column.style.unit * 0.6
+                    font.letterSpacing: column.style.unit * 0.1
+                    font.underline: index === column.view
 
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.leftMargin: column.style.unit * (row.modelData.step ? 1.6 : 0.45)
-                    anchors.rightMargin: column.style.unit * 0.45
-                    spacing: column.style.unit * 0.8
-
-                    // A square for a milestone, a circle for a step.
-                    Rectangle {
-                        implicitWidth: column.style.unit * (row.modelData.step ? 0.55 : 0.8)
-                        implicitHeight: implicitWidth
-                        radius: row.modelData.step ? width / 2 : 0
-                        color: row.modelData.done ? column.style.mid : "transparent"
-                        border.width: row.modelData.now ? 2 : (row.modelData.done ? 0 : 1)
-                        border.color: row.modelData.now ? column.style.accent : column.style.dim
-                    }
-
-                    Text {
-                        Layout.fillWidth: true
-                        text: row.modelData.title
-                        elide: Text.ElideRight
-                        color: row.modelData.now ? column.style.text : column.style.mid
-                        font.strikeout: row.modelData.step && row.modelData.done
-                        font.family: column.style.geometric
-                        font.pixelSize: column.style.unit * (row.modelData.step ? 0.8 : 0.9)
-                    }
-
-                    Text {
-                        visible: !row.modelData.step
-                        text: row.modelData.done ? "DONE" : (row.modelData.now ? "NOW" : "")
-                        color: row.modelData.now ? column.style.accent : column.style.dim
-                        font.family: column.style.mono
-                        font.pixelSize: column.style.unit * 0.55
-                        font.letterSpacing: column.style.unit * 0.08
-                    }
-                }
-
-                MouseArea {
-                    anchors.fill: parent
-                    onClicked: {
-                        column.highlight = row.index;
-                        column.tick();
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            column.view = parent.index;
+                            column.opened = "";
+                        }
                     }
                 }
             }
         }
 
-        Item {
+        // An opened project: its name, and the way back.
+        RowLayout {
+            Layout.fillWidth: true
+            visible: column.opened !== ""
+
+            Text {
+                Layout.fillWidth: true
+                text: column.opened
+                elide: Text.ElideRight
+                color: column.style.text
+                font.family: column.style.geometric
+                font.pixelSize: column.style.unit * 1.6
+            }
+
+            Text {
+                text: "esc  projects"
+                color: column.style.dim
+                font.family: column.style.mono
+                font.pixelSize: column.style.unit * 0.55
+            }
+        }
+
+        Loader {
+            id: content
+
+            Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: !column.open
+            focus: true
+            active: column.open
+            sourceComponent: column.showsCards ? cardsView : listOfView
+            onLoaded: (item as Item).forceActiveFocus()
+        }
+    }
+
+    Component {
+        id: cardsView
+
+        ProjectCards {
+            focus: true
+            style: column.style
+            project: column.project
+            deadlines: column.deadlines
+            onOpened: name => column.openProject(name)
+        }
+    }
+
+    Component {
+        id: listOfView
+
+        TodoOpen {
+            focus: true
+            style: column.style
+            todos: viewTodos
         }
     }
 }

@@ -100,7 +100,7 @@ Item {
             keyClick(Qt.Key_Escape); // back to the overview
             keyClick(Qt.Key_2);
             keyClick(Qt.Key_1);
-            compare(panel.openColumn, 0, "the project column has no input: digits switch");
+            compare(panel.openColumn, 1, "the project column's input takes digits too");
         }
 
         function test_arrowsMoveTheOpenColumn() {

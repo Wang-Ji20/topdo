@@ -61,8 +61,8 @@ large, built from circle, square and line.
 - **Then quiet details**, small and dim: a few more todos, milestone
   squares, the day as a strip from 00:00 to 24:00 with a circle at now.
 - Nothing is editable here. **← →**, **Tab** or **1 2 3** pick a column
-  (in an open column with an input line, the todo or the today column,
-  digits go into the input, so there only Tab and ← → switch);
+  (every open column has an input line, so there digits go into the
+  input and only Tab and ← → switch);
   **Enter** or a click opens it. In an open column, **Tab** always moves to
   the next one, as in rofi; **← →** do too, except while the todo input
   holds text and needs them for its cursor.
@@ -202,11 +202,13 @@ Dragging, outliner style:
 
 ### Project
 
-One `+project` of the todo file: its milestones as squares, the current
-milestone and its next step. Open, it lists every milestone with "done"
-or "now" and the current one's steps; Enter ticks, Page Up and Page Down
-pick another project. The data and the keys are in
-[project-today.md](project-today.md).
+At rest, one `+project` of the todo file: its milestones as squares, the
+current milestone and its next step ([project-today.md](project-today.md)).
+Open, a GTD system ([gtd.md](gtd.md)): Page Up and Page Down step through
+the views, the project cards, next actions, waiting, someday and the
+inbox. A card shows a project's progress, done per week, deadline and
+next action; Enter opens the project's own list. Every list works like
+the todo column.
 
 ### Today
 

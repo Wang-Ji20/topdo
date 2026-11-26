@@ -307,6 +307,7 @@ FocusScope {
                                 style: theme
                                 todos: panel.todos
                                 project: panel.project
+                                deadlines: panel.deadlines
                                 active: column.picked
                                 open: panel.openColumn === column.index
                                 onProjectPicked: name => panel.projectPicked(name)
@@ -344,7 +345,7 @@ FocusScope {
                         return "← →  pick     1 2 3  open     ↵  open     esc  close";
                     }
                     if (panel.openColumn === 1) {
-                        return "↑ ↓  pick     ↵  tick     ⇞ ⇟  other project     ← → ⇥  other columns     esc  back";
+                        return "⇞ ⇟  views     ↑ ↓  pick     ↵  open or tick     ⌃E  rename or edit     ⌃D  deadline     ⌃W ⌃M  waiting someday     esc  back";
                     }
                     if (panel.openColumn === 2) {
                         return "deadlines:  12-08 title ↵ add   ↑↓ pick   ↵ tick   ⌃E edit   ⇧⌦ remove   ⇥ column   esc back";
