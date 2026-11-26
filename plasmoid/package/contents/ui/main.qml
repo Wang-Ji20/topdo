@@ -58,6 +58,7 @@ PlasmoidItem {
         id: projectModel
 
         todos: todoModel
+        deadlines: deadlineModel
         // The settings are a map with the keys of contents/config/main.xml, unknown to qmllint.
         project: Plasmoid.configuration.project // qmllint disable missing-property
     }

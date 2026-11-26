@@ -9,6 +9,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 
+using topdo::DeadlineModel;
 using topdo::ProjectModel;
 using topdo::TodoModel;
 
@@ -309,6 +310,44 @@ class TestTodoModel : public QObject {
 
         fixture.model.setDone(1, true);
         QCOMPARE(project.current(), -1);
+    }
+
+    void makesProjectCards() {
+        const QString today = QDate::currentDate().toString(Qt::ISODate);
+        const QString in10 = QDate::currentDate().addDays(10).toString(Qt::ISODate);
+        Fixture fixture(("Paper +AidWalk id:1\nx " + today +
+                         " Run baselines p:1\nWrite p:1 @computer\nAsk +Visa @waiting\n"
+                         "Sail +Boat @someday\nBuy a lamp\nTax +Home\n")
+                            .toUtf8());
+        DeadlineModel deadlines;
+        const QString ddl = fixture.dir.filePath("ddl.txt");
+        writeFile(ddl, (in10 + " CVPR +AidWalk\n").toUtf8());
+        deadlines.setPath(ddl);
+        ProjectModel project;
+        project.setTodos(&fixture.model);
+        project.setDeadlines(&deadlines);
+
+        const QVariantList cards = project.cards();
+        QCOMPARE(cards.size(), 3);                         // Boat is for some day
+        const QVariantMap aidWalk = cards.first().toMap(); // the deadline first
+        QCOMPARE(aidWalk.value("name"), "AidWalk");
+        QCOMPARE(aidWalk.value("done"), 1);
+        QCOMPARE(aidWalk.value("total"), 3);
+        QCOMPARE(aidWalk.value("lastDone"), 0);
+        QCOMPARE(aidWalk.value("next"), "Write");
+        QCOMPARE(aidWalk.value("nextTags"), QStringList{"@computer"});
+        QCOMPARE(aidWalk.value("deadline").toMap().value("days"), 10);
+        QCOMPARE(aidWalk.value("pace").toDouble(), 0.2);
+        QCOMPARE(cards.at(1).toMap().value("name"), "Visa"); // no progress: file order
+        QVERIFY(cards.at(1).toMap().value("stalled").toBool());
+        QCOMPARE(project.inboxCount(), 1);
+        QCOMPARE(project.waitingCount(), 1);
+        QCOMPARE(project.somedayCount(), 1);
+
+        QVERIFY(!project.rename("AidWalk", "Aid Walk"));
+        QVERIFY(project.rename("AidWalk", "Walk"));
+        QVERIFY(readFile(fixture.path).startsWith("Paper +Walk id:1\n"));
+        QCOMPARE(readFile(ddl), (in10 + " CVPR +Walk\n").toUtf8());
     }
 
     void reportsErrors() {

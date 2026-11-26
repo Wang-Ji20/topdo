@@ -1,4 +1,5 @@
 #include "deadlinemodel.h"
+#include "edits.h"
 #include "store.h"
 
 #include <QDate>
@@ -191,6 +192,18 @@ bool DeadlineModel::edit(int number,
 
 // Applies an edit through the store, which starts from the file on disk. Returns whether it
 // reached the file.
+void DeadlineModel::renameProject(const QString &from, const QString &to) {
+    const auto names = [&from](const Deadline &deadline) {
+        return deadline.projects.contains(from);
+    };
+    if (std::ranges::none_of(m_deadlines, names)) {
+        return; // nothing to write, and no file to create
+    }
+    update([&from, &to](const Document &document) {
+        return topdo::renameProject(document, from, to);
+    });
+}
+
 bool DeadlineModel::update(const std::function<Document(const Document &)> &change) {
     const std::expected<Document, QString> edited = topdo::update(m_path, change);
     if (!edited) {

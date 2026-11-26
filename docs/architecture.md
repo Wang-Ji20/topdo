@@ -153,8 +153,11 @@ logic of their own:
   lists `ddl.txt` the same way, nearest first, with the 3 nearest as a
   property for the today column at rest and every upcoming one, with its
   day, for the open column's month and agenda. `ProjectModel`
-  shows one project of the same `TodoModel` for the project column: its
-  milestones with their steps, and the list of projects to choose from.
+  offers the project column a card per active project (progress, done
+  per week, next action, the nearest deadline from `DeadlineModel` and
+  the pace it needs), the sizes of the GTD lists, and renaming a project
+  in todo.txt and ddl.txt; also one project's milestones with their
+  steps, and the list of projects to choose from.
   `TodayModel` offers today's events from `AkonadiCalendar`, the next
   one and its countdown, and the first event of the coming days. For the
   open column it holds a shown day (today until stepped): its events,

@@ -449,6 +449,12 @@ void TodoModel::toggleContext(int number, const QString &context) {
     });
 }
 
+void TodoModel::renameProject(const QString &from, const QString &to) {
+    edit([&from, &to](const Document &document) {
+        return topdo::renameProject(document, from, to);
+    });
+}
+
 void TodoModel::toggleWaiting(int number) { toggleContext(number, WaitingContext); }
 
 void TodoModel::toggleSomeday(int number) { toggleContext(number, SomedayContext); }

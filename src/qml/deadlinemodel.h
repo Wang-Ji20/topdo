@@ -64,6 +64,8 @@ class DeadlineModel : public QAbstractListModel {
     Q_INVOKABLE bool change(int number, const QString &text);
     Q_INVOKABLE void setDone(int number, bool done);
     Q_INVOKABLE void remove(int number);
+    // Renames a project in the deadlines that name it; see renameProject() in edits.h.
+    Q_INVOKABLE void renameProject(const QString &from, const QString &to);
 
   Q_SIGNALS:
     void pathChanged();

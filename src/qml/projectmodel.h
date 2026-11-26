@@ -1,5 +1,6 @@
 #pragma once
 
+#include "deadlinemodel.h"
 #include "todomodel.h"
 
 #include <QObject>
@@ -10,13 +11,31 @@
 
 namespace topdo {
 
-// One project of the todo file for the panel's project column: its milestones (the project's
-// top-level todos) and their steps (their subtasks). See docs/design/project-today.md.
+// The projects of the todo file for the panel's project column, after GTD: one card per active
+// project, the sizes of the GTD lists, and renaming a project. Also one project's milestones (its
+// top-level todos) and their steps (their subtasks). See docs/design/gtd.md and
+// docs/design/project-today.md.
 class ProjectModel : public QObject {
     Q_OBJECT
     QML_ELEMENT
 
     Q_PROPERTY(topdo::TodoModel *todos READ todos WRITE setTodos NOTIFY todosChanged)
+    // The deadlines, for each project's nearest one; may be unset.
+    Q_PROPERTY(
+        topdo::DeadlineModel *deadlines READ deadlines WRITE setDeadlines NOTIFY deadlinesChanged)
+    // One map per active project (open todos, not a someday project): name, done and total
+    // (progressOf()), lastDone (days since the latest completion, or -1), weeks (done per week,
+    // the last 8, oldest first), next (the next action's title, or empty), nextTags (its
+    // contexts, with "@"), stalled, and deadline (the nearest deadline that names it: a map of
+    // title and days, or an empty map) with pace (open todos a day to make it, or 0). The
+    // nearest deadline first, then the latest progress.
+    Q_PROPERTY(QVariantList cards READ cards NOTIFY changed)
+    // The sizes of the GTD lists, and the waiting todos past their follow-up date.
+    Q_PROPERTY(int inboxCount READ inboxCount NOTIFY changed)
+    Q_PROPERTY(int nextCount READ nextCount NOTIFY changed)
+    Q_PROPERTY(int waitingCount READ waitingCount NOTIFY changed)
+    Q_PROPERTY(int waitingPastCount READ waitingPastCount NOTIFY changed)
+    Q_PROPERTY(int somedayCount READ somedayCount NOTIFY changed)
     // The project asked for, without its "+". If the file has no such project, the model shows
     // the first project.
     Q_PROPERTY(QString project READ project WRITE setProject NOTIFY projectChanged)
@@ -40,16 +59,37 @@ class ProjectModel : public QObject {
     [[nodiscard]] QString name() const { return m_name; }
     [[nodiscard]] QVariantList milestones() const { return m_milestones; }
     [[nodiscard]] int current() const { return m_current; }
+    [[nodiscard]] DeadlineModel *deadlines() const { return m_deadlines; }
+    void setDeadlines(DeadlineModel *deadlines);
+    [[nodiscard]] QVariantList cards() const { return m_cards; }
+    [[nodiscard]] int inboxCount() const { return m_inbox; }
+    [[nodiscard]] int nextCount() const { return m_next; }
+    [[nodiscard]] int waitingCount() const { return m_waiting; }
+    [[nodiscard]] int waitingPastCount() const { return m_waitingPast; }
+    [[nodiscard]] int somedayCount() const { return m_someday; }
+
+    // Renames a project in todo.txt and ddl.txt. Returns false, changing nothing, if the new name
+    // is empty, has a space or a "+", or is the old one.
+    Q_INVOKABLE bool rename(const QString &from, const QString &to);
 
   Q_SIGNALS:
     void todosChanged();
+    void deadlinesChanged();
     void projectChanged();
     void changed();
 
   private:
     void refresh();
+    void refreshCards(const TodoList &list);
 
     QPointer<TodoModel> m_todos;
+    QPointer<DeadlineModel> m_deadlines;
+    QVariantList m_cards;
+    int m_inbox = 0;
+    int m_next = 0;
+    int m_waiting = 0;
+    int m_waitingPast = 0;
+    int m_someday = 0;
     QString m_project;
     QStringList m_projects;
     QString m_name;

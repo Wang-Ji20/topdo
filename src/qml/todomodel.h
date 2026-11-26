@@ -117,6 +117,8 @@ class TodoModel : public QAbstractListModel {
     Q_INVOKABLE void remove(int number);
     // Plans a todo for today, or unplans it if it is planned for today.
     Q_INVOKABLE void togglePlanned(int number);
+    // Renames a project on every line; see renameProject() in edits.h.
+    Q_INVOKABLE void renameProject(const QString &from, const QString &to);
     // Ctrl+W and Ctrl+M: adds or removes @waiting, or @someday.
     Q_INVOKABLE void toggleWaiting(int number);
     Q_INVOKABLE void toggleSomeday(int number);
