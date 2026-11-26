@@ -57,9 +57,6 @@ FocusScope {
     readonly property var focal: project.cards.length > 0 ? project.cards[0] : null
     readonly property var focalDeadline: focal && focal.deadline.title !== undefined ? focal.deadline : null
 
-    // Tells the panel which project the column at rest shows: the last one opened.
-    signal projectPicked(string name)
-
     function stepView(by: int) {
         column.view = (column.view + by + column.views.length) % column.views.length;
         column.opened = "";
@@ -67,7 +64,6 @@ FocusScope {
 
     function openProject(name: string) {
         column.opened = name;
-        column.projectPicked(name);
     }
 
     // The column stays loaded when it opens, so it takes the keys itself.

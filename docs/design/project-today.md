@@ -9,8 +9,9 @@ and what they show. It keeps the widget's shape: one focal element, one
 
 ## Project
 
-The open project column is now a GTD system: see [gtd.md](gtd.md),
-which replaces the "open" row below.
+The project column is now a GTD system: see [gtd.md](gtd.md). It keeps
+the decision below, projects from the todo file, and replaces what the
+column shows, at rest and open, and how a project is chosen.
 
 ### Decision: the project comes from the todo file
 
@@ -27,21 +28,8 @@ Supplementary material +AidWalk id:2
 
 | Element | Shows |
 |---|---|
-| focal | the project's name, `AidWalk` |
-| next | the current milestone (the first open top-level todo of the project) and its first open subtask as the next step |
-| details | one square per top-level todo of the project: filled when done, half for the current one |
-| open | every milestone with "done" or "now", the current one's steps, and keys to tick them as in the todo column |
-
 - Milestones are the project's top-level todos in file order; steps are
   their subtasks. Nothing new in the format.
-- **The current project is chosen in the panel:** in the open column,
-  Page Down and Page Up step through the projects of the file, in the
-  order they first appear. The widget remembers the choice in its own
-  Plasma settings (`contents/config/main.xml`); with no choice yet, or a
-  project that no longer exists, it shows the first project.
-- **Keys in the open column:** ↑ ↓ (or Ctrl+J/K) move the highlight over
-  the rows, Enter or a click ticks or unticks the highlighted milestone or
-  step. Other keys go on to the panel, as in the todo column.
 - **Every top-level todo of the project is a milestone**, with or without
   subtasks.
 
@@ -125,7 +113,6 @@ how many todos you finished each day over the last 26 weeks:
 | Decision | Rejected |
 |---|---|
 | Project from a `+project` in todo.txt | A git repository: fits only projects kept in one, with a `PLAN.md` |
-| Current project chosen in the panel, remembered | Set in `topdo.conf`: switching means editing a file |
 | Every top-level todo is a milestone | Only those with subtasks: a milestone would appear only once it has steps |
 | Today from Akonadi | `.ics` files: Google needs a separate sync tool |
 | Done dots count todos done per day, from todo.txt | Active time from ActivityWatch: only on this desktop, and only as far back as its records |

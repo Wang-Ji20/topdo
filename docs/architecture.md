@@ -157,9 +157,7 @@ logic of their own:
   per week, next action, the nearest deadline from `DeadlineModel` and
   the pace it needs, and, with `trackTime`, the time spent on it today and
   this week from the window titles ActivityWatch saw), the sizes of the
-  GTD lists, and renaming a project
-  in todo.txt and ddl.txt; also one project's milestones with their
-  steps, and the list of projects to choose from.
+  GTD lists, and renaming a project in todo.txt and ddl.txt.
   `TodayModel` offers today's events from `AkonadiCalendar`, the next
   one and its countdown, and the first event of the coming days. For the
   open column it holds a shown day (today until stepped): its events,

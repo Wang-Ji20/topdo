@@ -60,8 +60,6 @@ PlasmoidItem {
         todos: todoModel
         deadlines: deadlineModel
         trackTime: true
-        // The settings are a map with the keys of contents/config/main.xml, unknown to qmllint.
-        project: Plasmoid.configuration.project // qmllint disable missing-property
     }
 
     // The widget's global shortcut (its settings, "Keyboard Shortcuts") opens and closes the panel.
@@ -112,9 +110,6 @@ PlasmoidItem {
             day: todayModel
             fullHeight: Plasmoid.containment.availableScreenRect.height - Kirigami.Units.gridUnit * 2
             onCloseRequested: panel.visible = false
-            onProjectPicked: name => {
-                Plasmoid.configuration.project = name; // qmllint disable missing-property
-            }
         }
     }
 }

@@ -77,9 +77,6 @@ Window {
         deadlines: deadlineModel
         day: fakeDay
         fullHeight: 640
-        onProjectPicked: name => {
-            return projectModel.project = name;
-        }
         onCloseRequested: Qt.quit()
         Component.onCompleted: {
             const open = Qt.application.arguments.find(argument => {

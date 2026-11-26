@@ -26,8 +26,6 @@ FocusScope {
     property bool todoAddingSubtask: false
 
     signal closeRequested
-    // The project column asks to show another project; main.qml remembers it.
-    signal projectPicked(string name)
 
     // Opens a column, or with -1 goes back to the overview.
     function open(column: int) {
@@ -310,7 +308,6 @@ FocusScope {
                                 deadlines: panel.deadlines
                                 active: column.picked
                                 open: panel.openColumn === column.index
-                                onProjectPicked: name => panel.projectPicked(name)
                             }
                         }
 

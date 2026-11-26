@@ -49,9 +49,6 @@ Item {
         deadlines: deadlineModel
         day: fakeDay
         fullHeight: 800
-        onProjectPicked: name => {
-            return projectModel.project = name;
-        }
     }
 
     TestCase {
@@ -59,7 +56,6 @@ Item {
             root.path = Fixture.write(root.file);
             todoModel.path = root.path;
             deadlineModel.path = Fixture.write("");
-            projectModel.project = "";
             panel.open(-1);
             panel.forceActiveFocus();
         }

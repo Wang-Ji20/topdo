@@ -192,8 +192,9 @@ comes back:
 - `store`: the review date.
 - `qml`: `TodoModel` gains a view (all, inbox, next, waiting, someday,
   or one project), so every list reuses the todo column's QML and keys.
-  `ProjectModel` offers the cards. Time per project comes from the
-  `TodayModel`'s blocks.
+  `ProjectModel` offers the cards. Time per project comes from its own
+  ActivityWatch query for the week so far, every 5 minutes: the window
+  records whose title names the project.
 
 ## Rejected options
 

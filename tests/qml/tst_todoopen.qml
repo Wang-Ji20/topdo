@@ -49,9 +49,6 @@ Item {
         deadlines: deadlineModel
         day: fakeDay
         fullHeight: 800
-        onProjectPicked: name => {
-            return projectModel.project = name;
-        }
     }
 
     TestCase {
