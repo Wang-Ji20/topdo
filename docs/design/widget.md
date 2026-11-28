@@ -59,9 +59,10 @@ large, built from circle, square and line.
 
 - **One focal element per column**, set large in a geometric face: the
   number of open todos (with a ring for the share done), the project's
-  name, the time of the next event. The eye lands there first.
+  name, the today column's focus: a near event, today's plan or the
+  timer ([today-focus.md](today-focus.md)). The eye lands there first.
 - **Then one "next" item** under a hairline: the most urgent todo (late,
-  then due today, then the first), the current milestone, the next
+  then due today, then the first), the current milestone, the near
   event's name and countdown.
 - **Then quiet details**, small and dim: a few more todos, milestone
   squares, the day as a strip from 00:00 to 24:00 with a circle at now.
@@ -223,9 +224,12 @@ the todo column.
 ### Today
 
 The date and the time to the minute, small, under the column's label;
-then the day's events from the KDE calendar: the next event with a countdown,
-all-day events in one line, and the day as a strip from 00:00 to 24:00
-with ticks, start times and a ring at the current time. Open, it shows a
+then one focus, large: an event under way or within 3 hours with a
+countdown, else the first open todo of today's plan, else the running
+timer, else what is left of the day ([today-focus.md](today-focus.md));
+a quiet line for an event further off, all-day events in one line, and,
+on a day with timed events, the day as a strip from 00:00 to 24:00 with
+ticks, start times and a ring at the current time. Open, it shows a
 day, today first (Page Up and Page Down step it, Esc goes back to
 today), in two lanes, the events as planned and ActivityWatch's blocks
 as it happened, with its empty hours folded into thin bands and, on

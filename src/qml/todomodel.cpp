@@ -373,11 +373,13 @@ QList<int> TodoModel::doneWeeks() const {
 
 QVariantList TodoModel::todayTodos() const {
     QVariantList todos;
-    for (const qsizetype todo : dayTodos(m_list, QDate::currentDate())) {
+    const QDate today = QDate::currentDate();
+    for (const qsizetype todo : dayTodos(m_list, today)) {
         const Todo &item = m_list.todos.at(todo);
         todos.append(QVariantMap{
             {QStringLiteral("title"), item.title},
             {QStringLiteral("done"), item.done},
+            {QStringLiteral("planned"), item.planned == today},
         });
     }
     return todos;

@@ -47,8 +47,8 @@ class TodoModel : public QAbstractListModel {
     Q_PROPERTY(
         QString nextTitle READ nextTitle NOTIFY todosChanged) // the badge's todo; see nextTodo()
     Q_PROPERTY(QDate nextDue READ nextDue NOTIFY todosChanged)
-    // The day's todos for the today column (dayTodos() in query.h), each a map with its title
-    // and done state.
+    // The day's todos for the today column (dayTodos() in query.h), each a map with its title,
+    // done state, and whether it is planned for today rather than only due.
     Q_PROPERTY(QVariantList todayTodos READ todayTodos NOTIFY todosChanged)
     // The done dots: todos done per day for 26 weeks, Monday first; see doneCounts() in query.h.
     Q_PROPERTY(QList<int> doneWeeks READ doneWeeks NOTIFY todosChanged)

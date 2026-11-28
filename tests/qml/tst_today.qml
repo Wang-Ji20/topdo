@@ -184,9 +184,8 @@ Item {
     }
 
     TestCase {
-        function test_leadsWithTheNextEvent() {
+        function test_sortsTheEvents() {
             compare(column.next.title, "Review");
-            compare(column.clock(column.next.start), "15:00");
             compare(column.allDay.length, 1);
             compare(column.timed.length, 2);
         }
@@ -446,12 +445,41 @@ Item {
             column.open = false;
         }
 
-        function test_nothingPlanned() {
+        // Shows the todo file `text` and the time file `sessions` with no near event, and calls
+        // `check`; then puts the fixture's files and the near event back.
+        function withFocus(text: string, sessions: string, check: var) {
+            const todos = todoModel.path;
+            const times = timerModel.path;
+            todoModel.path = Fixture.write(text);
+            timerModel.path = Fixture.write(sessions);
+            fakeDay.near = -1;
+            check();
+            fakeDay.near = 2;
+            todoModel.path = todos;
+            timerModel.path = times;
+        }
+
+        function test_leadsWithANearEvent() {
+            compare(column.lead, "event");
+            compare(findChild(column, "focal").text, "15:00");
+            compare(findChild(column, "nextTitle").text, "Review");
+            compare(findChild(column, "focusDetail").text, "in 28 min");
+            verify(!findChild(column, "laterLine").visible, "the event is the focus");
+        }
+
+        function test_aFarEventGivesWayToThePlan() {
+            fakeDay.near = -1;
+            compare(column.lead, "plan");
+            compare(findChild(column, "focal").text, "Write report", "planned, not only due");
+            compare(findChild(column, "focusDetail").text, "○  0 of 1 done");
+            compare(findChild(column, "laterLine").text, "next  15:00  Review");
+            fakeDay.near = 2;
+        }
+
+        function test_theFirstEventOfTheComingDaysKeepsAQuietLine() {
             const saved = fakeDay.events;
             fakeDay.events = [];
             fakeDay.next = -1;
-            compare(column.next, null);
-            compare(findChild(column, "focal").text, "—");
             fakeDay.later = {
                 "title": "Dentist",
                 "start": new Date(2026, 10, 22, 9, 0),
@@ -460,12 +488,55 @@ Item {
                 "day": "tomorrow",
                 "dayLabel": "Sun"
             };
-            compare(findChild(column, "focal").text, "Sun 09:00");
-            compare(findChild(column, "nextTitle").text, "Dentist");
-            compare(findChild(column, "laterDay").text, "nothing planned today · tomorrow");
+            compare(findChild(column, "laterLine").text, "next  Sun 09:00  Dentist");
+            verify(!findChild(column, "strip").visible, "no timed event today");
             fakeDay.later = {};
             fakeDay.events = saved;
             fakeDay.next = 2;
+            fakeDay.near = 2;
+        }
+
+        function test_thePlanComesBeforeTheTimer() {
+            const today = Qt.formatDate(new Date(), "yyyy-MM-dd");
+            withFocus(`Write report today:${today}\n`, "2026-11-21 14:10- +AidWalk\n", () => {
+                compare(column.lead, "plan");
+                compare(findChild(column, "runningLine").text, "▶ AidWalk 0:20");
+            });
+        }
+
+        function test_showsTheTimerWithoutAnOpenPlan() {
+            withFocus("Buy milk\n", "2026-11-21 14:10- +AidWalk sync bug\n", () => {
+                compare(column.lead, "timer");
+                compare(findChild(column, "focal").text, "0:20");
+                compare(findChild(column, "nextTitle").text, "AidWalk · sync bug");
+                compare(findChild(column, "focusDetail").text, "20 min today");
+            });
+        }
+
+        function test_aPlanAllDone() {
+            const today = Qt.formatDate(new Date(), "yyyy-MM-dd");
+            withFocus(`Buy milk\nx ${today} Write report today:${today}\n`, "", () => {
+                compare(column.lead, "done");
+                compare(findChild(column, "focal").text, "all done");
+                compare(findChild(column, "focal").color, style.positive);
+            });
+        }
+
+        function test_invitesAPlan() {
+            withFocus("Buy milk\n", "", () => {
+                compare(column.lead, "invite");
+                compare(findChild(column, "focal").text, "no plan yet");
+                compare(findChild(column, "focusDetail").text, "1 opens the todos · Ctrl+T plans one");
+            });
+        }
+
+        function test_allClear() {
+            const today = Qt.formatDate(new Date(), "yyyy-MM-dd");
+            withFocus(`x ${today} Pay rent\nWait for the visa @waiting\n`, "", () => {
+                compare(column.lead, "clear");
+                compare(findChild(column, "focal").text, "all clear");
+                compare(findChild(column, "focusDetail").text, "1 done today");
+            });
         }
 
         name: "Today"

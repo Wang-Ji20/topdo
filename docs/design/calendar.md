@@ -121,9 +121,8 @@ The day strip gets a scale a reader can see at once:
 - A tick every 3 hours, taller every 6, with the labels of today.
 - Each event's start time above its bar, left out where it would run
   into the label before it.
-- When nothing more is planned today, the focal shows the first event
-  of the coming 6 days with its day: `Fri 09:00`, `Dentist`,
-  `tomorrow`.
+- The strip and the focal above it show an event only when it is
+  near; see [today-focus.md](today-focus.md).
 
 ## Rejected options
 

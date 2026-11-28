@@ -4,11 +4,13 @@ import QtQuick
 import QtQuick.Layouts
 import io.github.wangji20.topdo
 
-// The today column: the day's events from the KDE calendar. At rest, the next event large with a
-// countdown, and the day as a strip from 00:00 to 24:00 with a ring at now. Open, any day, today
+// The today column: the day's events from the KDE calendar. At rest, one focus large: an event
+// when it is near, else today's plan, the running timer, or what is left of the day; and the day as
+// a strip from 00:00 to 24:00 with a ring at now. Open, any day, today
 // first (Page Up, Page Down; Esc back to today): its hours as planned and as ActivityWatch saw them, empty ones
 // folded, and beside it the month, the week's agenda, time per app and the day's todos. See
-// docs/design/project-today.md, docs/design/activity.md and docs/design/calendar.md.
+// docs/design/project-today.md, docs/design/activity.md, docs/design/calendar.md and
+// docs/design/today-focus.md.
 ColumnLayout {
     id: today
 
@@ -25,8 +27,35 @@ ColumnLayout {
     readonly property var timed: day.events.filter(event => !event.allDay)
     readonly property var allDay: day.events.filter(event => event.allDay)
     readonly property var next: day.next >= 0 ? day.events[day.next] : null
-    // With nothing more today, the first event of the coming days leads instead.
-    readonly property var later: !next && day.later.title !== undefined ? day.later : null
+    readonly property var near: day.near >= 0 ? day.events[day.near] : null
+    // An event further off keeps one quiet line: today's next, or the first of the coming days.
+    readonly property string later: {
+        if (next && !near) {
+            return `${clock(next.start)}  ${next.title}`;
+        }
+        return day.later.title !== undefined ? `${day.later.dayLabel} ${clock(day.later.start)}  ${day.later.title}` : "";
+    }
+    // Today's plan: the todos planned for today (Ctrl+T), open and done.
+    readonly property var plan: todos.todayTodos.filter(todo => todo.planned)
+    readonly property var planOpen: plan.filter(todo => !todo.done)
+    // Today in the done dots, whose days after today come last, as -1.
+    readonly property int todayIndex: todos.doneWeeks.length - 1 - todos.doneWeeks.filter(count => count < 0).length
+    // The focus at rest, the first row of docs/design/today-focus.md that applies.
+    readonly property string lead: {
+        if (near) {
+            return "event";
+        }
+        if (planOpen.length > 0) {
+            return "plan";
+        }
+        if (timer.running) {
+            return "timer";
+        }
+        if (plan.length > 0) {
+            return "done";
+        }
+        return todos.openCount > 0 ? "invite" : "clear";
+    }
     readonly property var shownTimed: day.shownEvents.filter(event => !event.allDay)
     // The clock the column shows, to the minute: the day's own clock moves only every 30 seconds.
     property date shownNow: new Date()
@@ -103,41 +132,123 @@ ColumnLayout {
 
     Text {
         objectName: "focal"
-        text: today.next ? today.clock(today.next.start) : (today.later ? `${today.later.dayLabel} ${today.clock(today.later.start)}` : "—")
-        color: today.next || today.later ? today.style.text : today.style.dim
+        Layout.fillWidth: true
+        text: {
+            switch (today.lead) {
+            case "event":
+                return today.clock(today.near.start);
+            case "plan":
+                return today.planOpen[0].title;
+            case "timer":
+                return today.style.clock(today.timer.runningMinutes);
+            case "done":
+                return "all done";
+            case "invite":
+                return "no plan yet";
+            }
+            return "all clear";
+        }
+        elide: Text.ElideRight
+        color: {
+            switch (today.lead) {
+            case "done":
+                return today.style.positive;
+            case "invite":
+                return today.style.dim;
+            case "timer":
+                return today.timer.overdue ? today.style.late : today.style.text;
+            }
+            return today.style.text;
+        }
         font.family: today.style.geometric
         font.weight: Font.Light
-        font.pixelSize: today.style.unit * (today.later ? 3.2 : 4.2) // a day name makes it wider
+        // A time is set larger than words.
+        font.pixelSize: today.style.unit * (today.lead === "event" || today.lead === "timer" ? 4.2 : 1.9)
     }
 
     ColumnLayout {
         Layout.fillWidth: true
-        Layout.topMargin: -today.style.unit * 0.6
+        Layout.topMargin: -today.style.unit * 0.4
         spacing: today.style.unit * 0.2
 
+        // The event's title, or the running timer's project and note.
         Text {
             objectName: "nextTitle"
             Layout.fillWidth: true
-            text: today.next ? today.next.title : (today.later ? today.later.title : (today.timed.length > 0 ? "nothing more today" : "nothing planned"))
+            visible: today.lead === "event" || today.lead === "timer"
+            text: today.lead === "event" ? today.near.title : [today.timer.runningProject, today.timer.runningNote].filter(Boolean).join(" · ")
             elide: Text.ElideRight
-            color: today.next || today.later ? today.style.text : today.style.mid
+            color: today.lead === "timer" ? today.style.projectColour(today.timer.hue(today.timer.runningProject)) : today.style.text
             font.family: today.style.geometric
             font.pixelSize: today.style.unit * 1.1
         }
 
+        // The countdown, the plan's progress, the project's time today, or a hint.
         Text {
-            visible: today.day.countdown !== ""
-            text: today.day.countdown
-            color: today.style.accent
+            objectName: "focusDetail"
+            Layout.fillWidth: true
+            visible: text !== ""
+            text: {
+                switch (today.lead) {
+                case "event":
+                    return today.day.countdown;
+                case "plan":
+                    return `${"●".repeat(today.plan.length - today.planOpen.length)}${"○".repeat(today.planOpen.length)}  ${today.plan.length - today.planOpen.length} of ${today.plan.length} done`;
+                case "timer":
+                    return `${today.style.duration(60 * (today.timer.projectTimes[today.timer.runningProject]?.today ?? 0))} today`;
+                case "invite":
+                    return "1 opens the todos · Ctrl+T plans one";
+                case "clear":
+                    return today.todos.doneWeeks[today.todayIndex] > 0 ? `${today.todos.doneWeeks[today.todayIndex]} done today` : "";
+                }
+                return "";
+            }
+            elide: Text.ElideRight
+            color: today.lead === "event" ? today.style.accent : today.style.dim
             font.family: today.style.mono
             font.pixelSize: today.style.unit * 0.62
         }
 
-        // "nothing more today · tomorrow" over a later event.
+        // Under the plan, a running timer keeps one quiet line.
         Text {
-            objectName: "laterDay"
-            visible: today.later !== null
-            text: today.later ? [today.timed.length > 0 ? "nothing more today" : "nothing planned today", today.later.day].filter(Boolean).join(" · ") : ""
+            objectName: "runningLine"
+            visible: today.lead === "plan" && today.timer.running
+            text: `▶ ${today.timer.runningProject} ${today.style.clock(today.timer.runningMinutes)}`
+            color: today.timer.overdue ? today.style.late : today.style.projectColour(today.timer.hue(today.timer.runningProject))
+            font.family: today.style.mono
+            font.pixelSize: today.style.unit * 0.62
+        }
+
+        // A plan all done: what got done, then room for another.
+        Repeater {
+            model: today.lead === "done" ? today.plan.slice(0, 5) : []
+
+            Text {
+                required property var modelData
+
+                Layout.fillWidth: true
+                text: "●  " + modelData.title
+                elide: Text.ElideRight
+                color: today.style.dim
+                font.family: today.style.geometric
+                font.pixelSize: today.style.unit * 0.75
+            }
+        }
+
+        Text {
+            visible: today.lead === "done"
+            text: (today.plan.length > 5 ? `+ ${today.plan.length - 5} more   ` : "") + "Ctrl+T plans another"
+            color: today.style.dim
+            font.family: today.style.mono
+            font.pixelSize: today.style.unit * 0.62
+        }
+
+        Text {
+            objectName: "laterLine"
+            Layout.fillWidth: true
+            visible: today.lead !== "event" && today.later !== ""
+            text: "next  " + today.later
+            elide: Text.ElideRight
             color: today.style.mid
             font.family: today.style.mono
             font.pixelSize: today.style.unit * 0.62
@@ -471,8 +582,7 @@ ColumnLayout {
                     id: dots
 
                     readonly property real cell: Math.min(today.style.unit * 0.75, parent.width / 26)
-                    // The days after today come last, as -1.
-                    readonly property int todayIndex: today.todos.doneWeeks.length - 1 - today.todos.doneWeeks.filter(count => count < 0).length
+                    readonly property int todayIndex: today.todayIndex
 
                     // The shade of a day with `count` done todos: 1, 2–3, 4–5, 6 or more.
                     function alphaOf(count: int): real {
@@ -547,7 +657,8 @@ ColumnLayout {
             return Math.max(0, Math.min(1, hour / 24)) * strip.width;
         }
 
-        visible: !today.open
+        // Without a timed event it would be a scale with nothing on it.
+        visible: !today.open && today.timed.length > 0
         Layout.fillWidth: true
         implicitHeight: today.style.unit * 2.3
 
