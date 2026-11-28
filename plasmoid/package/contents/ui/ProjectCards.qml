@@ -104,7 +104,10 @@ FocusScope {
 
                 Keys.onPressed: event => {
                     const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
-                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
+                    if (enter && ctrl && cards.timer.awaySince !== "") {
+                        cards.timer.stopAtAway();
+                    } else if (enter) {
                         cards.enter();
                     } else if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) {
                         cards.move(1);
@@ -309,6 +312,15 @@ FocusScope {
                             color: cards.timer.overdue ? cards.style.late : cards.style.projectColour(cards.timer.hue(card.modelData.name))
                             font.family: cards.style.mono
                             font.pixelSize: cards.style.unit * 0.6
+                        }
+
+                        Text {
+                            objectName: "awayOffer"
+                            visible: card.timing && cards.timer.awaySince !== ""
+                            text: `away since ${cards.timer.awaySince} · ⌃↵ stops it there`
+                            color: cards.style.soon
+                            font.family: cards.style.mono
+                            font.pixelSize: cards.style.unit * 0.55
                         }
 
                         Text {

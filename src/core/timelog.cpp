@@ -310,6 +310,22 @@ std::optional<SessionInput> parseSessionInput(const QString &text, QDate day) {
     };
 }
 
+std::optional<QDateTime>
+awaySince(const Session &running, const QList<QDateTime> &blockEnds, const QDateTime &now) {
+    constexpr qint64 AwayMinutes = 30;
+    const QDateTime start(running.date, QTime(running.start / 60, running.start % 60));
+    QDateTime left = start;
+    for (const QDateTime &end : blockEnds) {
+        if (end > left) {
+            left = end;
+        }
+    }
+    if (left.secsTo(now) < AwayMinutes * 60) {
+        return std::nullopt;
+    }
+    return left;
+}
+
 double projectHue(const QString &project) {
     // FNV-1a over the UTF-8 bytes: simple, and the same everywhere, unlike qHash, which is seeded.
     quint32 hash = 2166136261U;

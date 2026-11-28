@@ -40,6 +40,8 @@ PlasmoidItem {
         id: timerModel
 
         day: todayModel.shownKey // the today column's bands and TIME section
+        // Where the user left a forgotten timer: only from today's blocks, with ActivityWatch.
+        activity: todayModel.tracked && todayModel.shownIsToday ? todayModel.activity : null
     }
 
     // Keeps the todo file, the deadlines and the timer in sync with the server in topdo.conf, if

@@ -44,6 +44,15 @@ bool sameRows(const QList<Piece> &a, const QList<Piece> &b) {
     });
 }
 
+// The ends of ActivityWatch's blocks, as TodayModel.activity offers them.
+QList<QDateTime> blockEnds(const QVariant &activity) {
+    QList<QDateTime> ends;
+    for (const QVariant &block : activity.toList()) {
+        ends.append(block.toMap().value(QStringLiteral("end")).toDateTime().toLocalTime());
+    }
+    return ends;
+}
+
 // The lane of each piece of a day, sorted by start: a piece over an earlier one in the left lane
 // takes the right one.
 QList<int> lanesOf(const QList<Piece> &pieces) {
@@ -210,6 +219,18 @@ void TimerModel::setNow(const QDateTime &now) {
     refresh();
 }
 
+void TimerModel::setActivity(const QVariant &activity) {
+    if (activity == m_activity) {
+        return;
+    }
+    m_activity = activity;
+    refresh();
+}
+
+QString TimerModel::awaySince() const {
+    return m_awaySince ? m_awaySince->toString(QStringLiteral("HH:mm")) : QString();
+}
+
 void TimerModel::setDay(const QString &day) {
     const QDate date = QDate::fromString(day, Qt::ISODate);
     if (!date.isValid() || date == m_day) {
@@ -286,6 +307,14 @@ void TimerModel::start(const QString &project, const QString &note) {
 void TimerModel::stop() {
     const QDateTime now = m_now;
     update([now](const Document &document) { return topdo::stopTimer(document, now); });
+}
+
+void TimerModel::stopAtAway() {
+    if (!m_awaySince) {
+        return;
+    }
+    const QDateTime at = *m_awaySince;
+    update([at](const Document &document) { return topdo::stopTimer(document, at); });
 }
 
 void TimerModel::toggle(const QString &project, const QString &note) {
@@ -371,6 +400,9 @@ void TimerModel::refresh() {
     m_overlapping = overlappingSessions(m_pieces);
     m_running = runningSession(m_sessions);
     m_projectTimes = timesOf(m_sessions, m_pieces, m_now);
+    m_awaySince = m_running && !m_activity.isNull()
+                      ? topdo::awaySince(m_sessions.at(*m_running), blockEnds(m_activity), m_now)
+                      : std::nullopt;
     QList<Piece> rows;
     std::ranges::copy_if(m_pieces, std::back_inserter(rows), [this](const Piece &piece) {
         return piece.date == m_day;

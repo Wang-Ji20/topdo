@@ -233,6 +233,16 @@ class TestTimelog : public QObject {
         QCOMPARE(topdo::parseSessionInput("", today()), std::nullopt);
     }
 
+    void findsWhereTheUserLeft() {
+        const Session running = topdo::findSessions({.lines = {"2026-11-28 09:00- +A"}}).at(0);
+        const QList<QDateTime> ends{at(8, 30), at(11, 15), at(12, 10)};
+
+        QCOMPARE(topdo::awaySince(running, ends, at(12, 39)), std::nullopt);
+        QCOMPARE(topdo::awaySince(running, ends, at(12, 40)), at(12, 10));
+        QCOMPARE(topdo::awaySince(running, {}, at(9, 45)), at(9, 0)); // no block: its start
+        QCOMPARE(topdo::awaySince(running, {at(13, 0)}, at(12, 50)), std::nullopt); // a block runs
+    }
+
     void aProjectKeepsItsHue() {
         QCOMPARE(topdo::projectHue("AidWalk"), topdo::projectHue("AidWalk"));
         QVERIFY(topdo::projectHue("AidWalk") != topdo::projectHue("topdo"));

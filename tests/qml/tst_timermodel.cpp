@@ -70,6 +70,18 @@ class TestTimerModel : public QObject {
         QVERIFY(!fixture.model.runs("AidWalk", "other note"));
     }
 
+    void offersToStopWhereTheUserLeft() {
+        Fixture fixture("2026-11-28 09:00- +AidWalk\n", at(12, 40));
+        QCOMPARE(fixture.model.awaySince(), QString()); // without ActivityWatch, no offer
+
+        fixture.model.setActivity(QVariantList{QVariantMap{{"end", at(12, 10)}}});
+        QCOMPARE(fixture.model.awaySince(), QString("12:10"));
+        fixture.model.stopAtAway();
+
+        QCOMPARE(readFile(fixture.path), QByteArray("2026-11-28 09:00-12:10 +AidWalk\n"));
+        QCOMPARE(fixture.model.awaySince(), QString());
+    }
+
     void isOverdueAfterFourHours() {
         const Fixture fixture("2026-11-28 11:34- +AidWalk\n");
 

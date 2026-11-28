@@ -149,7 +149,10 @@ FocusScope {
                     const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
                     const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
                     const empty = input.text === "";
-                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                    const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
+                    if (enter && ctrl && list.timer.awaySince !== "") {
+                        list.timer.stopAtAway();
+                    } else if (enter) {
                         list.enter();
                     } else if (event.key === Qt.Key_Down) {
                         list.move(1);
@@ -190,6 +193,16 @@ FocusScope {
             color: list.style.late
             font.family: list.style.mono
             font.pixelSize: list.style.unit * 0.5
+        }
+
+        // A forgotten timer: the offer to stop it where the user left.
+        Text {
+            objectName: "awayOffer"
+            visible: list.timer.awaySince !== ""
+            text: `away since ${list.timer.awaySince} · ⌃↵ stops ${list.timer.runningProject} at ${list.timer.awaySince}`
+            color: list.style.soon
+            font.family: list.style.mono
+            font.pixelSize: list.style.unit * 0.55
         }
 
         Repeater {

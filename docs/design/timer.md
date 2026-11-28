@@ -104,8 +104,9 @@ most likely the timer was forgotten. The badge never stops it on its own.
 The panel offers to end a running session where you left the computer:
 
 - **Away since** is the end of the last ActivityWatch block (activity.md)
-  that lies in the running session. With no block since the session
-  started, it is the session's start.
+  that ends in the running session. With no block since the session
+  started, it is the session's start. Only today's blocks count, so the
+  offer shows while the today column shows today.
 - When away since lies at least 30 minutes back, the running session's
   row in the TIME section and the running project's card show
   `away since 12:10 · Ctrl+Enter stops at 12:10`.

@@ -30,6 +30,13 @@ class TimerModel : public QAbstractListModel {
     // The shown day, as "yyyy-MM-dd"; today by default.
     Q_PROPERTY(QString day READ day WRITE setDay NOTIFY changed)
 
+    // Today's ActivityWatch blocks (TodayModel.activity: maps with an end), or null without
+    // ActivityWatch or while the today column shows another day: then nothing is offered.
+    Q_PROPERTY(QVariant activity READ activity WRITE setActivity NOTIFY changed)
+    // awaySince() of the running session, "12:10", or empty: where the timer was most likely
+    // forgotten. See docs/design/timer.md, "A forgotten timer".
+    Q_PROPERTY(QString awaySince READ awaySince NOTIFY changed)
+
     // The running session: its project and note, its start ("14:10"), its minutes so far, and
     // whether it has run for 4 hours or more, when the timer was most likely forgotten.
     Q_PROPERTY(bool running READ running NOTIFY changed)
@@ -85,6 +92,9 @@ class TimerModel : public QAbstractListModel {
     void setNow(const QDateTime &now);
     [[nodiscard]] QString day() const { return m_day.toString(Qt::ISODate); }
     void setDay(const QString &day);
+    [[nodiscard]] QVariant activity() const { return m_activity; }
+    void setActivity(const QVariant &activity);
+    [[nodiscard]] QString awaySince() const;
     [[nodiscard]] bool running() const { return m_running.has_value(); }
     [[nodiscard]] QString runningProject() const;
     [[nodiscard]] QString runningNote() const;
@@ -101,6 +111,8 @@ class TimerModel : public QAbstractListModel {
     // Starts a timer on the project from now, stopping the running one.
     Q_INVOKABLE void start(const QString &project, const QString &note = {});
     Q_INVOKABLE void stop();
+    // Stops the timer where the user left: Ctrl+Enter on the offer.
+    Q_INVOKABLE void stopAtAway();
     // Stops the timer if it runs this project and note, otherwise starts it: Ctrl+S.
     Q_INVOKABLE void toggle(const QString &project, const QString &note = {});
     // Whether the running session is this project's, with this note if one is given.
@@ -144,6 +156,8 @@ class TimerModel : public QAbstractListModel {
     QSet<qsizetype> m_overlapping;      // sessions over each other
     std::optional<qsizetype> m_running; // index into m_sessions
     QVariantMap m_projectTimes;
+    QVariant m_activity;
+    std::optional<QDateTime> m_awaySince;
     std::optional<QString> m_removed; // the line removed last, for undo()
     QFileSystemWatcher m_watcher;
     QTimer m_clock;

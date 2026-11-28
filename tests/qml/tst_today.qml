@@ -290,6 +290,28 @@ Item {
             column.open = false;
         }
 
+        function test_ctrlEnterStopsAForgottenTimer() {
+            timerModel.path = Fixture.write("2026-11-21 09:00- +AidWalk\n");
+            timerModel.activity = [
+                {
+                    "end": root.at(12, 10)
+                }
+            ];
+            timerModel.now = root.at(12, 45);
+            column.open = true;
+            waitForRendering(column);
+            const offer = findChild(column, "awayOffer");
+            verify(offer.visible);
+            compare(offer.text, "away since 12:10 · ⌃↵ stops AidWalk at 12:10");
+            findChild(column, "sessionInput").forceActiveFocus();
+            keyClick(Qt.Key_Return, Qt.ControlModifier);
+            compare(Fixture.read(timerModel.path), "2026-11-21 09:00-12:10 +AidWalk\n");
+            verify(!offer.visible);
+            timerModel.activity = null;
+            timerModel.now = root.at(14, 30);
+            column.open = false;
+        }
+
         function test_aClickOnTheMonthShowsTheDay() {
             column.open = true;
             waitForRendering(column);

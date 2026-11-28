@@ -106,6 +106,12 @@ std::optional<SessionInput> parseSessionInput(const QString &text, QDate day);
 // The hue of a project's colour, from 0 to 1: the same for a name on every device and every day.
 double projectHue(const QString &project);
 
+// Where the user left a running session, as "A forgotten timer" in docs/design/timer.md has it:
+// the end of the last ActivityWatch block that ends in the session, or without one its start.
+// Nothing while that is less than 30 minutes before now, or a block still runs.
+std::optional<QDateTime>
+awaySince(const Session &running, const QList<QDateTime> &blockEnds, const QDateTime &now);
+
 // "1:24": a running timer's length on the badge.
 QString clockLength(int minutes);
 

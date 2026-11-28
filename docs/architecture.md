@@ -171,8 +171,10 @@ logic of their own:
   `TimerModel` reads `time.txt`: the running session for the badge, the
   shown day's pieces as rows with the time per project, a project's
   minutes over a range of days, and `start`, `stop`, `toggle`, `add`,
-  `change`, `remove` and `undo` through the store. Its clock checks for a
-  new minute every 10 seconds.
+  `change`, `remove` and `undo` through the store. Bound to today's
+  ActivityWatch blocks, it offers where a forgotten timer should end
+  (`awaySince`, `stopAtAway`). Its clock checks for a new minute every 10
+  seconds.
   `TodayModel` offers today's events from `AkonadiCalendar`, the next
   one and its countdown, and the first event of the coming days. For the
   open column it holds a shown day (today until stepped): its events,
