@@ -90,9 +90,9 @@ device: start it on the desktop, stop it on the phone.
 
 ## The badge
 
-While a timer runs, the badge gains a segment after the next todo: a
-play mark, the project and the time since the start as `h:mm`, in the
-project's colour. It updates every minute. `h:mm` keeps the segment
+While a timer runs, the badge gains a segment after the next todo and
+its counts: a play mark, the project and the time since the start as
+`h:mm`, in the project's colour. It updates every minute. `h:mm` keeps the segment
 short and reads as a clock that ticks; elsewhere topdo writes lengths as
 `1 h 24`.
 
@@ -107,11 +107,12 @@ The panel offers to end a running session where you left the computer:
   that ends in the running session. With no block since the session
   started, it is the session's start. Only today's blocks count, so the
   offer shows while the today column shows today.
-- When away since lies at least 30 minutes back, the running session's
-  row in the TIME section and the running project's card show
-  `away since 12:10 · Ctrl+Enter stops at 12:10`.
-- Ctrl+Enter on that row writes the end. A session that would end at
-  its start is removed instead.
+- When away since lies at least 30 minutes back, the TIME section shows
+  `away since 12:10 · ⌃↵ stops AidWalk at 12:10` above the sessions, and
+  the running project's card `away since 12:10 · ⌃↵ stops it there`.
+- Ctrl+Enter there, in the TIME section's input line or on the cards,
+  writes the end. A session that would end at its start is removed
+  instead.
 - Reading on paper is away from the keyboard and still work, so topdo
   only offers; it never ends a session on its own.
 - Without ActivityWatch there is no offer.
@@ -139,8 +140,10 @@ band reads as the background they belong to.
  15 ── now ━━━━━━━┷━━━━━━━━━━━━━━━━━━┷━━
 ```
 
-- The project's name sits at the band's top left, small; a running band
-  carries `▶` and ends at the line at now.
+- The project's name sits at the band's top right, small, over the
+  blocks; a running band carries `▶` and ends at the line at now. A
+  stripe of the project's colour runs down the band's right edge, as an
+  app's runs down a block's left edge.
 - Bands never overlap one another when the file follows rule 4. Two
   sessions written by hand over the same time are drawn side by side,
   as overlapping blocks are (activity.md, rule 5), and both count.

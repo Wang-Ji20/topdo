@@ -3,9 +3,8 @@
 Status: Decided, 2026-11-21. Roadmap milestone 4.
 
 `topdo mcp` lets an AI assistant read and edit the todo file, and run
-the timer. MCP (Model
-Context Protocol) is how assistants such as Claude call tools that a
-program offers. The assistant starts `topdo mcp` as a child process and
+the timer. MCP (Model Context Protocol) is how assistants such as Claude
+call tools that a program offers. The assistant starts `topdo mcp` as a child process and
 talks to it over standard input and output; the server edits the same
 `todo.txt` as the widget and the CLI, through the same store.
 
