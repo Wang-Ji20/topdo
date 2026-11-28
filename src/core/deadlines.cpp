@@ -90,15 +90,6 @@ std::optional<QDate> typedDate(const QString &word, QDate today) {
     return nextOf(month, day, today);
 }
 
-qsizetype afterLastText(const QStringList &lines) {
-    for (qsizetype i = lines.size(); i > 0; --i) {
-        if (!isBlank(lines.at(i - 1))) {
-            return i;
-        }
-    }
-    return 0;
-}
-
 qsizetype lineOf(const Document &document, qsizetype deadline) {
     return findDeadlines(document).at(deadline).line;
 }

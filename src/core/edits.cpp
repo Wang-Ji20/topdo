@@ -61,15 +61,6 @@ QList<qsizetype> subtree(const TodoList &list, qsizetype todo) {
     return members;
 }
 
-qsizetype afterLastText(const QStringList &lines) {
-    for (qsizetype i = lines.size(); i > 0; --i) {
-        if (!isBlank(lines.at(i - 1))) {
-            return i;
-        }
-    }
-    return 0;
-}
-
 // The smallest whole number from 1 that no todo uses as its id or names in a p: tag: a p: tag
 // that names a missing id would make its todo a subtask of the new id's owner.
 QString freeId(const TodoList &list) {

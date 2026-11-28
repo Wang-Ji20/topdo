@@ -41,4 +41,8 @@ QString withoutWords(const QString &text, const std::function<bool(const QString
 // The words of the text: runs of characters without spaces or tabs.
 QStringList wordsOf(const QString &text);
 
+// Where a line added at the end goes: after the last line that isn't blank, so that blank lines at
+// the end of a file stay at its end.
+qsizetype afterLastText(const QStringList &lines);
+
 } // namespace topdo

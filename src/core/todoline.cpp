@@ -101,4 +101,13 @@ QString withoutWords(const QString &text, const std::function<bool(const QString
     return kept.join(u' ');
 }
 
+qsizetype afterLastText(const QStringList &lines) {
+    for (qsizetype i = lines.size(); i > 0; --i) {
+        if (!isBlank(lines.at(i - 1))) {
+            return i;
+        }
+    }
+    return 0;
+}
+
 } // namespace topdo
