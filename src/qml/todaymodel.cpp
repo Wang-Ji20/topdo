@@ -214,6 +214,10 @@ qint64 TodayModel::activeSeconds() const {
     return total;
 }
 
+int TodayModel::near() const {
+    return m_next >= 0 && isNear(m_events.at(m_next), m_now) ? m_next : -1;
+}
+
 QString TodayModel::countdown() const {
     return m_next < 0 ? QString() : topdo::countdown(m_events.at(m_next), m_now);
 }

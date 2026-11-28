@@ -8,6 +8,7 @@ QtObject {
     property var events: []
     property date now: new Date()
     property int next: -1
+    property int near: next
     property string countdown: ""
     property var later: ({})
     property string shownKey: Qt.formatDate(now, "yyyy-MM-dd")

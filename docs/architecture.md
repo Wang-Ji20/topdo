@@ -131,8 +131,8 @@ that names the file.
 
 **calendar** reads the day's events. `day.h` is pure, like core: an
 `Event` value (with its location, calendar and the calendar's colour),
-`happensOn`, `sortedDay`, `nextEvent`, `countdown`, and `foldedTimeline`,
-which folds a day's empty hours (see
+`happensOn`, `sortedDay`, `nextEvent`, `isNear`, `countdown`, and
+`foldedTimeline`, which folds a day's empty hours (see
 [design/calendar.md](design/calendar.md)). `AkonadiCalendar` reads every
 calendar in Akonadi, the KDE service that also syncs Google calendars,
 read-only, and signals when they change. Only
@@ -194,8 +194,8 @@ logic of their own:
   (`awaySince`, `stopAtAway`). Its clock checks for a new minute every 10
   seconds.
   `TodayModel` offers today's events from `AkonadiCalendar`, the next
-  one and its countdown, and the first event of the coming days. For the
-  open column it holds a shown day (today until stepped): its events,
+  one, whether it is near, its countdown, and the first event of the
+  coming days. For the open column it holds a shown day (today until stepped): its events,
   folded timeline, month and 7-day agenda, and its blocks and time per
   app from `ActivityWatch`; the timer's sessions of the shown day, bound
   from `TimerModel.busy`, make their hours busy too. A clock moves on, and asks ActivityWatch

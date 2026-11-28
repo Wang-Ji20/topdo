@@ -34,6 +34,10 @@ QList<Event> sortedDay(QList<Event> events);
 // in sortedDay() order. Nothing if every timed event is over.
 std::optional<qsizetype> nextEvent(const QList<Event> &events, const QDateTime &now);
 
+// Whether the event is near enough for the today column to lead with it: under way at `now`, or
+// starting within 3 hours. See docs/design/today-focus.md.
+bool isNear(const Event &event, const QDateTime &now);
+
 // How long until the event: "in 28 min", "in 2 h 5 min", or, once it has started, "now, until
 // 15:30".
 QString countdown(const Event &event, const QDateTime &now);

@@ -26,6 +26,8 @@ class TodayModel : public QObject {
     Q_PROPERTY(QDateTime now READ now NOTIFY changed)
     // The index in events of nextEvent(), or -1.
     Q_PROPERTY(int next READ next NOTIFY changed)
+    // next, if that event isNear(): the one the column leads with; or -1.
+    Q_PROPERTY(int near READ near NOTIFY changed)
     // countdown() for the next event, or empty.
     Q_PROPERTY(QString countdown READ countdown NOTIFY changed)
     // The first timed event of the 6 days after today, as in events, with `day`, a dayLabel(); or
@@ -69,6 +71,7 @@ class TodayModel : public QObject {
     [[nodiscard]] QVariantList events() const;
     [[nodiscard]] QDateTime now() const { return m_now; }
     [[nodiscard]] int next() const { return m_next; }
+    [[nodiscard]] int near() const;
     [[nodiscard]] QString countdown() const;
     [[nodiscard]] QVariantMap later() const { return m_later; }
     [[nodiscard]] QString shownKey() const;

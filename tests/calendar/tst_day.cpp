@@ -150,6 +150,24 @@ class TestDay : public QObject {
         QCOMPARE(topdo::nextEvent(events, now).value_or(-1), static_cast<qsizetype>(next));
     }
 
+    void isNearWithinThreeHours_data() {
+        QTest::addColumn<QDateTime>("now");
+        QTest::addColumn<bool>("near");
+
+        QTest::newRow("3 h 1 min before") << at(11, 59) << false;
+        QTest::newRow("2 h 59 min before") << at(12, 1) << true;
+        QTest::newRow("exactly 3 h before") << at(12) << true;
+        QTest::newRow("under way") << at(15, 10) << true;
+        QTest::newRow("at its end") << at(15, 30) << false;
+    }
+
+    void isNearWithinThreeHours() {
+        QFETCH(QDateTime, now);
+        QFETCH(bool, near);
+
+        QCOMPARE(topdo::isNear(timed("Review", 15, 0, 15, 30), now), near);
+    }
+
     void countsDown_data() {
         QTest::addColumn<QDateTime>("now");
         QTest::addColumn<QString>("text");

@@ -10,6 +10,7 @@ namespace {
 constexpr int WindowStart = 8;
 constexpr int WindowEnd = 22;
 constexpr int ShortestFreeRun = 2;
+constexpr qint64 NearSeconds = 3LL * 60 * 60;
 
 // The hours [first, last] the interval makes busy.
 std::pair<int, int> hoursOf(const Busy &busy) {
@@ -84,6 +85,10 @@ std::optional<qsizetype> nextEvent(const QList<Event> &events, const QDateTime &
         }
     }
     return std::nullopt;
+}
+
+bool isNear(const Event &event, const QDateTime &now) {
+    return event.end > now && now.secsTo(event.start) <= NearSeconds;
 }
 
 QString countdown(const Event &event, const QDateTime &now) {
