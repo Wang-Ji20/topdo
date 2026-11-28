@@ -18,3 +18,6 @@ One document per design decision. Each starts with its status: `Draft`,
 | [calendar.md](calendar.md): the today column as a calendar: any day, a folded timeline, month and agenda | Decided |
 | [timer.md](timer.md): a timer per project in `time.txt`, on the badge, the today column and the project cards | Decided |
 | [recurring.md](recurring.md): repeating todos with `t:` and `rec:`, hidden until their day | Decided |
+| [project-page.md](project-page.md): a project's outcome in `projects.txt`, and a header above its todos | Decided |
+| [wrapup.md](wrapup.md): the evening wrap-up: sort the day into projects and areas, look back, write a journal | Decided |
+| [today-focus.md](today-focus.md): the today column shows an event only when near, else the timer or today's plan | Draft |

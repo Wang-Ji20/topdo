@@ -37,3 +37,10 @@ Each milestone ends in something usable. Bigger scope changes go here first.
 9. **Repeating todos** (2026-11-28). Chores on a schedule with `t:` and
    `rec:`: hidden until their day, repeated when ticked. See
    [docs/design/recurring.md](docs/design/recurring.md).
+10. **Project page** (2026-11-28). A one-line outcome per project in
+   `projects.txt`, and a header with the outcome and the card's numbers
+   above the project's todos. See
+   [docs/design/project-page.md](docs/design/project-page.md).
+11. **Wrap-up** (2026-11-28). An evening pass: sort the day's pieces into
+   projects and areas, look at where it went, write the day's journal.
+   See [docs/design/wrapup.md](docs/design/wrapup.md).

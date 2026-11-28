@@ -1,0 +1,253 @@
+# Wrap-up: an evening look back at the day
+
+Status: Decided, 2026-11-28.
+
+The today column shows the day as it happened: ActivityWatch's blocks
+and the timer's sessions ([activity.md](activity.md),
+[timer.md](timer.md)). Nobody looks at it closely while the day runs.
+**Wrap-up** is a quiet pass at the end of the day: sort the day into
+the things it went to, see where it went, then write a few lines in a
+journal. It should feel calm, not like a report card.
+
+## The pass
+
+From the **wrap-up time** (22:00 by default) on, the badge gains a `☾`
+while today isn't wrapped up. Ctrl+U opens wrap-up for the today
+column's shown day, at any hour; nothing opens on its own.
+
+Wrap-up takes the whole open panel, in place of the columns, and shows
+one step at a time. Tab or Enter goes to the next step, Shift+Tab back,
+Esc leaves; what was sorted or written stays.
+
+```
+ ① Sort                         ② Look                  ③ Write
+┌───────────────────────┐      ┌──────────────────┐    ┌──────────────────┐
+│ 09 ▌Edge  CVPR…  ┐    │      │        ◯         │    │ What was the best│
+│ 10 ▌VSCode       ┘ ◂  │      │ AidWalk ████ 3 h │    │ moment today?    │
+│ ┄ 12:00–13:30 away ┄  │      │ people  ██ 1 h 20│    │ _                │
+│ 14 ▌Okular            │      │ drift   █   40 m │    │                  │
+├───────────────────────┤      │ longest  1 h 50  │    │ The one thing for│
+│ 1 AidWalk   2 topdo   │      │ done 5  ·····    │    │ tomorrow?        │
+│ A chores  S learning  │      └──────────────────┘    │ _                │
+│ D people  F body      │                              └──────────────────┘
+│ G rest    H drift     │
+└───────────────────────┘
+```
+
+### ① Sort
+
+The day is cut into **pieces**; below them sit the **trays**, one per
+active project and one per area. Sorting a piece into a tray writes a
+session to `time.txt`, so the record of the day becomes true and the
+project cards' times with it.
+
+**Pieces** come from the day's 15-minute slots (activity.md):
+
+1. Neighbouring active slots form one piece, whatever their apps.
+2. A run of at least two inactive slots between the day's first active
+   slot and now (or the day's end, for a past day) is an **away piece**,
+   drawn hollow: dinner, a walk, a meeting without the laptop.
+3. A session already in `time.txt` cuts the pieces at its start and
+   end. The part inside the session is sorted already and sits in its
+   tray's colour.
+
+**Trays:**
+
+- the active projects, in the order of the project cards (gtd.md),
+  under the keys **1** to **9**;
+- the **areas** from the config file, in their order, under the home
+  row keys **A S D F G H J K L**. The keys stay put from day to day,
+  however the projects change.
+
+**Keys:**
+
+| Key | Does |
+|---|---|
+| ↑ ↓ | moves the highlight from piece to piece |
+| Shift+↑ ↓ | widens the highlight over the next pieces |
+| 1–9, A–L | sorts the highlighted pieces into that tray |
+| X | splits the highlighted piece back into its blocks |
+| Delete | unsorts it: removes its session |
+| Ctrl+Z | undoes the last sort or unsort |
+
+With the mouse, drag a piece onto a tray. A drag that starts on a
+piece's edge cuts it there, at a slot boundary.
+
+- A sort writes one line per piece: `2026-11-28 10:00-11:30 +AidWalk`
+  or `2026-11-28 19:00-20:10 @body`.
+- Sorting a sorted piece again changes only the first `+word` or
+  `@word` of its line. It never moves the times of a session the timer
+  wrote.
+- Nothing has to be sorted. What is left stays unsorted, and step ②
+  says how much.
+
+### ② Look
+
+- One bar per tray, in its colour, largest first. A faint tick on each
+  bar marks its average over the last 7 days. There are no targets and
+  no scores.
+- How much of the day is sorted, as an ensō (a brush circle) that closes
+  as the share grows: `6 h 40 of 8 h sorted`.
+- The longest piece sorted into one project.
+- The todos done that day, as the done dots count them.
+- **Plan and day:** two thin strips across the hours the day used, the
+  calendar's events above (in the accent colour, as the planned lane),
+  the sorted pieces below (in their trays' colours). They show at a
+  glance where the day kept to its plan and where it went elsewhere.
+
+### ③ Write
+
+A text area for the day's **journal**, under two prompts:
+
+- a **question** that changes with the date: the config file's
+  questions in turn, one a day (below);
+- **The one thing for tomorrow.** Enter on this line also adds it to
+  `todo.txt` as a todo planned for tomorrow (`today:` the next date,
+  format.md rule 8), so tomorrow's plan starts with it.
+
+**Ctrl+Enter** ends the pass: it saves the journal and marks the day
+wrapped up. The `☾` goes away.
+
+## The journal: one Markdown file a day
+
+```
+todo folder/
+  todo.txt  ddl.txt  time.txt  projects.txt
+  journal/
+    2026-11-27.md
+    2026-11-28.md
+```
+
+```markdown
+# 2026-11-28 Saturday
+
+## What was the best moment today?
+
+The ablation finally ran through.
+
+## The one thing for tomorrow
+
+Write the discussion section.
+```
+
+1. **A file per day,** `journal/YYYY-MM-DD.md`. topdo creates it, with
+   the date heading, the first time you write that day.
+2. **topdo adds and never removes.** It appends a prompt's heading
+   below what is there, and writes only what you typed in the text
+   area. The file is yours to edit in any editor, at any length.
+3. **A file that changed on disk** since the panel read it is merged
+   line by line, as sync merges `todo.txt` (sync.md): both sides' lines
+   are kept. Writes are atomic.
+4. UTF-8, `\n` line endings, a final newline.
+
+## time.txt: areas beside projects
+
+`time.txt` rule 5 (timer.md) becomes: **the session's tray is its first
+`+word` or `@word`.** A session with `@body` belongs to the area
+`body`.
+
+- An area session counts in the today column's summary, under the
+  projects, and in wrap-up. It is not a project: it has no card, and
+  the project cards don't count it.
+- Any `@word` counts, whether or not the config file lists it, so no
+  line goes unseen. The config file only decides which trays wrap-up
+  shows.
+- Wherever `time.txt` takes a `+Project` (the TIME section,
+  `topdo timer add`, `topdo timer start`), it takes an `@area` too.
+- An area's colour comes from its name, as a project's does.
+
+## The config file
+
+Three new keys in `~/.config/topdo/topdo.conf`
+([user-manual.md](../user-manual.md#configure-topdo)):
+
+```ini
+# When the badge starts offering the wrap-up, as HH:MM. Default 22:00.
+wrapup=22:00
+# The areas, as trays in wrap-up, in this order. Words without spaces.
+# Default: chores learning people body rest drift
+areas=杂务 学习 人 身体 休息 漂
+# The journal's questions, one a day in turn, separated by |.
+# Default: What was the best moment today?|What surprised you?|What would you do differently?
+questions=今天哪一刻最好？|今天什么让你意外？|如果重来，你会怎么做？
+```
+
+- The panel has no settings dialog for them: the file is the interface,
+  and the dotfiles carry it.
+- At most nine areas get a key; more show as trays you can drag onto.
+- The question of a day is the one at the day's number (days since
+  1970-01-01) modulo the number of questions, so a day keeps its
+  question when you open wrap-up again.
+- **rest** and **drift** are apart on purpose: rest is time you chose
+  to stop, drift is time that slipped away. Telling them apart is most
+  of what an evening look back can teach.
+
+## Sync
+
+The journal syncs, as `todo.txt` does (sync.md), one file at a time:
+
+- The Worker keeps the files under `journal/`, as on the device. `GET
+  /journal/` lists them, one `name version` line each;
+  `GET` and `PUT /journal/2026-11-28.md` work as for `/todo.txt`. Any
+  other name under `journal/` is refused.
+- A sync takes the list, and syncs every file that is on either side,
+  with the same three-way line merge. A file whose server version and
+  local text both equal its base is skipped, so a year of journals
+  costs one request, not 365.
+- Each file keeps its base in `~/.local/state/topdo/journal/`: its text
+  as `2026-11-28.md` and its version as `2026-11-28.version`.
+- The Worker has to be deployed again.
+
+## The look
+
+- The rest of the panel dims; wrap-up uses the theme's colours (Plasma
+  or paper) and nothing louder.
+- One step on screen at a time; steps cross-fade over
+  `Kirigami.Units.longDuration`.
+- No warning colours and no judging words. Drift is drawn like every
+  other tray.
+
+## Where the logic lives
+
+```
+src/core/timelog.h      the tray of a session: first +word or @word
+src/core/merge.h        the line merge, reused for the journal
+        |
+src/store/              journalFilePath(dir, date); load, append, save with
+        |               merge; the wrapped-up date in ~/.local/state/topdo/;
+        |               configuredWrapUpTime, configuredAreas,
+        |               configuredQuestions
+src/activity/pieces.h   pieces from the day's slots and sessions (pure)
+src/sync/, worker/      the journal folder as synced files
+        |
+src/qml/                WrapUpModel: pieces, trays, sort and unsort, the
+        |               day's sums, the journal text
+plasmoid/               WrapUp.qml with its three steps; the ☾ on the badge
+```
+
+- `pieces` takes the slots, the sessions and `now`, and never reads the
+  clock. Property tests: the pieces never overlap; together with the
+  inactive slots they cover the day up to now; a sort changes only its
+  own line of `time.txt`.
+- The wrapped-up date lives on the device, as the review date does
+  (gtd.md): it isn't part of the record.
+
+## Rejected options
+
+| Option | Why not |
+|---|---|
+| Sorted time in a file of its own | It is the same thing as a session; two files would count the same hour twice |
+| Areas as `+projects` | They would show as project cards and in the project lists |
+| Areas added in the panel | A settings UI for a list that changes once a year; the config file does it |
+| A one-line journal in `journal.txt` | A day doesn't fit in one line |
+| Wrap-up opens on its own at 22:00 | It would interrupt; the `☾` invites instead |
+| A score for the day | Turns a look back into an exam |
+
+## Decisions and the main rejected option
+
+| Decision | Rejected |
+|---|---|
+| Sorting a piece writes a session to `time.txt` | A separate record of sorted time: the same hour twice |
+| Areas as `@word` sessions, listed in the config file | `+words`: they would become projects |
+| One Markdown file a day in `journal/` | One line a day in `journal.txt`: too short |
+| Wrap-up time and areas in `topdo.conf` | Settings in the panel |

@@ -12,6 +12,10 @@ video plays; see [design/activity.md](design/activity.md).
 6 days after it: events and deadlines per day. See
 [design/calendar.md](design/calendar.md).
 
+**Area.** A part of life that isn't a project, such as `body` or
+`rest`: a session with `@body` belongs to it. The config file lists the
+areas wrap-up offers. See [design/wrapup.md](design/wrapup.md).
+
 **Badge.** The small label topdo shows in the top bar, for example
 `● Write report · 3`. Clicking it opens the popup.
 
@@ -48,6 +52,13 @@ the dragged todo will land and at which level.
 **Due date.** A `due:2026-11-21` word in a todo's text. The popup shows it
 as a date.
 
+**Ensō.** A circle drawn in one brush stroke, from Zen. Wrap-up draws
+one that closes as more of the day is sorted.
+
+**Focus.** What the today column shows large at rest: a near event,
+else the running timer, else today's plan. See
+[design/today-focus.md](design/today-focus.md).
+
 **Fold.** Hiding a todo's subtasks, or a whole group, in the todo
 column. Folds live in `~/.local/state/topdo/folds`, not in todo.txt. See
 [design/widget.md](design/widget.md#folding).
@@ -65,6 +76,10 @@ project column follows it; see [design/gtd.md](design/gtd.md).
 
 **Inbox.** In GTD, what you wrote down and haven't sorted: an open
 top-level todo with no project and no context.
+
+**Journal.** One Markdown file a day, `journal/2026-11-28.md` in the
+todo folder, written in wrap-up or any editor. See
+[design/wrapup.md](design/wrapup.md#the-journal-one-markdown-file-a-day).
 
 **KDE Plasma.** The desktop environment topdo runs in: the top bar, the
 dock, the wallpaper and the system settings.
@@ -86,6 +101,12 @@ server offers tools to list, add and tick off todos.
 **Next action.** The one thing to do next in a project (the first open
 step of its current milestone), or a sorted single task. See
 [design/gtd.md](design/gtd.md#next-actions).
+
+**Outcome.** One line in `projects.txt` that says what a project looks
+like when done. See [design/project-page.md](design/project-page.md).
+
+**Piece.** A stretch of the day in wrap-up: neighbouring active slots,
+or at least 30 minutes away. Sorting it into a tray writes a session.
 
 **Plan for today.** A `today:2026-11-25` tag on a todo: you mean to do it
 that day. It counts only on that date. See
@@ -146,6 +167,12 @@ the todos. Its format is defined in [design/format.md](design/format.md).
 **todo.txt.** A plain-text todo format, one todo per line, read by many
 apps: <https://github.com/todotxt/todo.txt>.
 
+**Tray.** A target in wrap-up that pieces are sorted into: a project
+or an area.
+
 **Weekly review.** GTD's weekly pass over the lists: empty the inbox,
 give each project a next action, follow up what you wait for, look
 through Someday/Maybe.
+
+**Wrap-up.** The evening pass over the day: sort it, look at it,
+write the journal. See [design/wrapup.md](design/wrapup.md).

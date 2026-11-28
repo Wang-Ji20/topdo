@@ -28,8 +28,11 @@ doesn't expect. All the logic, the merge included, stays in topdo's C++
 ### The server
 
 The Worker offers one resource, `/todo.txt`, behind a secret token
-(and, the same way, `/ddl.txt` for deadlines and `/time.txt` for the
-timer; see [deadlines.md](deadlines.md#sync) and [timer.md](timer.md)):
+(and, the same way, `/ddl.txt` for deadlines, `/time.txt` for the
+timer, `/projects.txt` for the projects' outcomes and `/journal/` for
+the journal; see [deadlines.md](deadlines.md#sync),
+[timer.md](timer.md), [project-page.md](project-page.md) and
+[wrapup.md](wrapup.md#sync)):
 
 | Request | Answer |
 |---|---|
