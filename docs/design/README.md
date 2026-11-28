@@ -17,3 +17,4 @@ One document per design decision. Each starts with its status: `Draft`,
 | [gtd.md](gtd.md): the project column as a GTD system: inbox, next actions, waiting, someday, review | Decided |
 | [calendar.md](calendar.md): the today column as a calendar: any day, a folded timeline, month and agenda | Decided |
 | [timer.md](timer.md): a timer per project in `time.txt`, on the badge, the today column and the project cards | Decided |
+| [recurring.md](recurring.md): repeating todos with `t:` and `rec:`, hidden until their day | Decided |

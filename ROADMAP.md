@@ -34,3 +34,6 @@ Each milestone ends in something usable. Bigger scope changes go here first.
 8. **Phone.** topdo as an Android app from the same core, store and QML
    columns, synced by milestone 7, with a home-screen badge. See
    [docs/design/phone.md](docs/design/phone.md).
+9. **Repeating todos** (2026-11-28). Chores on a schedule with `t:` and
+   `rec:`: hidden until their day, repeated when ticked. See
+   [docs/design/recurring.md](docs/design/recurring.md).

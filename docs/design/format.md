@@ -75,7 +75,8 @@ Work
    nothing, so a plan doesn't carry over: tomorrow starts empty. A value
    that isn't a valid date is plain text; only the first one counts.
 9. **The title is the text without the `due:`, `id:`, `p:`, `pri:`,
-   `today:` and `wait:` tags, the projects and the contexts.** Other words, `key:value` ones
+   `today:`, `wait:`, `t:` and `rec:` tags, the projects and the
+   contexts.** Other words, `key:value` ones
    such as a URL included, stay. The badge shows the title alone; the panel shows the
    title and, beside it as small tags, the contexts and any project other
    than the todo's group.
@@ -101,7 +102,7 @@ Work
     content and its order; only a move (rule 15) shifts lines.
     - Ticking a todo writes `x`, a space, today's date and a space in front
       of it. A priority `(A) ` moves to the end of the text as `pri:A`; the
-      creation date stays.
+      creation date stays. A repeating todo also gets a copy (rule 23).
     - Unticking removes the `x` and the completion date. A `pri:A` tag goes
       back to the front as `(A) `.
     - Editing the text replaces only the text after the priority and the
@@ -179,6 +180,47 @@ see [gtd.md](gtd.md).
     ` @someday`) to the text, or removes every such word; the rest of the
     line stays (rule 12).
 
+### Repeating todos
+
+These rules keep a todo out of sight until its day and repeat it when
+it is ticked; see [recurring.md](recurring.md).
+
+21. **`t:YYYY-MM-DD` is the start date.** Before that day an open todo
+    is *later*: it doesn't count in the badge, is never the next todo,
+    and is left out of every GTD list, as if it weren't there. A
+    project whose open todos are all later is neither stalled nor a
+    someday project. From that day on the tag means nothing. A value
+    that isn't a valid date is plain text; only the first one counts.
+22. **`rec:` repeats a todo.** Its value is an optional `+`, a whole
+    number from 1, and a unit: `d` days, `w` weeks, `m` months or `y`
+    years (`rec:+2w`, `rec:1m`). Any other value is plain text; only
+    the first one counts.
+23. **Ticking an open todo with `rec:` writes a copy of it** right after
+    its block (its line and the lines of its subtasks, and so on), as
+    the line was before the tick, with new dates:
+    - The **anchor** is the first `t:` date, or without one the first
+      `due:` date. With `+` the next date counts from the anchor,
+      without `+` from today. A todo with neither tag counts from today
+      and the copy gets ` t:<next date>` at the end.
+    - The next date adds the step once, then again until the date is
+      after today. A month or year keeps the day of the month, cut to
+      the month's length; a date on the last day of its month stays on
+      the last day (`2026-11-30` `+1m` is `2026-12-31`).
+    - The anchor's tag gets the next date; the other of `t:` and `due:`
+      moves by the same number of days.
+    - The copy drops its `id:` tags: the subtasks stay with the done
+      todo. If the copy would read as a done todo, there is none.
+
+    Unticking the done todo leaves the copy; ticking a done todo writes
+    none.
+
+    ```
+    Mop the floor t:2026-11-29 rec:+1w     x 2026-11-30 Mop the floor t:2026-11-29 rec:+1w
+                                     ->    Mop the floor t:2026-12-06 rec:+1w
+    ```
+
+    (ticked on Monday 2026-11-30.)
+
 ## Where the file lives
 
 - topdo uses `todo.txt` inside a todo folder, by default
@@ -216,4 +258,6 @@ see [gtd.md](gtd.md).
 | One folder in a shared config file | Per-frontend settings: the widget and CLI can drift to different files |
 | An INI config file, read with Qt's `QSettings` | TOML: Qt has no parser for it, and one key doesn't need one |
 | `@waiting` and `@someday` contexts for GTD lists | `status:` tags: other todo.txt apps show them as plain text |
+| A repeating todo leaves a done line and a copy | Move the dates on the same line: no record of what was done |
+| `t:` hides a todo until its day | Keep repeating todos in sight: they would swell the badge all week |
 | Write `\n` endings and a final newline | Keep the file's own endings and byte order mark: complexity a hand-written todo file doesn't need |

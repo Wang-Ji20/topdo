@@ -33,7 +33,9 @@ Call the bank @phone                    <- a single next action
 
 `@waiting` and `@someday` are the todo.txt community's usual words for
 these lists, so other apps can filter them too. The rules are in
-[format.md](format.md#gtd-lists), rules 18 to 20.
+[format.md](format.md#gtd-lists), rules 18 to 20. A later todo, one whose
+start date `t:` hasn't come, is in none of the lists
+([recurring.md](recurring.md)).
 
 ### Next actions
 

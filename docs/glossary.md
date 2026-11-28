@@ -69,6 +69,10 @@ top-level todo with no project and no context.
 **KDE Plasma.** The desktop environment topdo runs in: the top bar, the
 dock, the wallpaper and the system settings.
 
+**Later todo.** An open todo whose start date (`t:`) hasn't come yet. It
+stays out of the badge and the GTD lists. See
+[design/recurring.md](design/recurring.md).
+
 **Line ending.** The characters that end a line: `\n` on Linux and macOS,
 `\r\n` on Windows. topdo reads both and writes `\n`.
 
@@ -106,6 +110,9 @@ file gives the same bytes") and checks it on many random inputs.
 
 **Qt.** The C++ toolkit that KDE software is built on.
 
+**Repeating todo.** A todo with a `rec:+1w` tag: ticking it writes a
+copy for the next date. See [design/recurring.md](design/recurring.md).
+
 **Section.** A group of the panel: the todos whose first project is the
 same. Todos without a project come first.
 
@@ -118,6 +125,9 @@ group) as another.
 
 **Stalled project.** A project with open todos but no next action,
 because everything left is waiting.
+
+**Start date.** A `t:2026-11-29` tag: the todo stays later until that
+day. todo.txt apps call it a threshold date.
 
 **Subtask.** A todo with a `p:1` tag, under the todo with `id:1`.
 
