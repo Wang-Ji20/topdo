@@ -70,16 +70,17 @@ std::optional<Times> timesOf(const QString &word, bool typed, bool allowRunning)
 } // namespace
 
 std::optional<ProjectNote> projectAndNote(const QStringList &words) {
-    const auto isProject = [](const QString &word) {
-        return word.size() > 1 && word.at(0) == u'+';
+    const auto isTray = [](const QString &word) {
+        return word.size() > 1 && (word.at(0) == u'+' || word.at(0) == u'@');
     };
-    const auto found = std::ranges::find_if(words, isProject);
+    const auto found = std::ranges::find_if(words, isTray);
     if (found == words.end()) {
         return std::nullopt;
     }
     QStringList rest = words;
     rest.removeAt(std::distance(words.begin(), found));
-    return ProjectNote{.project = found->sliced(1), .note = rest.join(u' ')};
+    return ProjectNote{
+        .project = found->sliced(1), .area = found->at(0) == u'@', .note = rest.join(u' ')};
 }
 
 namespace {
@@ -106,6 +107,7 @@ std::optional<Session> readSession(const QString &line, qsizetype index) {
         .start = times->start,
         .end = times->end,
         .project = rest->project,
+        .area = rest->area,
         .note = rest->note,
     };
 }
@@ -158,6 +160,7 @@ SessionInput inputOf(const Session &session, const Piece &piece) {
         .start = piece.start,
         .end = piece.end,
         .project = session.project,
+        .area = session.area,
         .note = session.note,
     };
 }
@@ -230,7 +233,8 @@ QList<Piece>
 piecesOf(const QList<Session> &sessions, const QList<Piece> &pieces, const QString &project) {
     QList<Piece> found;
     for (const Piece &piece : pieces) {
-        if (sessions.at(piece.session).project == project) {
+        const Session &session = sessions.at(piece.session);
+        if (!session.area && session.project == project) {
             found.append(piece);
         }
     }
@@ -244,15 +248,23 @@ timePerProject(const QList<Session> &sessions, const QList<Piece> &pieces, QDate
         if (piece.date < from || piece.date > to) {
             continue;
         }
-        const QString &project = sessions.at(piece.session).project;
-        const auto found = std::ranges::find(times, project, &ProjectTime::project);
+        const Session &session = sessions.at(piece.session);
+        const auto isTray = [&session](const ProjectTime &time) {
+            return time.project == session.project && time.area == session.area;
+        };
+        const auto found = std::ranges::find_if(times, isTray);
         if (found == times.end()) {
-            times.append({.project = project, .minutes = piece.end - piece.start});
+            times.append({.project = session.project,
+                          .area = session.area,
+                          .minutes = piece.end - piece.start});
         } else {
             found->minutes += piece.end - piece.start;
         }
     }
     std::ranges::sort(times, [](const ProjectTime &a, const ProjectTime &b) {
+        if (a.area != b.area) {
+            return !a.area;
+        }
         return a.minutes != b.minutes ? a.minutes > b.minutes : a.project < b.project;
     });
     return times;
@@ -275,9 +287,11 @@ QSet<qsizetype> overlappingSessions(const QList<Piece> &pieces) {
 
 QString sessionLine(const SessionInput &input) {
     const QString end = input.end ? clockOf(*input.end) : QString();
-    QString line =
-        QStringLiteral("%1 %2-%3 +%4")
-            .arg(input.date.toString(Qt::ISODate), clockOf(input.start), end, input.project);
+    const QChar marker = input.area ? u'@' : u'+';
+    QString line = QStringLiteral("%1 %2-%3 %4%5")
+                       .arg(input.date.toString(Qt::ISODate), clockOf(input.start), end)
+                       .arg(marker)
+                       .arg(input.project);
     if (!input.note.isEmpty()) {
         line += u' ' + input.note;
     }
@@ -306,6 +320,7 @@ std::optional<SessionInput> parseSessionInput(const QString &text, QDate day) {
         .start = times->start,
         .end = times->end,
         .project = rest->project,
+        .area = rest->area,
         .note = rest->note,
     };
 }
@@ -388,17 +403,15 @@ Document stopTimer(const Document &document, const QDateTime &at) {
     return edited;
 }
 
-Document startTimer(const Document &document,
-                    const QString &project,
-                    const QString &note,
-                    const QDateTime &now) {
+Document startTimer(const Document &document, const ProjectNote &tray, const QDateTime &now) {
     const QTime time = now.time();
     const SessionInput input{
         .date = now.date(),
         .start = (time.hour() * 60) + time.minute(),
         .end = std::nullopt,
-        .project = project,
-        .note = note,
+        .project = tray.project,
+        .area = tray.area,
+        .note = tray.note,
     };
     return addSession(stopTimer(document, now), input);
 }

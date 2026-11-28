@@ -100,11 +100,12 @@ topdo undone 2                     # untick todo 2
 topdo edit 3 Call the bank today   # replace the text of todo 3
 topdo rm 4                         # remove todo 4 with its subtasks and notes
 topdo path                         # where the file is: $EDITOR "$(topdo path)"
-topdo sync                         # sync todo.txt, ddl.txt and time.txt with your sync server (see below)
+topdo sync                         # sync todo.txt and the files beside it with your sync server (see below)
 topdo timer start +AidWalk reading # start a timer on a project, stopping the running one
 topdo timer                        # the running session and how long it has run, e.g. 1:24
 topdo timer stop                   # stop it
 topdo timer add 9:30-11:05 +AidWalk  # add a session to time.txt (a date first for another day)
+topdo timer add 19:00-20:10 @body   # time for an area of life rather than a project (see wrap-up)
 topdo --dir ~/x list               # use another todo folder for one command
 ```
 

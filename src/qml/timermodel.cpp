@@ -26,6 +26,7 @@ SessionInput inputOf(const Session &session) {
         .start = session.start,
         .end = session.end,
         .project = session.project,
+        .area = session.area,
         .note = session.note,
     };
 }
@@ -121,8 +122,8 @@ timesOf(const QList<Session> &sessions, const QList<Piece> &pieces, const QDateT
     const QDate monday = today.addDays(1 - today.dayOfWeek());
     QVariantMap times;
     for (const Session &session : sessions) {
-        if (times.contains(session.project)) {
-            continue;
+        if (session.area || times.contains(session.project)) {
+            continue; // an area has no card
         }
         const QList<Piece> own = piecesOf(sessions, pieces, session.project);
         times.insert(session.project,
@@ -267,6 +268,7 @@ QVariantList TimerModel::dayProjects() const {
     for (const ProjectTime &time : timePerProject(m_sessions, m_pieces, m_day, m_day)) {
         projects.append(QVariantMap{
             {QStringLiteral("project"), time.project},
+            {QStringLiteral("area"), time.area},
             {QStringLiteral("minutes"), time.minutes},
             {QStringLiteral("hue"), projectHue(time.project)},
         });
@@ -300,8 +302,9 @@ QStringList TimerModel::unreadable() const {
 
 void TimerModel::start(const QString &project, const QString &note) {
     const QDateTime now = m_now;
-    update(
-        [&](const Document &document) { return topdo::startTimer(document, project, note, now); });
+    update([&](const Document &document) {
+        return topdo::startTimer(document, {.project = project, .area = false, .note = note}, now);
+    });
 }
 
 void TimerModel::stop() {

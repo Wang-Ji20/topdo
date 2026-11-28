@@ -241,9 +241,10 @@ int runCli(const QStringList &arguments, QTextStream &out, QTextStream &err) {
                        "  edit <n> <text>...   replace a todo's text\n"
                        "  rm <n>...            remove todos with their subtasks\n"
                        "  timer                the running timer, if one runs\n"
-                       "  timer start +p [note] start a timer on a project\n"
+                       "  timer start +p|@a [note]\n"
+                       "                       start a timer on a project or an area\n"
                        "  timer stop           stop the timer\n"
-                       "  timer add [date] HH:MM-HH:MM +p [note]\n"
+                       "  timer add [date] HH:MM-HH:MM +p|@a [note]\n"
                        "                       add a session to time.txt\n"
                        "  path                 the path of the todo file\n"
                        "  sync                 sync the todo file with the sync server"));

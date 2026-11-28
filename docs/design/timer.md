@@ -45,9 +45,11 @@ The last line has no end: its timer runs. On the badge at 15:34:
    running sessions from two devices, the earlier one counts as ended
    where the later one starts, until the next start or stop writes both
    ends.
-5. **The project is the first `+word`.** The rest of the line is the
-   note, shown beside the session. Other `+words` and `@contexts` stay
-   in the note.
+5. **The tray is the first `+word` or `@word`:** a `+Project`, or an
+   `@area` such as `@body` ([wrapup.md](wrapup.md)). The rest of the
+   line is the note, shown beside the session. Other `+words` and
+   `@words` stay in the note. An area has no card; the day's summary
+   lists it after the projects.
 6. **A line that doesn't fit rules 1 to 3 is kept as written**, counts
    nothing, and is listed under "unreadable" in the project column, so
    nothing in the file goes unseen. A blank line is kept.

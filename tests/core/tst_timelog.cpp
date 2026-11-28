@@ -104,6 +104,63 @@ class TestTimelog : public QObject {
         QCOMPARE(sessions.at(0).note, QString("reading +Other @desk"));
     }
 
+    // docs/design/wrapup.md: an @word before any +word makes the session an area's.
+    void theFirstAtWordIsAnArea() {
+        const QList<Session> sessions =
+            topdo::findSessions({.lines = {
+                                     "2026-11-28 19:00-20:10 @body walk",
+                                     "2026-11-28 20:10-21:00 call @people +Work",
+                                 }});
+
+        QCOMPARE(sessions.size(), 2);
+        QCOMPARE(sessions.at(0).project, QString("body"));
+        QVERIFY(sessions.at(0).area);
+        QCOMPARE(sessions.at(0).note, QString("walk"));
+        QCOMPARE(sessions.at(1).project, QString("people"));
+        QVERIFY(sessions.at(1).area);
+        QCOMPARE(sessions.at(1).note, QString("call +Work"));
+    }
+
+    void writesAnAreasLine() {
+        const SessionInput input{.date = today(),
+                                 .start = 19 * 60,
+                                 .end = 20 * 60,
+                                 .project = "body",
+                                 .area = true,
+                                 .note = ""};
+
+        QCOMPARE(topdo::sessionLine(input), QString("2026-11-28 19:00-20:00 @body"));
+        QCOMPARE(topdo::parseSessionInput("19:00-20:00 @body", today()), input);
+    }
+
+    // Areas count after the projects, and never for a project of the same name.
+    void sumsAreasAfterProjects() {
+        const Document document{.lines = {
+                                    "2026-11-28 09:00-09:30 +rest",
+                                    "2026-11-28 12:00-15:00 @rest",
+                                    "2026-11-28 16:00-17:00 +AidWalk",
+                                }};
+        const QList<Session> sessions = topdo::findSessions(document);
+        const QList<Piece> pieces = topdo::sessionPieces(sessions, at(23, 0));
+
+        const QList<topdo::ProjectTime> times =
+            topdo::timePerProject(sessions, pieces, today(), today());
+
+        QCOMPARE(times.size(), 3);
+        QCOMPARE(times.at(0), (topdo::ProjectTime{.project = "AidWalk", .minutes = 60}));
+        QCOMPARE(times.at(1), (topdo::ProjectTime{.project = "rest", .minutes = 30}));
+        QCOMPARE(times.at(2),
+                 (topdo::ProjectTime{.project = "rest", .area = true, .minutes = 180}));
+        QCOMPARE(topdo::minutesIn(topdo::piecesOf(sessions, pieces, "rest"), today(), today()), 30);
+    }
+
+    void startsATimerOnAnArea() {
+        const Document started = topdo::startTimer(
+            example(), {.project = "rest", .area = true, .note = "tea"}, at(16, 0));
+
+        QCOMPARE(started.lines.last(), QString("2026-11-28 16:00- @rest tea"));
+    }
+
     void keepsLinesThatBreakTheRules() {
         const Document document{
             .lines =
@@ -287,7 +344,8 @@ class TestTimelog : public QObject {
     void startingStopsTheRunningTimer() {
         const Document document{.lines = {"2026-11-28 14:10- +AidWalk", ""}};
 
-        const Document started = topdo::startTimer(document, "topdo", "sync bug", at(15, 0));
+        const Document started = topdo::startTimer(
+            document, {.project = "topdo", .area = false, .note = "sync bug"}, at(15, 0));
 
         QCOMPARE(started.lines,
                  (QStringList{
@@ -388,7 +446,8 @@ class TestTimelog : public QObject {
         forRandomFiles(
             [](const Document &document, QRandomGenerator &random, const QString &where) {
                 const QDateTime now = at(random.bounded(24), random.bounded(60), 1);
-                const Document started = topdo::startTimer(document, "New", "", now);
+                const Document started =
+                    topdo::startTimer(document, {.project = "New", .area = false, .note = ""}, now);
                 const QList<Session> sessions = topdo::findSessions(started);
                 const auto running =
                     std::ranges::count_if(sessions, [](const Session &s) { return !s.end; });

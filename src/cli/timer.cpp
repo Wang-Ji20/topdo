@@ -51,12 +51,9 @@ int stopCommand(const QString &timeFile, QTextStream &err) {
     return apply(timeFile, stop, err);
 }
 
-int startCommand(const QString &timeFile,
-                 const QString &project,
-                 const QString &note,
-                 QTextStream &err) {
+int startCommand(const QString &timeFile, const ProjectNote &tray, QTextStream &err) {
     const auto start = [&](const Document &document) -> std::expected<Document, QString> {
-        return startTimer(document, project, note, QDateTime::currentDateTime());
+        return startTimer(document, tray, QDateTime::currentDateTime());
     };
     return apply(timeFile, start, err);
 }
@@ -85,16 +82,16 @@ std::expected<int, QString> timerCommand(const QString &timeFile,
     if (action == u"start") {
         const std::optional<ProjectNote> words = projectAndNote(rest);
         if (!words) {
-            return std::unexpected(QStringLiteral("timer start needs a +project"));
+            return std::unexpected(QStringLiteral("timer start needs a +project or an @area"));
         }
-        return startCommand(timeFile, words->project, words->note, err);
+        return startCommand(timeFile, *words, err);
     }
     if (action == u"add") {
         const std::optional<SessionInput> input =
             parseSessionInput(rest.join(u' '), QDate::currentDate());
         if (!input) {
             return std::unexpected(
-                QStringLiteral("timer add needs [YYYY-MM-DD] HH:MM-HH:MM +project"));
+                QStringLiteral("timer add needs [YYYY-MM-DD] HH:MM-HH:MM +project or @area"));
         }
         return addCommand(timeFile, *input, err);
     }

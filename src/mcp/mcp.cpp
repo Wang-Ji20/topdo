@@ -169,8 +169,11 @@ std::expected<QDate, RpcError> dayArgument(const QJsonObject &arguments, const Q
     return day;
 }
 
-// time_report's answer: one line per project with its time, the most first, and "all", then a
-// blank line and one line per day and project.
+// A project by its name, an area with its "@", so the two can't be mistaken.
+QString trayName(const ProjectTime &time) { return time.area ? u'@' + time.project : time.project; }
+
+// time_report's answer: one line per project and area with its time, the most first, and "all",
+// then a blank line and one line per day and tray.
 QString timeReport(const Document &document, QDate from, QDate to) {
     const QList<Session> sessions = findSessions(document);
     const QList<Piece> pieces = sessionPieces(sessions, QDateTime::currentDateTime());
@@ -181,13 +184,13 @@ QString timeReport(const Document &document, QDate from, QDate to) {
     }
     QStringList lines;
     for (const ProjectTime &time : total) {
-        lines.append(time.project + u"  " + length(time.minutes));
+        lines.append(trayName(time) + u"  " + length(time.minutes));
     }
     lines.append(u"all  " + length(minutesIn(pieces, from, to)));
     lines.append(QString());
     for (QDate day = from; day <= to; day = day.addDays(1)) {
         for (const ProjectTime &time : timePerProject(sessions, pieces, day, day)) {
-            lines.append(day.toString(Qt::ISODate) + u"  " + time.project + u"  " +
+            lines.append(day.toString(Qt::ISODate) + u"  " + trayName(time) + u"  " +
                          length(time.minutes));
         }
     }
@@ -215,7 +218,8 @@ class Tools {
         const QDateTime now = QDateTime::currentDateTime();
         const std::expected<Document, QString> edited =
             update(m_timePath, [&](const Document &document) -> std::expected<Document, QString> {
-                return topdo::startTimer(document, name, note, now);
+                return topdo::startTimer(
+                    document, {.project = name, .area = false, .note = note}, now);
             });
         if (!edited) {
             return toolResult(edited.error(), true);

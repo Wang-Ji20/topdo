@@ -46,9 +46,9 @@ $ $EDITOR "$(topdo path)"
 | `topdo path` | prints the path of the todo file |
 | `topdo sync` | syncs the todo file, and `ddl.txt`, `time.txt` and `projects.txt` beside it, with the sync server; see [sync.md](sync.md) |
 | `topdo timer` | prints the running session as written and its length, `2026-11-28 14:10- +AidWalk  1:24`; exit status 1 if none runs |
-| `topdo timer start +<project> [note]...` | starts a timer on the project, stopping the running one; see [timer.md](timer.md) |
+| `topdo timer start +<project>\|@<area> [note]...` | starts a timer on the project or area, stopping the running one; see [timer.md](timer.md) |
 | `topdo timer stop` | stops the timer |
-| `topdo timer add [YYYY-MM-DD] HH:MM-HH:MM +<project> [note]...` | adds a session to `time.txt`, today if no date is given |
+| `topdo timer add [YYYY-MM-DD] HH:MM-HH:MM +<project>\|@<area> [note]...` | adds a session to `time.txt`, today if no date is given |
 | `topdo mcp` | runs the MCP server for AI assistants; see [mcp.md](mcp.md) |
 
 - `--dir <folder>` before or after any command uses that todo folder

@@ -46,7 +46,7 @@ from 1 in file order, open and done alike.
 | `remove_todos` | `numbers` | removes todos with their subtasks | `removed: 3; numbers after it have changed` |
 | `timer_start` | `project` (string, with or without `+`), `note` (optional) | starts the timer on the project, stopping the running one ([timer.md](timer.md)) | `started: <line of time.txt>` |
 | `timer_stop` | none | stops the running timer | `stopped`; an error if none runs |
-| `time_report` | `from`, `to` (`YYYY-MM-DD`, optional; today if left out) | sums the timer's sessions | one line per project, `AidWalk  2 h 20`, the most first, then `all  3 h 00`; a blank line; one line per day and project, `2026-11-27  AidWalk  1 h 35` |
+| `time_report` | `from`, `to` (`YYYY-MM-DD`, optional; today if left out) | sums the timer's sessions | one line per project, `AidWalk  2 h 20`, the most first, then each area, `@body  1 h 10`, then `all  3 h 30`; a blank line; one line per day and project or area, `2026-11-27  AidWalk  1 h 35` |
 
 - Every tool reads the file afresh, so it sees edits from the widget, the
   CLI or an editor. Numbers given together refer to the list as it was,

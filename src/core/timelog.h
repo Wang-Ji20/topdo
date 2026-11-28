@@ -15,27 +15,30 @@ namespace topdo {
 
 constexpr int MinutesPerDay = 24 * 60;
 
-// A line of time.txt; see docs/design/timer.md, rules 1 to 5. Times are minutes since midnight.
+// A line of time.txt; see docs/design/timer.md, rules 1 to 5. Times are minutes since midnight. Its
+// tray is a project or, with `area`, an area of docs/design/wrapup.md.
 struct Session {
     qsizetype line = 0; // index in Document::lines
     QDate date;
     int start = 0;
     std::optional<int> end; // up to MinutesPerDay; none while the session runs
-    QString project;        // the first +word, without the "+"
+    QString project;        // the first +word or @word, without the "+" or "@"
+    bool area = false;      // whether that word is an @word
     QString note;           // the other words
 
     friend bool operator==(const Session &, const Session &) = default;
 };
 
 struct ProjectNote {
-    QString project; // without the "+"
+    QString project; // without the "+" or "@"
+    bool area = false;
     QString note;
 
     friend bool operator==(const ProjectNote &, const ProjectNote &) = default;
 };
 
-// The first +word of the words is the project, the others, joined with spaces, the note; rule 5.
-// Nothing without a +word.
+// The first +word or @word of the words is the tray, the others, joined with spaces, the note;
+// rule 5. Nothing without either.
 std::optional<ProjectNote> projectAndNote(const QStringList &words);
 
 // The sessions of a time.txt document, in file order.
@@ -66,18 +69,20 @@ QList<Piece> sessionPieces(const QList<Session> &sessions, const QDateTime &now)
 // The minutes of the pieces from `from` to `to`, both included.
 int minutesIn(const QList<Piece> &pieces, QDate from, QDate to);
 
-// The pieces of one project.
+// The pieces of one project; an area of the same name doesn't count.
 QList<Piece>
 piecesOf(const QList<Session> &sessions, const QList<Piece> &pieces, const QString &project);
 
 struct ProjectTime {
     QString project;
+    bool area = false;
     int minutes = 0;
 
     friend bool operator==(const ProjectTime &, const ProjectTime &) = default;
 };
 
-// The time per project from `from` to `to`, both included, the most first, ties by name.
+// The time per tray from `from` to `to`, both included: the projects, then the areas, each the
+// most first, ties by name.
 QList<ProjectTime>
 timePerProject(const QList<Session> &sessions, const QList<Piece> &pieces, QDate from, QDate to);
 
@@ -90,17 +95,18 @@ struct SessionInput {
     int start = 0;
     std::optional<int> end;
     QString project;
+    bool area = false;
     QString note;
 
     friend bool operator==(const SessionInput &, const SessionInput &) = default;
 };
 
-// The line of a session: "YYYY-MM-DD HH:MM-HH:MM +Project note".
+// The line of a session: "YYYY-MM-DD HH:MM-HH:MM +Project note", or "@area" for an area.
 QString sessionLine(const SessionInput &input);
 
 // A typed session: an optional date YYYY-MM-DD (otherwise `day`), start and end as H:MM or HH:MM
-// joined by "-", then the words with a +project. Without an end, "9:30-", a running session: a
-// timer started back then. Nothing if a part is missing or the times break rule 3.
+// joined by "-", then the words with a +project or an @area. Without an end, "9:30-", a running
+// session: a timer started back then. Nothing if a part is missing or the times break rule 3.
 std::optional<SessionInput> parseSessionInput(const QString &text, QDate day);
 
 // The hue of a project's colour, from 0 to 1: the same for a name on every device and every day.
@@ -132,10 +138,7 @@ Document removeSession(const Document &document, qsizetype session);
 // day (rule 3). A session left without time is removed.
 Document stopTimer(const Document &document, const QDateTime &at);
 
-// Stops the timer at `now`, then adds a running session on the project from now.
-Document startTimer(const Document &document,
-                    const QString &project,
-                    const QString &note,
-                    const QDateTime &now);
+// Stops the timer at `now`, then adds a running session on the tray from now.
+Document startTimer(const Document &document, const ProjectNote &tray, const QDateTime &now);
 
 } // namespace topdo
