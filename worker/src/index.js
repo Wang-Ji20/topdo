@@ -1,9 +1,9 @@
-// topdo's sync server: todo.txt and ddl.txt in an R2 bucket, behind a secret token, each written
-// only over the version the writer last saw. The merge happens on the devices. See
-// docs/design/sync.md and docs/design/deadlines.md.
+// topdo's sync server: todo.txt, ddl.txt and time.txt in an R2 bucket, behind a secret token,
+// each written only over the version the writer last saw. The merge happens on the devices. See
+// docs/design/sync.md, docs/design/deadlines.md and docs/design/timer.md.
 
 // The files it keeps, each under its own name.
-const Keys = ["todo.txt", "ddl.txt"];
+const Keys = ["todo.txt", "ddl.txt", "time.txt"];
 // A todo list is a few kilobytes; anything near this is not one.
 const MaxBytes = 1024 * 1024;
 
@@ -73,7 +73,7 @@ export default {
     const url = new URL(request.url);
     const key = url.pathname.slice(1);
     if (!Keys.includes(key)) {
-      return answer(404, `the files here are ${Keys.map((each) => `/${each}`).join(" and ")}`);
+      return answer(404, `the files here are ${Keys.map((each) => `/${each}`).join(", ")}`);
     }
     if (request.method === "GET") {
       return read(env, key);

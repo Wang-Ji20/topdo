@@ -151,7 +151,9 @@ long term.
 - [x] `core`: sessions of `time.txt`, start, stop, add, edit, remove, sums,
       with property tests.
 - [x] `store`: `time.txt` in the todo folder; `topdo timer`.
-- [ ] Sync `time.txt`; the Worker learns the third file.
+- [x] Sync `time.txt`; the Worker learns the third file.
+- [ ] Deploy the Worker again (`npx wrangler deploy` in `worker/`), so that
+      time.txt syncs.
 - [ ] `TimerModel`; the badge shows the running timer.
 - [ ] The project column: Ctrl+S on cards and todos; the time on the cards.
 - [ ] The today column: bands, the projects' summary, the TIME section,

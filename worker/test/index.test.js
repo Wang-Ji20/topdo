@@ -17,6 +17,19 @@ describe("the sync server", () => {
   beforeEach(async () => {
     await env.BUCKET.delete("todo.txt");
     await env.BUCKET.delete("ddl.txt");
+    await env.BUCKET.delete("time.txt");
+  });
+
+  it("keeps time.txt too", async () => {
+    const time = "https://topdo.test/time.txt";
+    const written = await SELF.fetch(time, {
+      method: "PUT",
+      body: "2026-11-28 14:10- +AidWalk\n",
+      headers: { ...Auth, "If-None-Match": "*" },
+    });
+    expect(written.status).toBe(200);
+    const read = await SELF.fetch(time, { headers: Auth });
+    expect(await read.text()).toBe("2026-11-28 14:10- +AidWalk\n");
   });
 
   it("keeps ddl.txt beside todo.txt, each with its own version", async () => {

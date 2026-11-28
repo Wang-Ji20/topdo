@@ -77,8 +77,8 @@ SyncResult syncFile(const SyncSettings &settings) {
     return result;
 }
 
-// Syncs the todo file and the deadlines file beside it with the server in topdo.conf; see
-// docs/design/sync.md. Stops at the first file that doesn't sync.
+// Syncs the todo file, the deadlines file and the timer's file beside it with the server in
+// topdo.conf; see docs/design/sync.md. Stops at the first file that doesn't sync.
 int syncCommand(const Request &request, QTextStream &err) {
     const QString server = configuredSyncServer(defaultConfigFile());
     if (server.isEmpty()) {
@@ -90,7 +90,7 @@ int syncCommand(const Request &request, QTextStream &err) {
         return fail(err, token.error());
     }
     const QString dir = QFileInfo(request.path).absolutePath();
-    for (const QString &file : {request.path, deadlineFilePath(dir)}) {
+    for (const QString &file : {request.path, deadlineFilePath(dir), timeFilePath(dir)}) {
         const SyncResult result = syncFile({
             .server = QUrl(server),
             .token = *token,

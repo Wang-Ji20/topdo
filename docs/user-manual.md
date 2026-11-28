@@ -100,7 +100,7 @@ topdo undone 2                     # untick todo 2
 topdo edit 3 Call the bank today   # replace the text of todo 3
 topdo rm 4                         # remove todo 4 with its subtasks and notes
 topdo path                         # where the file is: $EDITOR "$(topdo path)"
-topdo sync                         # sync todo.txt and ddl.txt with your sync server (see below)
+topdo sync                         # sync todo.txt, ddl.txt and time.txt with your sync server (see below)
 topdo timer start +AidWalk reading # start a timer on a project, stopping the running one
 topdo timer                        # the running session and how long it has run, e.g. 1:24
 topdo timer stop                   # stop it
@@ -179,10 +179,10 @@ Then add `sync=https://topdo.<account>.workers.dev` to
 topdo sync
 ```
 
-`topdo sync` and the widget sync `todo.txt` and `ddl.txt` (your
-deadlines) alike. A Worker deployed before deadlines came knows only
-`todo.txt`; deploy it again from `worker/` (`npx wrangler deploy`) to sync
-deadlines too.
+`topdo sync` and the widget sync `todo.txt`, `ddl.txt` (your deadlines)
+and `time.txt` (your timer) alike. A Worker deployed before them knows
+only the files of its time; deploy it again from `worker/`
+(`npx wrangler deploy`) to sync them all.
 
 The first sync uploads your list. Each later sync merges your edits with
 those from other devices line by line; when one todo was changed on two
