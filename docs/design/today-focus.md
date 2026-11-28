@@ -177,14 +177,13 @@ The focal over the open column follows the same rows as at rest.
 ## Where the logic lives
 
 ```
+src/core/wrapup.h    isNight(now, wrapUpTime), wrapUpDay(now, wrapUpTime):
+        |            the night and the day it began on (from wrap-up)
 src/calendar/day.h   near(events, now): the event under way or starting
         |            within 3 hours, or none (pure, takes now)
-src/store/           configuredWrapUpTime (from wrap-up)
-        |
 src/qml/             TodayModel: `near` in place of `next` for the focal;
-        |            `later` unchanged; `night` and the night's day: from
-        |            the wrap-up time to 05:00; the agenda leaves out
-        |            empty days
+        |            `later` unchanged; the agenda leaves out empty days.
+        |            WrapUpModel (from wrap-up): `night`, `day`, `wrappedUp`
 plasmoid/            TodayColumn.qml picks the focus row by a binding,
                      in the order of the table; the strip draws the
                      sessions; DayView drops the planned lane without
@@ -195,8 +194,9 @@ plasmoid/            TodayColumn.qml picks the focus row by a binding,
   test at 2:59 and 3:01 before the start, and during the event.
 - The order of the rows is how the column presents them: a binding in
   QML, as the column's other choices are.
-- Good night needs the wrap-up time and the wrapped-up date from
-  wrap-up. Until wrap-up is built, row 4 shows without its last line.
+- The night is wrap-up's rule, so it lives with wrap-up and the today
+  column reads it from `WrapUpModel`; the badge's `☾` uses the same one.
+  Until wrap-up is built, row 4 doesn't show.
 - The badge keeps the day's next event as it is: one short segment, at
   any distance.
 
