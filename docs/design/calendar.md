@@ -45,7 +45,9 @@ Akonadi), [activity.md](activity.md) (the actual lane) and
 - **Right, below: the agenda,** the shown day and the 6 days after it.
   Per day a heading (`FRI 27 · TOMORROW`), its all-day events, timed
   events with start time, title, and a detail line (location, calendar),
-  and its deadlines (◇). A day with nothing shows `—` on its heading.
+  and its deadlines (◇). The shown day with nothing shows `—` on its
+  heading; a later day with nothing is left out
+  ([today-focus.md](today-focus.md#the-agenda)).
 - **Under the agenda,** as today: time at the computer and the top apps,
   the day's todos, the deadlines list, the done dots. The right side
   scrolls.

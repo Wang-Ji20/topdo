@@ -341,6 +341,27 @@ Item {
             column.open = false;
         }
 
+        function test_agendaLeavesOutEmptyDays() {
+            column.open = true;
+            const agenda = findChild(column, "agenda");
+            const saved = fakeDay.agenda;
+            fakeDay.agenda = [saved[0],
+                {
+                    "key": "2026-11-22",
+                    "label": "Sun 22",
+                    "relative": "tomorrow",
+                    "events": []
+                }
+            ];
+            verify(findChild(agenda, "agenda-2026-11-21").visible, "the shown day, always");
+            verify(!findChild(agenda, "agenda-2026-11-22").visible, "an empty day is left out");
+            verify(findChild(agenda, "agendaRestEmpty").visible);
+            fakeDay.agenda = saved;
+            verify(findChild(agenda, `agenda-${deadlineModel.upcoming[0].key}`).visible, "a day with a deadline");
+            verify(!findChild(agenda, "agendaRestEmpty").visible);
+            column.open = false;
+        }
+
         function test_agendaListsEventsAndDeadlines() {
             column.open = true;
             const agenda = findChild(column, "agenda");

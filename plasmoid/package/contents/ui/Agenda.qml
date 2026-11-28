@@ -5,8 +5,9 @@ import QtQuick.Layouts
 import io.github.wangji20.topdo
 
 // The agenda of the open today column: the shown day and the 6 after it, each with its events
-// and deadlines. An event shows its time, title, and a detail line: location and calendar.
-// See docs/design/calendar.md.
+// and deadlines. An event shows its time, title, and a detail line: location and calendar. The
+// days after the shown one appear only when they hold something. See docs/design/calendar.md and
+// docs/design/today-focus.md.
 ColumnLayout {
     id: agenda
 
@@ -15,8 +16,19 @@ ColumnLayout {
     required property var day
     required property DeadlineModel deadlines
 
+    // Whether nothing comes after the shown day: no event and no deadline in the 6 days.
+    readonly property bool restEmpty: day.agenda.slice(1).every(entry => isEmpty(entry))
+
     function clock(when: date): string {
         return Qt.formatTime(when, "HH:mm");
+    }
+
+    function dueOn(key: string): var {
+        return agenda.deadlines.upcoming.filter(deadline => deadline.key === key);
+    }
+
+    function isEmpty(entry: var): bool {
+        return entry.events.length === 0 && agenda.dueOn(entry.key).length === 0;
     }
 
     spacing: style.unit * 0.15
@@ -28,10 +40,12 @@ ColumnLayout {
             id: date
 
             required property var modelData
-            readonly property var due: agenda.deadlines.upcoming.filter(deadline => deadline.key === modelData.key)
+            required property int index
+            readonly property var due: agenda.dueOn(modelData.key)
             readonly property bool empty: modelData.events.length === 0 && due.length === 0
 
             objectName: "agenda-" + modelData.key
+            visible: index === 0 || !empty
             Layout.fillWidth: true
             Layout.topMargin: agenda.style.unit * 0.45
             spacing: agenda.style.unit * 0.12
@@ -141,5 +155,15 @@ ColumnLayout {
                 }
             }
         }
+    }
+
+    Text {
+        objectName: "agendaRestEmpty"
+        Layout.topMargin: agenda.style.unit * 0.45
+        visible: agenda.restEmpty
+        text: "nothing in the next 6 days"
+        color: agenda.style.dim
+        font.family: agenda.style.mono
+        font.pixelSize: agenda.style.unit * 0.55
     }
 }
