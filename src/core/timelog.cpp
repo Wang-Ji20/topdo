@@ -67,13 +67,9 @@ std::optional<Times> timesOf(const QString &word, bool typed, bool allowRunning)
     return Times{.start = *start, .end = end};
 }
 
-struct Words {
-    QString project;
-    QString note;
-};
+} // namespace
 
-// The first +word is the project, the other words the note; rule 5.
-std::optional<Words> projectAndNote(const QStringList &words) {
+std::optional<ProjectNote> projectAndNote(const QStringList &words) {
     const auto isProject = [](const QString &word) {
         return word.size() > 1 && word.at(0) == u'+';
     };
@@ -83,8 +79,10 @@ std::optional<Words> projectAndNote(const QStringList &words) {
     }
     QStringList rest = words;
     rest.removeAt(std::distance(words.begin(), found));
-    return Words{.project = found->sliced(1), .note = rest.join(u' ')};
+    return ProjectNote{.project = found->sliced(1), .note = rest.join(u' ')};
 }
+
+namespace {
 
 std::optional<QDate> dateOf(const QString &word) {
     const QDate date = QDate::fromString(word, Qt::ISODate);
@@ -98,7 +96,7 @@ std::optional<Session> readSession(const QString &line, qsizetype index) {
     }
     const std::optional<QDate> date = dateOf(words.at(0));
     const std::optional<Times> times = timesOf(words.at(1), false, true);
-    const std::optional<Words> rest = projectAndNote(words.sliced(2));
+    const std::optional<ProjectNote> rest = projectAndNote(words.sliced(2));
     if (!date || !times || !rest) {
         return std::nullopt;
     }
@@ -299,7 +297,7 @@ std::optional<SessionInput> parseSessionInput(const QString &text, QDate day) {
         return std::nullopt;
     }
     const std::optional<Times> times = timesOf(words.first(), true, false);
-    const std::optional<Words> rest = projectAndNote(words.sliced(1));
+    const std::optional<ProjectNote> rest = projectAndNote(words.sliced(1));
     if (!times || !rest) {
         return std::nullopt;
     }

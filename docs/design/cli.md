@@ -45,6 +45,10 @@ $ $EDITOR "$(topdo path)"
 | `topdo rm <n>...` | removes todos with their subtasks and notes |
 | `topdo path` | prints the path of the todo file |
 | `topdo sync` | syncs the todo file and `ddl.txt` beside it with the sync server; see [sync.md](sync.md) |
+| `topdo timer` | prints the running session as written and its length, `2026-11-28 14:10- +AidWalk  1:24`; exit status 1 if none runs |
+| `topdo timer start +<project> [note]...` | starts a timer on the project, stopping the running one; see [timer.md](timer.md) |
+| `topdo timer stop` | stops the timer |
+| `topdo timer add [YYYY-MM-DD] HH:MM-HH:MM +<project> [note]...` | adds a session to `time.txt`, today if no date is given |
 | `topdo mcp` | runs the MCP server for AI assistants; see [mcp.md](mcp.md) |
 
 - `--dir <folder>` before or after any command uses that todo folder
@@ -71,6 +75,8 @@ $ $EDITOR "$(topdo path)"
 | `sync` without `sync=` in topdo.conf, a missing token, or a server that refuses | `topdo: no sync server: ...`, or the reason | 1 |
 | `sync` can't reach the server | `topdo: cannot reach <server>: ...` | 1 |
 | The file can't be read or written | the store's message, e.g. `topdo: cannot write /path/todo.txt: ...` | 1 |
+| `timer stop` with no timer running | `topdo: no timer runs` | 1 |
+| `timer start` without a `+project`, `timer add` without times | the usage text | 2 |
 | Unknown command or option | the usage text | 2 |
 
 Nothing is changed when any argument is wrong: `topdo done 2 9` with no

@@ -69,6 +69,8 @@ class Cli {
 
     [[nodiscard]] QString todoFile() const { return m_dir.filePath("todo.txt"); }
 
+    [[nodiscard]] QString timeFile() const { return m_dir.filePath("time.txt"); }
+
   private:
     QTemporaryDir m_dir;
 };
@@ -101,6 +103,51 @@ class TestCli : public QObject {
         QCOMPARE(server.content, QByteArray("Buy milk\n"));
         qunsetenv("XDG_CONFIG_HOME");
         qunsetenv("XDG_STATE_HOME");
+    }
+
+    void startsAndShowsTheTimer() {
+        const Cli cli;
+
+        QCOMPARE(cli.run({"timer"}).status, 1);
+        const Result started = cli.run({"timer", "start", "+AidWalk", "reading", "group"});
+        const Result shown = cli.run({"timer"});
+
+        QCOMPARE(started.status, 0);
+        QCOMPARE(started.out, QString());
+        QCOMPARE(shown.status, 0);
+        QVERIFY2(shown.out.startsWith(today() + " "), qPrintable(shown.out));
+        QVERIFY2(shown.out.contains("- +AidWalk reading group  0:0"), qPrintable(shown.out));
+    }
+
+    void stopsTheTimerAtMidnightAndNow() {
+        const Cli cli;
+        const QString yesterday = QDate::currentDate().addDays(-1).toString(Qt::ISODate);
+        writeConfig(cli.timeFile(), (yesterday + " 23:00- +AidWalk\n").toUtf8());
+
+        const Result stopped = cli.run({"timer", "stop"});
+        const Result again = cli.run({"timer", "stop"});
+
+        QCOMPARE(stopped.status, 0);
+        QFile file(cli.timeFile());
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QVERIFY(file.readAll().startsWith((yesterday + " 23:00-24:00 +AidWalk\n").toUtf8()));
+        QCOMPARE(again.status, 1);
+        QCOMPARE(again.err, QString("topdo: no timer runs\n"));
+    }
+
+    void addsASession() {
+        const Cli cli;
+
+        const Result added = cli.run({"timer", "add", "2026-11-20", "9:30-11:05", "+AidWalk"});
+        const Result bad = cli.run({"timer", "add", "9:30", "+AidWalk"});
+        const Result noProject = cli.run({"timer", "start", "reading"});
+
+        QCOMPARE(added.status, 0);
+        QFile file(cli.timeFile());
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.readAll(), QByteArray("2026-11-20 09:30-11:05 +AidWalk\n"));
+        QCOMPARE(bad.status, 2);
+        QCOMPARE(noProject.status, 2);
     }
 
     void listsOpenTodosAsWritten() {

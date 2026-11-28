@@ -106,6 +106,7 @@ and the edits `startTimer`, `stopTimer`, `addSession`, `setSession` and
 | `configuredDir(configFile)` | the todo folder from `~/.config/topdo/topdo.conf` |
 | `configuredTheme(configFile)` | the panel's theme from the same file: `plasma` or `paper` |
 | `deadlineFilePath(dir)` | `ddl.txt` in the todo folder, read and written with `load`, `save` and `update` like the todo file; `deadlines.h` in core reads its lines and edits them (see [design/deadlines.md](design/deadlines.md)) |
+| `timeFilePath(dir)` | `time.txt` in the todo folder, read and written the same way; `timelog.h` in core reads its sessions and edits them (see [design/timer.md](design/timer.md)) |
 | `loadReviewDate(path)`, `saveReviewDate(path, day)` | the day of the last weekly review in `~/.local/state/topdo/review` ([design/gtd.md](design/gtd.md)) |
 | `loadFolds(path)`, `saveFolds(path, folds)` | the todo column's folds in `~/.local/state/topdo/folds`; `folds.h` in core parses and writes the file and applies folds to the rows (`foldedRows`) |
 

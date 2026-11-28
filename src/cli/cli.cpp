@@ -4,6 +4,7 @@
 #include "store.h"
 #include "syncclient.h"
 #include "syncstate.h"
+#include "timer.h"
 #include "todos.h"
 
 #include <QCommandLineParser>
@@ -169,6 +170,12 @@ int runCommand(const QString &command,
     if (command == u"sync") {
         return syncCommand(request, err);
     }
+    if (command == u"timer") {
+        const QString dir = QFileInfo(request.path).absolutePath();
+        const std::expected<int, QString> status =
+            timerCommand(timeFilePath(dir), arguments, out, err);
+        return status ? *status : usageError(parser, status.error(), err);
+    }
     if (command == u"add") {
         const QString text = joinText(arguments);
         if (text.isEmpty()) {
@@ -231,6 +238,11 @@ int runCli(const QStringList &arguments, QTextStream &out, QTextStream &err) {
                        "  undone <n>...        untick todos\n"
                        "  edit <n> <text>...   replace a todo's text\n"
                        "  rm <n>...            remove todos with their subtasks\n"
+                       "  timer                the running timer, if one runs\n"
+                       "  timer start +p [note] start a timer on a project\n"
+                       "  timer stop           stop the timer\n"
+                       "  timer add [date] HH:MM-HH:MM +p [note]\n"
+                       "                       add a session to time.txt\n"
                        "  path                 the path of the todo file\n"
                        "  sync                 sync the todo file with the sync server"));
     parser.addPositionalArgument(QStringLiteral("command"), QStringLiteral("What to do."));

@@ -7,6 +7,7 @@
 #include <QList>
 #include <QSet>
 #include <QString>
+#include <QStringList>
 
 #include <optional>
 
@@ -25,6 +26,17 @@ struct Session {
 
     friend bool operator==(const Session &, const Session &) = default;
 };
+
+struct ProjectNote {
+    QString project; // without the "+"
+    QString note;
+
+    friend bool operator==(const ProjectNote &, const ProjectNote &) = default;
+};
+
+// The first +word of the words is the project, the others, joined with spaces, the note; rule 5.
+// Nothing without a +word.
+std::optional<ProjectNote> projectAndNote(const QStringList &words);
 
 // The sessions of a time.txt document, in file order.
 QList<Session> findSessions(const Document &document);

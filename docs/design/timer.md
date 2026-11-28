@@ -67,10 +67,13 @@ glance; seconds would make the file noisy.
 | a project card | Ctrl+S | starts the timer on that project; on the running project, stops it |
 | a todo, in any todo list | Ctrl+S | starts the timer on the todo's first project, with the todo's title as the note; on that same session, stops it |
 | anywhere in the panel | Ctrl+Shift+S | stops the running timer |
-| the command line | `topdo timer start +AidWalk [note]` | starts; prints the session |
-| | `topdo timer stop` | stops; prints the session with its length |
+| the command line | `topdo timer start +AidWalk [note]` | starts |
+| | `topdo timer stop` | stops |
 | | `topdo timer add [YYYY-MM-DD] HH:MM-HH:MM +AidWalk [note]` | adds a session, today if no date is given |
-| | `topdo timer` | prints the running session, or nothing; exit status 1 if none runs |
+| | `topdo timer` | prints the running session and its length, or nothing; exit status 1 if none runs |
+
+As every `topdo` command, the edits print nothing when they succeed
+([cli.md](cli.md)).
 | an AI assistant | `timer_start`, `timer_stop`, `time_report` | see [mcp.md](mcp.md) |
 
 A todo's title is its text without the `+projects`, `@contexts` and

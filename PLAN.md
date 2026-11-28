@@ -150,7 +150,7 @@ long term.
 - [x] Decide the design: [docs/design/timer.md](docs/design/timer.md).
 - [x] `core`: sessions of `time.txt`, start, stop, add, edit, remove, sums,
       with property tests.
-- [ ] `store`: `time.txt` in the todo folder; `topdo timer`.
+- [x] `store`: `time.txt` in the todo folder; `topdo timer`.
 - [ ] Sync `time.txt`; the Worker learns the third file.
 - [ ] `TimerModel`; the badge shows the running timer.
 - [ ] The project column: Ctrl+S on cards and todos; the time on the cards.

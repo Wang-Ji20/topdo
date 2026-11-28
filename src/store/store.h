@@ -64,6 +64,10 @@ QString todoFilePath(const QString &dir);
 // update() as the todo file is. See docs/design/deadlines.md.
 QString deadlineFilePath(const QString &dir);
 
+// The timer's file in a todo folder: time.txt, read and written with load(), save() and update()
+// as the todo file is. See docs/design/timer.md.
+QString timeFilePath(const QString &dir);
+
 // Reads a todo file. A missing file reads as an empty document; the first save creates it.
 std::expected<Document, QString> load(const QString &path);
 
