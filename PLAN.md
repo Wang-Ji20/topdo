@@ -166,7 +166,7 @@ long term.
 
 - [x] Decide the design: [docs/design/recurring.md](docs/design/recurring.md)
       and format.md rules 21 to 23.
-- [ ] `core`: start dates and later todos; the badge and the GTD lists skip them.
+- [x] `core`: start dates and later todos; the badge and the GTD lists skip them.
 - [ ] `core`: `rec:` and the copy on tick, with property tests.
 - [ ] The todo column: the later row; the start date and repeat beside the title.
 - [ ] The manual in the todo folder explains `t:` and `rec:`.

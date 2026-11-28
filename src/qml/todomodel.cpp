@@ -281,8 +281,8 @@ void TodoModel::setShowDone(bool showDone) {
 }
 
 int TodoModel::openCount() const {
-    const auto isOpenTopLevel = [](const Todo &todo) {
-        return isActionable(todo) && todo.parent < 0;
+    const auto isOpenTopLevel = [today = QDate::currentDate()](const Todo &todo) {
+        return isActionable(todo, today) && todo.parent < 0;
     };
     return static_cast<int>(std::ranges::count_if(m_list.todos, isOpenTopLevel));
 }
@@ -307,7 +307,7 @@ int TodoModel::doneCount() const {
 int TodoModel::lateCount() const {
     const QDate today = QDate::currentDate();
     const auto isLate = [today](const Todo &todo) {
-        return isActionable(todo) && todo.due && *todo.due < today;
+        return isActionable(todo, today) && todo.due && *todo.due < today;
     };
     return static_cast<int>(std::ranges::count_if(m_list.todos, isLate));
 }

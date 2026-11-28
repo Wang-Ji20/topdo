@@ -87,7 +87,10 @@ next action), `nextActions`, `isStalled` and `isSomedayProject` for a
 project, and `progressOf` and `doneWeeksOf` for its card. `renameProject`
 in `edits.h` renames a project on every line of a document, todo.txt or
 ddl.txt. `isActionable` in `todos.h` says whether an open todo is one to
-act on, neither `@waiting` nor `@someday`.
+act on, neither `@waiting`, `@someday` nor later; `isLater` whether its
+start date `t:` is still to come ([design/recurring.md](design/recurring.md)).
+Both take today's date, so the lists change with the day while the
+todos stay pure values.
 
 `timelog.h` reads and edits `time.txt`, the timer's sessions
 ([design/timer.md](design/timer.md)): `findSessions`, `runningSession`,

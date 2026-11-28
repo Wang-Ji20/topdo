@@ -22,6 +22,8 @@ QByteArray randomText(QRandomGenerator &random) {
         "@waiting",
         "@someday",
         "wait:2026-12-01",
+        "t:2026-11-26",
+        "t:2026-12-01",
         "due:2026-11-21",
         "due:2026-13-40",
         "id:1",

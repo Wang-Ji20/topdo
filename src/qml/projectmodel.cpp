@@ -57,7 +57,7 @@ QVariantMap
 cardOf(const TodoList &list, qsizetype section, const DeadlineModel *deadlines, QDate today) {
     const QString name = list.sections.at(section).title;
     const Progress progress = progressOf(list, section);
-    const std::optional<qsizetype> next = nextActionOf(list, section);
+    const std::optional<qsizetype> next = nextActionOf(list, section, today);
     const QVariantMap deadline = deadlineOf(deadlines, name);
     const int open = progress.total - progress.done;
     const int days = deadline.value(QStringLiteral("days")).toInt();
@@ -72,7 +72,7 @@ cardOf(const TodoList &list, qsizetype section, const DeadlineModel *deadlines, 
         {QStringLiteral("weeks"), weeksOf(list, section, today)},
         {QStringLiteral("next"), next ? list.todos.at(*next).title : QString()},
         {QStringLiteral("nextTags"), next ? withAt(list.todos.at(*next).contexts) : QStringList()},
-        {QStringLiteral("stalled"), isStalled(list, section)},
+        {QStringLiteral("stalled"), isStalled(list, section, today)},
         {QStringLiteral("deadline"), deadline},
         {QStringLiteral("pace"), pace},
     };
@@ -215,7 +215,7 @@ void ProjectModel::refreshCards(const TodoList &list) {
         const auto isOpen = [section](const Todo &todo) {
             return !todo.done && todo.section == section;
         };
-        if (std::ranges::any_of(list.todos, isOpen) && !isSomedayProject(list, section)) {
+        if (std::ranges::any_of(list.todos, isOpen) && !isSomedayProject(list, section, today)) {
             QVariantMap card = cardOf(list, section, m_deadlines, today);
             if (tracked()) {
                 addTime(card, m_activity.spans(), today);
@@ -229,14 +229,14 @@ void ProjectModel::refreshCards(const TodoList &list) {
         const std::optional<QDate> followUp = list.todos.at(todo).followUp;
         return followUp && *followUp <= today;
     };
-    m_inbox = static_cast<int>(inboxTodos(list).size());
-    m_next = static_cast<int>(nextActions(list).size());
+    m_inbox = static_cast<int>(inboxTodos(list, today).size());
+    m_next = static_cast<int>(nextActions(list, today).size());
     m_waiting = static_cast<int>(waiting.size());
     m_waitingPast = static_cast<int>(std::ranges::count_if(waiting, isPast));
-    m_someday = static_cast<int>(somedayTodos(list).size());
+    m_someday = static_cast<int>(somedayTodos(list, today).size());
     m_stalled.clear();
     for (qsizetype section = 1; section < list.sections.size(); ++section) {
-        if (isStalled(list, section)) {
+        if (isStalled(list, section, today)) {
             m_stalled.append(list.sections.at(section).title);
         }
     }

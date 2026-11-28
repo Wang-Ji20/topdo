@@ -67,21 +67,44 @@ class TestGtd : public QObject {
     void sortsTheExampleIntoLists() {
         const TodoList list = todosIn(example());
 
-        QCOMPARE(titles(list, topdo::inboxTodos(list)), QStringList{"Buy a lamp"});
+        QCOMPARE(titles(list, topdo::inboxTodos(list, today())), QStringList{"Buy a lamp"});
         QCOMPARE(titles(list, topdo::waitingTodos(list, today())),
                  (QStringList{"Visa", "Reply from Prof. Li"})); // past its follow-up first
-        QCOMPARE(titles(list, topdo::somedayTodos(list)), (QStringList{"Learn Rust", "Sail"}));
-        QCOMPARE(titles(list, topdo::nextActions(list)),
+        QCOMPARE(titles(list, topdo::somedayTodos(list, today())),
+                 (QStringList{"Learn Rust", "Sail"}));
+        QCOMPARE(titles(list, topdo::nextActions(list, today())),
                  (QStringList{"Run ablation", "Call the bank", "Buy bulb"}));
     }
 
     void tellsStalledAndSomedayProjects() {
         const TodoList list = todosIn(example());
 
-        QVERIFY(!topdo::isStalled(list, sectionNamed(list, "AidWalk")));
-        QVERIFY(topdo::isStalled(list, sectionNamed(list, "Travel")));
-        QVERIFY(topdo::isSomedayProject(list, sectionNamed(list, "Boat")));
-        QVERIFY(!topdo::isStalled(list, sectionNamed(list, "Boat")));
+        QVERIFY(!topdo::isStalled(list, sectionNamed(list, "AidWalk"), today()));
+        QVERIFY(topdo::isStalled(list, sectionNamed(list, "Travel"), today()));
+        QVERIFY(topdo::isSomedayProject(list, sectionNamed(list, "Boat"), today()));
+        QVERIFY(!topdo::isStalled(list, sectionNamed(list, "Boat"), today()));
+    }
+
+    // format.md, rule 21: a later todo is in no list, and a project of later todos only is
+    // neither stalled nor for some day.
+    void leavesOutLaterTodos() {
+        const TodoList list = todosIn({
+            "Mop the floor t:2026-11-29 rec:+1w",
+            "Call the dentist @phone t:2026-12-10",
+            "Reply from Li @waiting t:2026-12-01",
+            "Sail @someday t:2026-12-01",
+            "Pay rent +Home t:2026-11-30",
+            "Buy a lamp t:2026-11-26",
+        });
+
+        QCOMPARE(titles(list, topdo::inboxTodos(list, today())), QStringList{"Buy a lamp"});
+        QVERIFY(topdo::nextActions(list, today()).isEmpty());
+        QVERIFY(topdo::waitingTodos(list, today()).isEmpty());
+        QVERIFY(topdo::somedayTodos(list, today()).isEmpty());
+        QVERIFY(!topdo::isStalled(list, sectionNamed(list, "Home"), today()));
+        QVERIFY(!topdo::isSomedayProject(list, sectionNamed(list, "Home"), today()));
+        QCOMPARE(titles(list, topdo::nextActions(list, QDate(2026, 12, 10))),
+                 (QStringList{"Pay rent", "Call the dentist"}));
     }
 
     void findsTheNextAction_data() {
@@ -99,6 +122,11 @@ class TestGtd : public QObject {
             << QStringList{"a +P id:1", "b +P p:1 @waiting", "c +P"} << "";
         QTest::newRow("skips a waiting milestone") << QStringList{"a +P @waiting", "b +P"} << "b";
         QTest::newRow("all done") << QStringList{"x a +P"} << "";
+        QTest::newRow("skips a later milestone") << QStringList{"a +P t:2026-11-29", "b +P"} << "b";
+        QTest::newRow("skips a later step")
+            << QStringList{"a +P id:1", "b +P p:1 t:2026-11-29", "c +P p:1"} << "c";
+        QTest::newRow("a start date that has come")
+            << QStringList{"a +P t:2026-11-26", "b +P"} << "a";
     }
 
     void findsTheNextAction() {
@@ -106,7 +134,8 @@ class TestGtd : public QObject {
         QFETCH(QString, action);
         const TodoList list = todosIn(lines);
 
-        const std::optional<qsizetype> found = topdo::nextActionOf(list, sectionNamed(list, "P"));
+        const std::optional<qsizetype> found =
+            topdo::nextActionOf(list, sectionNamed(list, "P"), today());
 
         QCOMPARE(found ? list.todos.at(*found).title : QString(), action);
     }
@@ -176,17 +205,18 @@ class TestGtd : public QObject {
                 topdo::findTodos(topdo::parse(topdo::test::randomTodoFile(random)));
             const QByteArray where = QStringLiteral("seed %1, file %2").arg(seed).arg(i).toUtf8();
             for (qsizetype section = 1; section < list.sections.size(); ++section) {
-                const std::optional<qsizetype> action = topdo::nextActionOf(list, section);
+                const std::optional<qsizetype> action = topdo::nextActionOf(list, section, today());
                 if (action) {
                     const Todo &todo = list.todos.at(*action);
-                    QVERIFY2(topdo::isActionable(todo) && todo.section == section, where);
+                    QVERIFY2(topdo::isActionable(todo, today()) && todo.section == section, where);
                 }
-                QVERIFY2(!topdo::isStalled(list, section) || !action, where);
+                QVERIFY2(!topdo::isStalled(list, section, today()) || !action, where);
             }
-            for (const qsizetype todo : topdo::inboxTodos(list)) {
+            for (const qsizetype todo : topdo::inboxTodos(list, today())) {
                 const Todo &each = list.todos.at(todo);
                 const bool bare = each.projects.isEmpty() && each.contexts.isEmpty();
-                QVERIFY2(!each.done && each.parent < 0 && bare, where);
+                const bool later = topdo::isLater(each, today());
+                QVERIFY2(!each.done && each.parent < 0 && bare && !later, where);
             }
         }
     }

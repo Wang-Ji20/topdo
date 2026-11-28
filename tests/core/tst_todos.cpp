@@ -63,6 +63,7 @@ Todo todo(qsizetype line,
         .due = due,
         .planned = planned,
         .followUp = std::nullopt,
+        .start = std::nullopt,
         .completed = completed,
     };
 }
@@ -322,15 +323,37 @@ class TestTodos : public QObject {
             "Call @phone",
             "x Old @waiting",
         });
+        const QDate today(2026, 11, 26);
 
         QCOMPARE(list.todos.at(0).title, "Reply from Li");
         QCOMPARE(list.todos.at(0).followUp.value_or(QDate()), QDate(2026, 12, 1));
         QVERIFY(topdo::isWaiting(list.todos.at(0)));
-        QVERIFY(!topdo::isActionable(list.todos.at(0)));
+        QVERIFY(!topdo::isActionable(list.todos.at(0), today));
         QVERIFY(topdo::isSomeday(list.todos.at(1)));
-        QVERIFY(!topdo::isActionable(list.todos.at(1)));
-        QVERIFY(topdo::isActionable(list.todos.at(2)));
-        QVERIFY(!topdo::isActionable(list.todos.at(3))); // done
+        QVERIFY(!topdo::isActionable(list.todos.at(1), today));
+        QVERIFY(topdo::isActionable(list.todos.at(2), today));
+        QVERIFY(!topdo::isActionable(list.todos.at(3), today)); // done
+    }
+
+    // format.md, rule 21.
+    void readsStartDates() {
+        const TodoList list = todosIn({
+            "Mop t:2026-11-29",
+            "Call t:2026-11-26",
+            "Fix t:2026-02-30 t:2026-12-01",
+            "x 2026-11-20 Old t:2026-12-01",
+        });
+        const QDate today(2026, 11, 26);
+
+        QCOMPARE(list.todos.at(0).title, "Mop");
+        QCOMPARE(list.todos.at(0).start.value_or(QDate()), QDate(2026, 11, 29));
+        QVERIFY(topdo::isLater(list.todos.at(0), today));
+        QVERIFY(!topdo::isActionable(list.todos.at(0), today));
+        QVERIFY(!topdo::isLater(list.todos.at(1), today)); // its day has come
+        QVERIFY(topdo::isActionable(list.todos.at(1), today));
+        QCOMPARE(list.todos.at(2).title, "Fix t:2026-02-30"); // not a date: plain text
+        QCOMPARE(list.todos.at(2).start.value_or(QDate()), QDate(2026, 12, 1));
+        QVERIFY(!topdo::isLater(list.todos.at(3), today)); // done
     }
 
     // Splitting a line and joining its parts gives back the line.

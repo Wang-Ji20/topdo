@@ -7,31 +7,37 @@ namespace topdo {
 
 namespace {
 
-bool isOpenIn(const Todo &todo, qsizetype section) { return !todo.done && todo.section == section; }
+// An open todo of the section that isn't later: one the GTD lists see (format.md, rule 21).
+bool isPresentIn(const Todo &todo, qsizetype section, QDate today) {
+    return !todo.done && todo.section == section && !isLater(todo, today);
+}
 
 // The next action at or under an actionable todo: itself if it has no open subtasks, otherwise
 // the next action of its first actionable subtask.
-std::optional<qsizetype> actionUnder(const TodoList &list, qsizetype todo) {
+std::optional<qsizetype> actionUnder(const TodoList &list, qsizetype todo, QDate today) {
     const QList<qsizetype> subtasks = subtasksOf(list, todo);
     const auto isOpen = [&list](qsizetype each) { return !list.todos.at(each).done; };
     if (std::ranges::none_of(subtasks, isOpen)) {
         return todo;
     }
-    const auto isAction = [&list](qsizetype each) { return isActionable(list.todos.at(each)); };
+    const auto isAction = [&list, today](qsizetype each) {
+        return isActionable(list.todos.at(each), today);
+    };
     const auto first = std::ranges::find_if(subtasks, isAction);
     if (first == subtasks.end()) {
-        return std::nullopt; // what is left waits
+        return std::nullopt; // what is left waits, or is later
     }
-    return actionUnder(list, *first);
+    return actionUnder(list, *first, today);
 }
 
 } // namespace
 
-QList<qsizetype> inboxTodos(const TodoList &list) {
+QList<qsizetype> inboxTodos(const TodoList &list, QDate today) {
     QList<qsizetype> inbox;
     for (qsizetype i = 0; i < list.todos.size(); ++i) {
         const Todo &todo = list.todos.at(i);
-        if (!todo.done && todo.parent < 0 && todo.projects.isEmpty() && todo.contexts.isEmpty()) {
+        const bool bare = todo.projects.isEmpty() && todo.contexts.isEmpty();
+        if (!todo.done && todo.parent < 0 && bare && !isLater(todo, today)) {
             inbox.append(i);
         }
     }
@@ -42,7 +48,7 @@ QList<qsizetype> waitingTodos(const TodoList &list, QDate today) {
     QList<qsizetype> waiting;
     for (qsizetype i = 0; i < list.todos.size(); ++i) {
         const Todo &todo = list.todos.at(i);
-        if (!todo.done && isWaiting(todo)) {
+        if (!todo.done && isWaiting(todo) && !isLater(todo, today)) {
             waiting.append(i);
         }
     }
@@ -54,41 +60,43 @@ QList<qsizetype> waitingTodos(const TodoList &list, QDate today) {
     return waiting;
 }
 
-QList<qsizetype> somedayTodos(const TodoList &list) {
+QList<qsizetype> somedayTodos(const TodoList &list, QDate today) {
     QList<qsizetype> someday;
     for (qsizetype i = 0; i < list.todos.size(); ++i) {
         const Todo &todo = list.todos.at(i);
-        if (!todo.done && isSomeday(todo)) {
+        if (!todo.done && isSomeday(todo) && !isLater(todo, today)) {
             someday.append(i);
         }
     }
     return someday;
 }
 
-std::optional<qsizetype> nextActionOf(const TodoList &list, qsizetype section) {
+std::optional<qsizetype> nextActionOf(const TodoList &list, qsizetype section, QDate today) {
     const QList<qsizetype> milestones = milestonesOf(list, section);
-    const auto isAction = [&list](qsizetype each) { return isActionable(list.todos.at(each)); };
+    const auto isAction = [&list, today](qsizetype each) {
+        return isActionable(list.todos.at(each), today);
+    };
     const auto current = std::ranges::find_if(milestones, isAction);
     if (current == milestones.end()) {
         return std::nullopt;
     }
-    return actionUnder(list, *current);
+    return actionUnder(list, *current, today);
 }
 
-QList<qsizetype> nextActions(const TodoList &list) {
+QList<qsizetype> nextActions(const TodoList &list, QDate today) {
     QList<qsizetype> actions;
     for (qsizetype section = 1; section < list.sections.size(); ++section) {
-        const std::optional<qsizetype> action = nextActionOf(list, section);
+        const std::optional<qsizetype> action = nextActionOf(list, section, today);
         if (action) {
             actions.append(*action);
         }
     }
     for (const qsizetype milestone : milestonesOf(list, 0)) {
         const Todo &todo = list.todos.at(milestone);
-        if (!isActionable(todo) || todo.contexts.isEmpty()) {
+        if (!isActionable(todo, today) || todo.contexts.isEmpty()) {
             continue;
         }
-        const std::optional<qsizetype> action = actionUnder(list, milestone);
+        const std::optional<qsizetype> action = actionUnder(list, milestone, today);
         if (action) {
             actions.append(*action);
         }
@@ -96,19 +104,23 @@ QList<qsizetype> nextActions(const TodoList &list) {
     return actions;
 }
 
-bool isSomedayProject(const TodoList &list, qsizetype section) {
-    const auto isOpen = [section](const Todo &todo) { return isOpenIn(todo, section); };
-    const auto isOpenNotSomeday = [section](const Todo &todo) {
-        return isOpenIn(todo, section) && !isSomeday(todo);
+bool isSomedayProject(const TodoList &list, qsizetype section, QDate today) {
+    const auto isPresent = [section, today](const Todo &todo) {
+        return isPresentIn(todo, section, today);
     };
-    return std::ranges::any_of(list.todos, isOpen) &&
-           std::ranges::none_of(list.todos, isOpenNotSomeday);
+    const auto isPresentNotSomeday = [section, today](const Todo &todo) {
+        return isPresentIn(todo, section, today) && !isSomeday(todo);
+    };
+    return std::ranges::any_of(list.todos, isPresent) &&
+           std::ranges::none_of(list.todos, isPresentNotSomeday);
 }
 
-bool isStalled(const TodoList &list, qsizetype section) {
-    const auto isOpen = [section](const Todo &todo) { return isOpenIn(todo, section); };
-    return std::ranges::any_of(list.todos, isOpen) && !isSomedayProject(list, section) &&
-           !nextActionOf(list, section);
+bool isStalled(const TodoList &list, qsizetype section, QDate today) {
+    const auto isPresent = [section, today](const Todo &todo) {
+        return isPresentIn(todo, section, today);
+    };
+    return std::ranges::any_of(list.todos, isPresent) && !isSomedayProject(list, section, today) &&
+           !nextActionOf(list, section, today);
 }
 
 bool isTree(const View &view) {
@@ -130,16 +142,16 @@ QList<qsizetype> viewTodos(
         }
         return listed;
     case View::Kind::Inbox:
-        listed = inboxTodos(list);
+        listed = inboxTodos(list, today);
         break;
     case View::Kind::Next:
-        listed = nextActions(list);
+        listed = nextActions(list, today);
         break;
     case View::Kind::Waiting:
         listed = waitingTodos(list, today);
         break;
     case View::Kind::Someday:
-        listed = somedayTodos(list);
+        listed = somedayTodos(list, today);
         break;
     }
     const auto isMatching = [&matching](qsizetype todo) { return !matching.contains(todo); };

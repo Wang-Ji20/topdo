@@ -103,7 +103,7 @@ std::optional<qsizetype> nextTodo(const TodoList &list, QDate today) {
     std::optional<qsizetype> firstOpen;
     for (qsizetype i = 0; i < list.todos.size(); ++i) {
         const Todo &todo = list.todos.at(i);
-        if (!isActionable(todo)) {
+        if (!isActionable(todo, today)) {
             continue;
         }
         if (!firstOpen) {

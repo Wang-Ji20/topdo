@@ -12,7 +12,8 @@ namespace topdo {
 
 namespace {
 
-// The first valid "key:YYYY-MM-DD" tag: due: (rule 5), today: (rule 8) or wait: (rule 20).
+// The first valid "key:YYYY-MM-DD" tag: due: (rule 5), today: (rule 8), wait: (rule 20) or t:
+// (rule 21).
 std::optional<QDate> firstDate(const QString &text, QLatin1StringView key) {
     for (const QString &word : wordsOf(text)) {
         const std::optional<QDate> date = tagDate(word, key);
@@ -31,7 +32,7 @@ bool isTitleTag(const QString &word) {
         }
     }
     return std::ranges::any_of(
-        std::array{"due:"_L1, "today:"_L1, "wait:"_L1},
+        std::array{"due:"_L1, "today:"_L1, "wait:"_L1, "t:"_L1},
         [&word](QLatin1StringView key) { return tagDate(word, key).has_value(); });
 }
 
@@ -129,7 +130,13 @@ bool isWaiting(const Todo &todo) { return todo.contexts.contains(WaitingContext)
 
 bool isSomeday(const Todo &todo) { return todo.contexts.contains(SomedayContext); }
 
-bool isActionable(const Todo &todo) { return !todo.done && !isWaiting(todo) && !isSomeday(todo); }
+bool isLater(const Todo &todo, QDate today) {
+    return !todo.done && todo.start && *todo.start > today;
+}
+
+bool isActionable(const Todo &todo, QDate today) {
+    return !todo.done && !isWaiting(todo) && !isSomeday(todo) && !isLater(todo, today);
+}
 
 TodoList findTodos(const Document &document) {
     TodoList list{.sections = {Section{}}, .todos = {}};
@@ -153,6 +160,7 @@ TodoList findTodos(const Document &document) {
             .due = firstDate(parts.text, "due:"_L1),
             .planned = firstDate(parts.text, "today:"_L1),
             .followUp = firstDate(parts.text, "wait:"_L1),
+            .start = firstDate(parts.text, "t:"_L1),
             .completed = completionDate(parts),
         });
         parentIds.append(tagValue(parts.text, QStringLiteral("p")).value_or(QString()));
