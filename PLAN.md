@@ -171,3 +171,16 @@ long term.
 - [x] The todo column: the later row; the start date and repeat beside the title.
 - [x] The manual in the todo folder explains `t:` and `rec:`.
 - [ ] Check repeating todos in the real top bar.
+
+## Milestone 17: today's focus
+
+- [x] Decide the design: [docs/design/today-focus.md](docs/design/today-focus.md).
+- [x] `calendar`: `isNear()`, an event under way or within 3 hours.
+- [x] The column at rest leads with a near event, the plan, the timer, a
+      plan all done, an invitation to plan, or all clear.
+- [x] The day strip draws the timer's sessions.
+- [x] The open day drops an empty planned lane; the agenda leaves out
+      empty days.
+- [ ] Good night from the wrap-up time to 05:00, once `WrapUpModel`
+      offers `night`, `day` and `wrappedUp`.
+- [ ] Check the today column in the real top bar.
