@@ -210,6 +210,10 @@ logic of their own:
   app from `ActivityWatch`; the timer's sessions of the shown day, bound
   from `TimerModel.busy`, make their hours busy too. A clock moves on, and asks ActivityWatch
   about today again, every 30 seconds.
+  `WrapUpModel` holds the evening wrap-up ([design/wrapup.md](design/wrapup.md)):
+  whether it is night, the wrap-up day, and whether that day is wrapped
+  up, from core's `wrapup.h` and the store's wrap-up file; its clock
+  moves on every 30 seconds.
   `Config` offers the config file's `theme` to the panel's `Style`.
   `Sync` runs a `SyncClient` for the widget's todo file at start, a few
   seconds after the file changes and every minute, and offers its state

@@ -14,6 +14,8 @@ set(TOPDO_QML_SOURCES
     timermodel.h
     todomodel.cpp
     todomodel.h
+    wrapupmodel.cpp
+    wrapupmodel.h
 )
 if(ANDROID)
     qt_add_qml_module(topdoqml STATIC

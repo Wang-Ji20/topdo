@@ -70,6 +70,10 @@ add_executable(tst_timermodel qml/tst_timermodel.cpp)
 target_link_libraries(tst_timermodel PRIVATE topdoqml Qt6::Test)
 add_test(NAME tst_timermodel COMMAND tst_timermodel)
 
+add_executable(tst_wrapupmodel qml/tst_wrapupmodel.cpp)
+target_link_libraries(tst_wrapupmodel PRIVATE topdoqml Qt6::Test)
+add_test(NAME tst_wrapupmodel COMMAND tst_wrapupmodel)
+
 add_executable(tst_syncobject qml/tst_syncobject.cpp)
 target_link_libraries(tst_syncobject PRIVATE topdoqml topdotestsupport Qt6::Test)
 add_test(NAME tst_syncobject COMMAND tst_syncobject)

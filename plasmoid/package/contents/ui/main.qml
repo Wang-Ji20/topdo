@@ -77,6 +77,11 @@ PlasmoidItem {
         sessions: timerModel.busy
     }
 
+    // The evening wrap-up: the night, the day it looks back on, and whether that is wrapped up.
+    WrapUpModel {
+        id: wrapUpModel
+    }
+
     // The project column's project, remembered in the widget's settings.
     ProjectModel {
         id: projectModel
