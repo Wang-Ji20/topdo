@@ -60,9 +60,18 @@ struct View {
 bool isTree(const View &view);
 
 // The todos a view lists for a filter (as filterTodos() matches it): All and Project as
-// filterTodos() orders them, the GTD lists as their functions above do, open todos only.
-QList<qsizetype> viewTodos(
-    const TodoList &list, const View &view, const QString &filter, bool showDone, QDate today);
+// filterTodos() orders them, without later todos unless showLater is set or a filter is typed; the
+// GTD lists as their functions above do, open todos only.
+QList<qsizetype> viewTodos(const TodoList &list,
+                           const View &view,
+                           const QString &filter,
+                           bool showDone,
+                           bool showLater,
+                           QDate today);
+
+// How many later todos a view keeps folded away: those of every group in All, of the project in
+// Project, none in a GTD list.
+int laterCount(const TodoList &list, const View &view, QDate today);
 
 // The heading a todo is grouped under in a view: its group (project) in All, Project, Waiting and
 // Someday, its first context in Next, none in the inbox. Empty for no heading.

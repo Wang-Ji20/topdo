@@ -156,9 +156,12 @@ logic of their own:
 - `qml` is the QML module `io.github.wangji20.topdo` that the plasmoid
   imports. `TodoModel` lists the todos the panel shows (after
   `filterTodos`), with each todo's number, title, text, done state,
-  depth, section, due date, tags and whether it is planned for today as
-  roles, and what the badge and the today column need as
-  properties. Its `add`, `setDone`, `setText`, `togglePlanned` and `remove` go through the
+  depth, section, due date, tags, whether it is planned for today, and a
+  later todo's start date and repeat as roles, and what the badge and
+  the today column need as properties. `showLater` shows the later todos
+  (`viewTodos` leaves them out otherwise). A timer refreshes the list
+  and the counts just after midnight, since later todos, plans and late
+  counts follow the date. Its `add`, `setDone`, `setText`, `togglePlanned` and `remove` go through the
   store's `update`, taking todo numbers as `topdo list` shows them; a
   number that no longer names a todo changes nothing. `move` (the
   Alt+arrow keys) and `drop` (a drag; `dropDepth` for the drop line) move

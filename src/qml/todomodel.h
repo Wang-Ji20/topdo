@@ -10,6 +10,7 @@
 #include <QDate>
 #include <QFileSystemWatcher>
 #include <QQmlEngine>
+#include <QTimer>
 
 #include <functional>
 
@@ -34,6 +35,10 @@ class TodoModel : public QAbstractListModel {
     // Text to filter the list by; see filterTodos().
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)
     Q_PROPERTY(bool showDone READ showDone WRITE setShowDone NOTIFY showDoneChanged)
+    // Whether the list shows later todos, those whose start date t: is still to come.
+    Q_PROPERTY(bool showLater READ showLater WRITE setShowLater NOTIFY showLaterChanged)
+    // Later todos of the view; see laterCount() in gtd.h.
+    Q_PROPERTY(int laterCount READ laterCount NOTIFY todosChanged)
     Q_PROPERTY(int openCount READ openCount NOTIFY todosChanged) // open top-level todos
     // Done todos, at any depth, of the view: all, a project's, or none in a GTD list.
     Q_PROPERTY(int doneCount READ doneCount NOTIFY todosChanged)
@@ -68,6 +73,8 @@ class TodoModel : public QAbstractListModel {
         FoldedRole,    // whether it is a folded todo or a folded group's line
         HiddenRole,    // how many todos a folded todo or group line stands for
         ProjectRole,   // its group's project (format.md, rule 10), or empty: what Ctrl+S times
+        StartRole,     // its start date while it is later (format.md, rule 21), or nothing
+        RepeatRole,    // its rec: repeat without the "+", "1w", or empty
     };
     Q_ENUM(Role)
 
@@ -97,6 +104,9 @@ class TodoModel : public QAbstractListModel {
     void setFilter(const QString &filter);
     [[nodiscard]] bool showDone() const { return m_showDone; }
     void setShowDone(bool showDone);
+    [[nodiscard]] bool showLater() const { return m_showLater; }
+    void setShowLater(bool showLater);
+    [[nodiscard]] int laterCount() const;
     [[nodiscard]] int openCount() const;
     [[nodiscard]] int doneCount() const;
     [[nodiscard]] int totalCount() const { return static_cast<int>(m_list.todos.size()); }
@@ -147,6 +157,7 @@ class TodoModel : public QAbstractListModel {
     void viewChanged();
     void filterChanged();
     void showDoneChanged();
+    void showLaterChanged();
     void todosChanged();
     void errorChanged();
     void canUndoRemoveChanged();
@@ -169,12 +180,17 @@ class TodoModel : public QAbstractListModel {
     [[nodiscard]] bool canMove() const { return m_filter.isEmpty() && isTree(m_view); }
     void watch();
     void setError(const QString &error);
+    // What the list shows depends on the date (later todos, plans, late counts): at midnight it
+    // shows the new day.
+    void startDayTimer();
+    void newDay();
 
     QString m_path;
     QString m_viewName;
     View m_view;
     QString m_filter;
     bool m_showDone = false;
+    bool m_showLater = false;
     QString m_error;
     std::optional<Document> m_document; // empty until the first load
     TodoList m_list;
@@ -183,6 +199,7 @@ class TodoModel : public QAbstractListModel {
     QList<Row> m_rows;      // what each row shows
     QStringList m_rowLines; // the line of each row, to find the rows an edit changed
     QFileSystemWatcher m_watcher;
+    QTimer m_dayTimer;
     // What remove() took out, the latest last. Kept while the model lives: for the widget, as
     // long as Plasma runs.
     QList<Block> m_removed;

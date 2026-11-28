@@ -65,6 +65,7 @@ Item {
             root.path = Fixture.write(root.example);
             todoModel.path = root.path;
             todoModel.showDone = false;
+            todoModel.showLater = false;
             panel.open(-1);
             panel.forceActiveFocus();
             keyClick(Qt.Key_1); // open the todo column
@@ -267,6 +268,25 @@ Item {
             compare(rows(), 5);
             keyClick(Qt.Key_H, Qt.ControlModifier);
             compare(rows(), 7);
+        }
+
+        // docs/design/recurring.md: a later todo folds away; Ctrl+L or a click on the later row
+        // shows it; Enter on a repeating todo writes its copy, later again.
+        function test_laterTodosAndRepeats() {
+            root.path = Fixture.write("Mop t:2000-01-02 rec:+1w\nCall t:2099-01-01\n");
+            todoModel.path = root.path;
+            compare(rows(), 1, "Call is later");
+            const later = findChild(panel, "laterRow");
+            verify(later.visible);
+            compare(later.text, "▸ 1 later");
+            keyClick(Qt.Key_L, Qt.ControlModifier);
+            compare(rows(), 2);
+            mouseClick(later);
+            compare(rows(), 1);
+            keyClick(Qt.Key_Return); // ticks Mop
+            verify(/^x \d{4}-\d{2}-\d{2} Mop t:2000-01-02 rec:\+1w\nMop t:\d{4}-\d{2}-\d{2} rec:\+1w\nCall/.test(file()), file());
+            compare(rows(), 0, "the copy is later");
+            compare(later.text, "▸ 2 later");
         }
 
         function test_arrowsSwitchColumnsOnlyWithAnEmptyInput() {

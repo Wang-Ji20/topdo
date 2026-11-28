@@ -148,6 +148,31 @@ class TestTodoModel : public QObject {
         QCOMPARE(titles(model), (QStringList{"Book flight", "Book hotel"}));
     }
 
+    // Later todos (format.md, rule 21) fold away and leave the badge; ticking a repeating one
+    // writes its copy, later again.
+    void foldsAwayLaterTodos() {
+        const QDate today = QDate::currentDate();
+        const QByteArray tomorrow = today.addDays(1).toString(Qt::ISODate).toUtf8();
+        const QByteArray now = today.toString(Qt::ISODate).toUtf8();
+        Fixture fixture("Mop t:" + tomorrow + " rec:+1w\nPay rent t:" + now + " rec:+1m\n");
+        TodoModel &model = fixture.model;
+
+        QCOMPARE(titles(model), QStringList{"Pay rent"});
+        QCOMPARE(model.laterCount(), 1);
+        QCOMPARE(model.openCount(), 1);
+        QCOMPARE(role(model, 0, TodoModel::RepeatRole).toString(), "1m");
+        QVERIFY(!role(model, 0, TodoModel::StartRole).isValid()); // its day has come
+        model.setShowLater(true);
+        QCOMPARE(titles(model), (QStringList{"Mop", "Pay rent"}));
+        QCOMPARE(role(model, 0, TodoModel::StartRole).toDate(), today.addDays(1));
+
+        model.setShowLater(false);
+        model.setDone(2, true);
+        QCOMPARE(titles(model), QStringList{});
+        QCOMPARE(model.laterCount(), 2);
+        QCOMPARE(readFile(fixture.path).count('\n'), 3);
+    }
+
     void picksTheNextTodo() {
         const QDate today = QDate::currentDate();
         const QByteArray yesterday = today.addDays(-1).toString(Qt::ISODate).toUtf8();

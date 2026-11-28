@@ -144,7 +144,7 @@ class TestGtd : public QObject {
         using Kind = topdo::View::Kind;
         const TodoList list = todosIn(example());
         const auto listed = [&list](const topdo::View &view, const QString &filter) {
-            return titles(list, topdo::viewTodos(list, view, filter, false, today()));
+            return titles(list, topdo::viewTodos(list, view, filter, false, false, today()));
         };
 
         QCOMPARE(listed({.kind = Kind::Project, .project = "AidWalk"}, ""),
@@ -152,6 +152,26 @@ class TestGtd : public QObject {
         QCOMPARE(listed({.kind = Kind::Next, .project = {}}, "bulb"), QStringList{"Buy bulb"});
         QCOMPARE(listed({.kind = Kind::Waiting, .project = {}}, "visa"), QStringList{"Visa"});
         QCOMPARE(listed({.kind = Kind::Inbox, .project = {}}, ""), QStringList{"Buy a lamp"});
+    }
+
+    // Later todos fold away from the todo column and a project, unless shown or typed for.
+    void foldsAwayLaterTodos() {
+        using Kind = topdo::View::Kind;
+        const TodoList list =
+            todosIn({"Mop t:2026-11-29", "Pay rent +Home t:2026-11-30", "Buy milk"});
+        const topdo::View all{.kind = Kind::All, .project = {}};
+        const topdo::View home{.kind = Kind::Project, .project = "Home"};
+        const auto listed = [&list](const topdo::View &view, const QString &filter, bool later) {
+            return titles(list, topdo::viewTodos(list, view, filter, false, later, today()));
+        };
+
+        QCOMPARE(listed(all, "", false), QStringList{"Buy milk"});
+        QCOMPARE(listed(all, "", true), (QStringList{"Mop", "Buy milk", "Pay rent"}));
+        QCOMPARE(listed(all, "mop", false), QStringList{"Mop"});
+        QCOMPARE(listed(home, "", false), QStringList{});
+        QCOMPARE(topdo::laterCount(list, all, today()), 2);
+        QCOMPARE(topdo::laterCount(list, home, today()), 1);
+        QCOMPARE(topdo::laterCount(list, {.kind = Kind::Next, .project = {}}, today()), 0);
     }
 
     void groupsByView() {

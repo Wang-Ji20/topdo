@@ -62,10 +62,13 @@ Both tags are the todo.txt community's: Simpletask and other apps read
 
 ## In the panel
 
-- The todo column folds later todos into a row of their own above the
-  done row, closed by default, `▸ later · 4`. Opened, it lists them
-  soonest first; each row shows its start date small beside the title,
-  `Sun 29 Nov`, and a repeating one also `↻ 1w`.
+- The todo column leaves later todos out and counts them in a row of
+  their own above the done row, `▸ 4 later`. A click on it, or Ctrl+L,
+  shows them in their places, as Ctrl+H shows done todos. A later row
+  shows its start date small beside the title, `Sun 29 Nov`, and a
+  repeating todo also `↻ 1w`. Typed text finds later todos too.
+- The list follows the date: just after midnight the todos whose day
+  has come appear and count in the badge.
 - The GTD views (Next, Inbox, Waiting, Someday, a project) leave later
   todos out. A project whose open todos are all later has no next action
   but isn't stalled: nothing is waiting, it just isn't time yet.

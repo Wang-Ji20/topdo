@@ -349,6 +349,8 @@ FocusScope {
                             column.toggleSomeday();
                         } else if (ctrl && event.key === Qt.Key_H) {
                             column.todos.showDone = !column.todos.showDone;
+                        } else if (ctrl && event.key === Qt.Key_L) {
+                            column.todos.showLater = !column.todos.showLater;
                         } else if (event.key === Qt.Key_Escape && input.text !== "") {
                             input.clear();
                         } else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && input.text !== "") {
@@ -473,6 +475,8 @@ FocusScope {
                 required property bool done
                 required property int depth
                 required property var due
+                required property var start
+                required property string repeat
                 required property list<string> tags
                 required property bool planned
                 required property bool groupLine
@@ -591,6 +595,24 @@ FocusScope {
                         font.family: column.style.mono
                         font.pixelSize: column.style.unit * 0.6
                     }
+
+                    // A later todo's start date, "Sun 29 Nov", and a repeat, "↻ 1w".
+                    Text {
+                        objectName: "start"
+
+                        visible: text !== ""
+                        text: {
+                            const parts = [];
+                            if (row.start && !isNaN(row.start.getTime()))
+                                parts.push(Qt.locale().toString(row.start, "ddd d MMM"));
+                            if (row.repeat !== "")
+                                parts.push(`↻ ${row.repeat}`);
+                            return parts.join("  ");
+                        }
+                        color: column.style.dim
+                        font.family: column.style.mono
+                        font.pixelSize: column.style.unit * 0.55
+                    }
                 }
 
                 // A click ticks; a press and a move drags.
@@ -685,6 +707,26 @@ FocusScope {
                         anchors.fill: parent
                         onClicked: {
                             column.add();
+                            input.forceActiveFocus();
+                        }
+                    }
+                }
+
+                Text {
+                    objectName: "laterRow"
+
+                    visible: column.typed === "" && column.todos.laterCount > 0
+                    topPadding: column.style.unit * 0.6
+                    leftPadding: column.style.unit * 0.45
+                    text: `${column.todos.showLater ? "▾" : "▸"} ${column.todos.laterCount} later`
+                    color: column.style.dim
+                    font.family: column.style.mono
+                    font.pixelSize: column.style.unit * 0.62
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            column.todos.showLater = !column.todos.showLater;
                             input.forceActiveFocus();
                         }
                     }

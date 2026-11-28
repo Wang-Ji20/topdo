@@ -197,6 +197,7 @@ Dragging, outliner style:
 | Shift+Backspace | the same, with an empty input; with text typed, deletes a character |
 | Ctrl+Z | puts the last removed todo back, with its subtasks and notes; again for the one before |
 | Ctrl+H | shows or hides done todos |
+| Ctrl+L | shows or hides later todos, whose start date `t:` is still to come ([recurring.md](recurring.md)) |
 | Ctrl+T | plans the highlighted todo for today, or unplans it |
 | Ctrl+W | adds or removes `@waiting` ([gtd.md](gtd.md)) |
 | Ctrl+M | adds or removes `@someday` ("maybe") |

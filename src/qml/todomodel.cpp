@@ -3,6 +3,7 @@
 #include "query.h"
 #include "store.h"
 
+#include <QDateTime>
 #include <QFileInfo>
 
 #include <algorithm>
@@ -122,15 +123,35 @@ QVariant groupLineData(const TodoList &list, const Row &row, TodoModel::Role rol
     case TodoModel::TitleRole:
     case TodoModel::TextRole:
     case TodoModel::ProjectRole:
+    case TodoModel::RepeatRole:
         return QString();
     case TodoModel::DoneRole:
     case TodoModel::PlannedRole:
     case TodoModel::FoldableRole:
         return false;
     case TodoModel::DueRole:
+    case TodoModel::StartRole:
         return {};
     }
     return {};
+}
+
+// A repeat as the panel shows it beside the title: "+2w" as "2w"; the "+" is the file's detail.
+QString repeatText(const Repeat &repeat) {
+    const auto unit = [&repeat] {
+        switch (repeat.unit) {
+        case Repeat::Unit::Day:
+            return u'd';
+        case Repeat::Unit::Week:
+            return u'w';
+        case Repeat::Unit::Month:
+            return u'm';
+        case Repeat::Unit::Year:
+            return u'y';
+        }
+        return u'd';
+    };
+    return QString::number(repeat.count) + QChar(unit());
 }
 
 Nudge nudgeOf(TodoModel::Direction direction) {
@@ -156,6 +177,9 @@ TodoModel::TodoModel(QObject *parent)
       m_folds(loadFolds(m_foldsPath).value_or(Folds{})) {
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, &TodoModel::reload);
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, &TodoModel::reload);
+    m_dayTimer.setSingleShot(true);
+    connect(&m_dayTimer, &QTimer::timeout, this, &TodoModel::newDay);
+    startDayTimer();
     reload();
 }
 
@@ -203,6 +227,11 @@ QVariant TodoModel::data(const QModelIndex &index, int role) const {
         return row.hidden;
     case ProjectRole:
         return m_list.sections.at(item.section).title;
+    case StartRole:
+        return item.start && isLater(item, QDate::currentDate()) ? QVariant(*item.start)
+                                                                 : QVariant();
+    case RepeatRole:
+        return item.repeat ? repeatText(*item.repeat) : QString();
     }
     return {};
 }
@@ -223,6 +252,8 @@ QHash<int, QByteArray> TodoModel::roleNames() const {
         {FoldedRole, "folded"},
         {HiddenRole, "hidden"},
         {ProjectRole, "project"},
+        {StartRole, "start"},
+        {RepeatRole, "repeat"},
     };
 }
 
@@ -278,6 +309,19 @@ void TodoModel::setShowDone(bool showDone) {
     m_showDone = showDone;
     Q_EMIT showDoneChanged();
     refilter();
+}
+
+void TodoModel::setShowLater(bool showLater) {
+    if (showLater == m_showLater) {
+        return;
+    }
+    m_showLater = showLater;
+    Q_EMIT showLaterChanged();
+    refilter();
+}
+
+int TodoModel::laterCount() const {
+    return topdo::laterCount(m_list, m_view, QDate::currentDate());
 }
 
 int TodoModel::openCount() const {
@@ -596,7 +640,7 @@ void TodoModel::refilter() {
 // view. While something is typed, folds don't count: every match shows.
 QList<Row> TodoModel::rowsFor(const TodoList &list) const {
     const QList<qsizetype> shown =
-        viewTodos(list, m_view, m_filter, m_showDone, QDate::currentDate());
+        viewTodos(list, m_view, m_filter, m_showDone, m_showLater, QDate::currentDate());
     const bool folded = m_filter.isEmpty() && isTree(m_view);
     return foldedRows(list, shown, folded ? m_folds : Folds{});
 }
@@ -635,6 +679,19 @@ void TodoModel::watch() {
     if (!m_watcher.files().contains(m_path) && QFileInfo::exists(m_path)) {
         m_watcher.addPath(m_path);
     }
+}
+
+void TodoModel::startDayTimer() {
+    const QDateTime now = QDateTime::currentDateTime();
+    const QDateTime midnight(now.date().addDays(1), QTime(0, 0));
+    // A second past midnight, so that the timer never wakes on the old day.
+    m_dayTimer.start(std::chrono::milliseconds(now.msecsTo(midnight) + 1000));
+}
+
+void TodoModel::newDay() {
+    refilter();
+    Q_EMIT todosChanged();
+    startDayTimer();
 }
 
 void TodoModel::setError(const QString &error) {

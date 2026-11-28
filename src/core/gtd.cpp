@@ -127,16 +127,32 @@ bool isTree(const View &view) {
     return view.kind == View::Kind::All || view.kind == View::Kind::Project;
 }
 
-QList<qsizetype> viewTodos(
-    const TodoList &list, const View &view, const QString &filter, bool showDone, QDate today) {
+namespace {
+
+bool isInProject(const TodoList &list, qsizetype todo, const QString &project) {
+    return list.sections.at(list.todos.at(todo).section).title == project;
+}
+
+} // namespace
+
+QList<qsizetype> viewTodos(const TodoList &list,
+                           const View &view,
+                           const QString &filter,
+                           bool showDone,
+                           bool showLater,
+                           QDate today) {
     QList<qsizetype> matching = filterTodos(list, filter, showDone);
+    if (!showLater && filter.isEmpty()) {
+        matching.removeIf(
+            [&list, today](qsizetype todo) { return isLater(list.todos.at(todo), today); });
+    }
     QList<qsizetype> listed;
     switch (view.kind) {
     case View::Kind::All:
         return matching;
     case View::Kind::Project:
         for (const qsizetype todo : matching) {
-            if (list.sections.at(list.todos.at(todo).section).title == view.project) {
+            if (isInProject(list, todo, view.project)) {
                 listed.append(todo);
             }
         }
@@ -157,6 +173,29 @@ QList<qsizetype> viewTodos(
     const auto isMatching = [&matching](qsizetype todo) { return !matching.contains(todo); };
     listed.removeIf(isMatching);
     return listed;
+}
+
+int laterCount(const TodoList &list, const View &view, QDate today) {
+    int count = 0;
+    for (qsizetype todo = 0; todo < list.todos.size(); ++todo) {
+        if (!isLater(list.todos.at(todo), today)) {
+            continue;
+        }
+        switch (view.kind) {
+        case View::Kind::All:
+            ++count;
+            break;
+        case View::Kind::Project:
+            count += isInProject(list, todo, view.project) ? 1 : 0;
+            break;
+        case View::Kind::Inbox:
+        case View::Kind::Next:
+        case View::Kind::Waiting:
+        case View::Kind::Someday:
+            break; // the GTD lists leave later todos out
+        }
+    }
+    return count;
 }
 
 QString viewGroup(const TodoList &list, qsizetype todo, const View &view) {
