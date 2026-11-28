@@ -169,5 +169,5 @@ long term.
 - [x] `core`: start dates and later todos; the badge and the GTD lists skip them.
 - [x] `core`: `rec:` and the copy on tick, with property tests.
 - [x] The todo column: the later row; the start date and repeat beside the title.
-- [ ] The manual in the todo folder explains `t:` and `rec:`.
+- [x] The manual in the todo folder explains `t:` and `rec:`.
 - [ ] Check repeating todos in the real top bar.

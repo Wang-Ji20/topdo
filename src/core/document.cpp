@@ -35,9 +35,17 @@ Book hotel +Holiday p:1
 | `@waiting` | you wait on someone else for it |
 | `wait:2026-12-01` | the day to follow up a `@waiting` todo |
 | `@someday` | maybe some day, not now |
+| `t:2026-11-29` | hidden until that day, then an ordinary todo |
+| `rec:+1w` | ticking it writes a copy for a week later; `d`, `w`, `m`, `y` |
 
 Blank lines are kept but aren't todos. Done todos stay in the file until
 you delete them.
+
+A chore on a schedule: `Mop the floor t:2026-11-29 rec:+1w` shows up on
+Sunday 29 November. Tick it, and a copy with `t:2026-12-06` waits for the
+next Sunday. With `+` the schedule holds even if you tick late; without
+it the next date counts from the day you tick. The last day of a month
+stays the last day: `Pay rent t:2026-11-30 rec:+1m`.
 
 `ddl.txt`, if there is one, holds deadlines: a date, then a title, one
 per line, such as `2026-12-08 CVPR submission @paper`. `rec:yearly`
