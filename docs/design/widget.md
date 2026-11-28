@@ -228,8 +228,9 @@ then one focus, large: an event under way or within 3 hours with a
 countdown, else the first open todo of today's plan, else the running
 timer, else what is left of the day ([today-focus.md](today-focus.md));
 a quiet line for an event further off, all-day events in one line, and,
-on a day with timed events, the day as a strip from 00:00 to 24:00 with
-ticks, start times and a ring at the current time. Open, it shows a
+on a day with timed events or timer sessions, the day as a strip from
+00:00 to 24:00 with ticks, start times, the sessions in their projects'
+colours and a ring at the current time. Open, it shows a
 day, today first (Page Up and Page Down step it, Esc goes back to
 today), in two lanes, the events as planned and ActivityWatch's blocks
 as it happened, with its empty hours folded into thin bands and, on

@@ -213,6 +213,23 @@ Item {
             compare(strip.xOf(24), strip.width);
         }
 
+        function test_stripDrawsTheSessions() {
+            const times = timerModel.path;
+            timerModel.path = Fixture.write("2026-11-21 09:00-12:00 +AidWalk\n");
+            const strip = findChild(column, "strip");
+            const session = findChild(strip, "stripSession");
+            verify(session !== null);
+            compare(session.x, strip.xOf(9));
+            compare(session.width, strip.xOf(12) - strip.xOf(9));
+            const saved = fakeDay.events;
+            fakeDay.events = [];
+            verify(strip.visible, "a session alone keeps the strip");
+            timerModel.path = Fixture.write("");
+            verify(!strip.visible, "nothing to draw: no strip");
+            fakeDay.events = saved;
+            timerModel.path = times;
+        }
+
         function test_stripLabelsTheStarts() {
             const strip = findChild(column, "strip");
             compare(strip.labelled.map(event => event.title), ["Standup", "Review"]);
@@ -489,7 +506,10 @@ Item {
                 "dayLabel": "Sun"
             };
             compare(findChild(column, "laterLine").text, "next  Sun 09:00  Dentist");
-            verify(!findChild(column, "strip").visible, "no timed event today");
+            const times = timerModel.path;
+            timerModel.path = Fixture.write("");
+            verify(!findChild(column, "strip").visible, "no timed event or session today");
+            timerModel.path = times;
             fakeDay.later = {};
             fakeDay.events = saved;
             fakeDay.next = 2;

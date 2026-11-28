@@ -631,7 +631,8 @@ ColumnLayout {
     }
 
     // The day strip, at rest: a scale from 00 to 24, the events as bars with their start times
-    // above them, and a ring at now. See "The column at rest" in docs/design/calendar.md.
+    // above them, the timer's sessions as thin bands below it, and a ring at now. See "The column
+    // at rest" in docs/design/calendar.md and "The day strip" in docs/design/today-focus.md.
     Item {
         id: strip
 
@@ -657,10 +658,10 @@ ColumnLayout {
             return Math.max(0, Math.min(1, hour / 24)) * strip.width;
         }
 
-        // Without a timed event it would be a scale with nothing on it.
-        visible: !today.open && today.timed.length > 0
+        // Without an event or a session it would be a scale with nothing on it.
+        visible: !today.open && (today.timed.length > 0 || today.timer.busy.length > 0)
         Layout.fillWidth: true
-        implicitHeight: today.style.unit * 2.3
+        implicitHeight: today.style.unit * 2.6
 
         TextMetrics {
             id: startMetrics
@@ -720,6 +721,25 @@ ColumnLayout {
             }
         }
 
+        // The timer's sessions of today, in their projects' colours.
+        Repeater {
+            model: today.timer
+
+            Rectangle {
+                required property int start
+                required property int end
+                required property real hue
+
+                objectName: "stripSession"
+                x: strip.xOf(start / 60)
+                y: strip.line + today.style.unit * 0.25
+                width: Math.max(2, strip.xOf(end / 60) - x)
+                height: today.style.unit * 0.25
+                radius: height / 2
+                color: today.style.projectColour(hue)
+            }
+        }
+
         Rectangle {
             x: strip.xOf(today.hourOf(today.day.now)) - width / 2
             y: strip.line - height / 2
@@ -738,7 +758,7 @@ ColumnLayout {
                 required property int modelData
 
                 x: Math.max(0, Math.min(strip.xOf(modelData) - width / 2, strip.width - width))
-                y: strip.line + today.style.unit * 0.45
+                y: strip.line + today.style.unit * 0.7
                 text: String(modelData).padStart(2, "0")
                 color: today.style.dim
                 font.family: today.style.mono
