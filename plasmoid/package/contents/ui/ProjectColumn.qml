@@ -72,7 +72,10 @@ FocusScope {
     readonly property var focalDeadline: focal && focal.deadline.title !== undefined ? focal.deadline : null
     // The timer's time on the focal project and on the opened one, or null without a session.
     readonly property var focalTimes: focal ? timer.projectTimes[focal.name] ?? null : null
-    readonly property var openedTimes: timer.projectTimes[opened] ?? null
+    // The opened project's card, or null for one without open todos.
+    readonly property var openedCard: project.cards.find(card => card.name === opened) ?? null
+    // Whether Ctrl+I is editing the opened project's outcome.
+    property bool editingOutcome: false
 
     // A message for the panel's hint line.
     signal told(string message)
@@ -94,6 +97,18 @@ FocusScope {
         column.opened = name;
     }
 
+    function editOutcome() {
+        column.editingOutcome = true;
+        outcomeInput.text = column.project.outcome(column.opened);
+        outcomeInput.forceActiveFocus();
+    }
+
+    function endOutcome() {
+        column.editingOutcome = false;
+        (content.item as Item)?.forceActiveFocus();
+    }
+
+    onOpenedChanged: editingOutcome = false
     // The column stays loaded when it opens, so it takes the keys itself.
     onOpenChanged: {
         column.opened = "";
@@ -112,6 +127,8 @@ FocusScope {
             column.stepView(1);
         } else if (event.key === Qt.Key_PageUp) {
             column.stepView(-1);
+        } else if (event.key === Qt.Key_I && (event.modifiers & Qt.ControlModifier) && column.opened !== "") {
+            column.editOutcome();
         } else if (event.key === Qt.Key_Escape && column.opened !== "") {
             column.opened = ""; // back to the cards, before the panel's step back
         } else if (event.key === Qt.Key_Escape && column.returnTo >= 0) {
@@ -326,35 +343,85 @@ FocusScope {
             }
         }
 
-        // An opened project: its name, and the way back.
-        RowLayout {
+        // An opened project's head: its name, then the card's summary with its outcome, or for a
+        // project without open todos the name alone. See docs/design/project-page.md.
+        Text {
             Layout.fillWidth: true
             visible: column.opened !== ""
+            text: column.opened
+            elide: Text.ElideRight
+            color: column.style.text
+            font.family: column.style.geometric
+            font.pixelSize: column.style.unit * 1.6
+        }
 
-            Text {
-                Layout.fillWidth: true
-                text: column.opened
-                elide: Text.ElideRight
-                color: column.style.text
-                font.family: column.style.geometric
-                font.pixelSize: column.style.unit * 1.6
-            }
+        Loader {
+            Layout.fillWidth: true
+            active: column.openedCard !== null
+            visible: active && !column.editingOutcome
 
-            Text {
-                text: "esc  projects"
-                color: column.style.dim
-                font.family: column.style.mono
-                font.pixelSize: column.style.unit * 0.55
+            sourceComponent: ProjectSummary {
+                objectName: "projectHead"
+                style: column.style
+                timer: column.timer
+                card: column.openedCard
+                showsName: false
+                hint: "⌃I outcome · esc projects"
             }
         }
 
-        // An opened project's time: hours per week, the last 8, and its last sessions.
-        ProjectTime {
+        // Ctrl+I: the outcome in a line of its own; Enter writes it, Esc keeps the old one.
+        Rectangle {
             Layout.fillWidth: true
-            visible: column.opened !== "" && column.openedTimes !== null
-            style: column.style
-            times: column.openedTimes
-            hue: column.timer.hue(column.opened)
+            visible: column.editingOutcome
+            implicitHeight: column.style.unit * 1.9
+            radius: column.style.unit * 0.4
+            color: column.style.withAlpha(column.style.text, 0.06)
+
+            TextInput {
+                id: outcomeInput
+
+                objectName: "outcomeInput"
+                anchors.fill: parent
+                anchors.leftMargin: column.style.unit * 0.6
+                anchors.rightMargin: column.style.unit * 0.6
+                verticalAlignment: TextInput.AlignVCenter
+                clip: true
+                color: column.style.text
+                selectionColor: column.style.accent
+                font.family: column.style.geometric
+                font.pixelSize: column.style.unit * 0.85
+
+                Keys.onPressed: event => {
+                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                        column.project.setOutcome(column.opened, outcomeInput.text);
+                        column.endOutcome();
+                    } else if (event.key === Qt.Key_Escape) {
+                        column.endOutcome();
+                    } else {
+                        return;
+                    }
+                    event.accepted = true;
+                }
+
+                Text {
+                    anchors.fill: parent
+                    visible: outcomeInput.text === ""
+                    verticalAlignment: Text.AlignVCenter
+                    text: "what done looks like, in one line"
+                    color: column.style.dim
+                    font: outcomeInput.font
+                }
+
+                Text {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "outcome"
+                    color: column.style.accent
+                    font.family: column.style.mono
+                    font.pixelSize: column.style.unit * 0.55
+                }
+            }
         }
 
         Loader {

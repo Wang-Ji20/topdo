@@ -1,8 +1,10 @@
 #include "projectmodel.h"
+#include "edits.h"
 #include "gtd.h"
 #include "store.h"
 
 #include <QDate>
+#include <QFileInfo>
 
 #include <algorithm>
 #include <chrono>
@@ -53,8 +55,11 @@ QStringList withAt(const QStringList &contexts) {
     return tags;
 }
 
-QVariantMap
-cardOf(const TodoList &list, qsizetype section, const DeadlineModel *deadlines, QDate today) {
+QVariantMap cardOf(const TodoList &list,
+                   qsizetype section,
+                   const DeadlineModel *deadlines,
+                   const QList<Outcome> &outcomes,
+                   QDate today) {
     const QString name = list.sections.at(section).title;
     const Progress progress = progressOf(list, section);
     const std::optional<qsizetype> next = nextActionOf(list, section, today);
@@ -75,6 +80,7 @@ cardOf(const TodoList &list, qsizetype section, const DeadlineModel *deadlines, 
         {QStringLiteral("stalled"), isStalled(list, section, today)},
         {QStringLiteral("deadline"), deadline},
         {QStringLiteral("pace"), pace},
+        {QStringLiteral("outcome"), outcomeOf(outcomes, name).value_or(QString())},
     };
 }
 
@@ -114,9 +120,77 @@ bool comesFirst(const QVariant &a, const QVariant &b) {
 ProjectModel::ProjectModel(QObject *parent)
     : QObject(parent),
       m_reviewPath(defaultReviewFile()),
-      m_lastReview(loadReviewDate(m_reviewPath)) {
+      m_lastReview(loadReviewDate(m_reviewPath)),
+      m_outcomesPath(projectsFilePath(configuredDir(defaultConfigFile()))) {
     connect(&m_activity, &ActivityWatch::changed, this, &ProjectModel::refresh);
     connect(&m_timeClock, &QTimer::timeout, this, &ProjectModel::fetchTime);
+    connect(
+        &m_outcomesWatcher, &QFileSystemWatcher::fileChanged, this, &ProjectModel::loadOutcomes);
+    connect(&m_outcomesWatcher,
+            &QFileSystemWatcher::directoryChanged,
+            this,
+            &ProjectModel::loadOutcomes);
+    loadOutcomes();
+}
+
+void ProjectModel::setOutcomesPath(const QString &path) {
+    if (path == m_outcomesPath) {
+        return;
+    }
+    m_outcomesPath = path;
+    Q_EMIT outcomesPathChanged();
+    loadOutcomes();
+}
+
+// Reads projects.txt; a file that can't be read keeps the outcomes shown, as the other models do.
+void ProjectModel::loadOutcomes() {
+    watchOutcomes();
+    const std::expected<Document, QString> document = load(m_outcomesPath);
+    if (!document) {
+        return;
+    }
+    const QList<Outcome> outcomes = findOutcomes(*document);
+    if (outcomes == m_outcomes) {
+        return;
+    }
+    m_outcomes = outcomes;
+    refresh();
+}
+
+// An atomic save replaces the file, which ends the watch on the old one; the folder's watch sees
+// the new one arrive.
+void ProjectModel::watchOutcomes() {
+    const QString dir = QFileInfo(m_outcomesPath).absolutePath();
+    if (!m_outcomesWatcher.directories().contains(dir) && QFileInfo::exists(dir)) {
+        m_outcomesWatcher.addPath(dir);
+    }
+    if (!m_outcomesWatcher.files().contains(m_outcomesPath) && QFileInfo::exists(m_outcomesPath)) {
+        m_outcomesWatcher.addPath(m_outcomesPath);
+    }
+}
+
+bool ProjectModel::updateOutcomes(const std::function<Document(const Document &)> &change) {
+    const std::expected<Document, QString> edited = topdo::update(m_outcomesPath, change);
+    if (!edited) {
+        return false;
+    }
+    m_outcomes = findOutcomes(*edited);
+    watchOutcomes();
+    refresh();
+    return true;
+}
+
+QString ProjectModel::outcome(const QString &project) const {
+    return outcomeOf(m_outcomes, project).value_or(QString());
+}
+
+bool ProjectModel::setOutcome(const QString &project, const QString &text) {
+    if (outcome(project) == text.trimmed()) {
+        return true; // nothing to write, and no file to create
+    }
+    return updateOutcomes([&project, &text](const Document &document) {
+        return topdo::setOutcome(document, project, text);
+    });
 }
 
 void ProjectModel::setTrackTime(bool trackTime) {
@@ -205,6 +279,11 @@ bool ProjectModel::rename(const QString &from, const QString &to) {
     if (m_deadlines) {
         m_deadlines->renameProject(from, to);
     }
+    if (!outcome(from).isEmpty()) {
+        updateOutcomes([&from, &to](const Document &document) {
+            return topdo::renameProject(document, from, to);
+        });
+    }
     return true;
 }
 
@@ -216,7 +295,7 @@ void ProjectModel::refreshCards(const TodoList &list) {
             return !todo.done && todo.section == section;
         };
         if (std::ranges::any_of(list.todos, isOpen) && !isSomedayProject(list, section, today)) {
-            QVariantMap card = cardOf(list, section, m_deadlines, today);
+            QVariantMap card = cardOf(list, section, m_deadlines, m_outcomes, today);
             if (tracked()) {
                 addTime(card, m_activity.spans(), today);
             }

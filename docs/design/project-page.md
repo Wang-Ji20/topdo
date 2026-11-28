@@ -1,8 +1,8 @@
 # The project page: an outcome and a header
 
-Status: Decided, 2026-11-28. Extends [gtd.md](gtd.md#the-open-column);
-once decided, it replaces "A project's view" in
-[timer.md](timer.md#a-projects-view).
+Status: Decided, 2026-11-28. Extends [gtd.md](gtd.md#the-open-column),
+and replaces the time bars and sessions the project's view showed
+before (timer.md).
 
 Enter on a project card opens the project's view: a todo list. The card
 showed why the project matters and how it is going; the view drops all
@@ -64,9 +64,13 @@ from turning into a document.
   row, drawn by the same QML, so the card and the header never disagree.
 - **The header takes no focus.** The keys belong to the list, as they
   do now.
-- **Ctrl+I edits the outcome:** the input line holds the outcome; Enter
-  writes it to `projects.txt`, an empty line removes it, Esc keeps it.
+- **Ctrl+I edits the outcome:** a line in place of the header holds
+  it; Enter writes it to `projects.txt`, an empty line removes it, Esc
+  keeps it. On the cards, Ctrl+I does the same in the cards' input
+  line, for the highlighted project.
 - The cards show the outcome too, faint, under the project's name.
+- A project without open todos has no card, so its header is its name
+  alone.
 
 ## Where the logic lives
 
@@ -75,9 +79,9 @@ src/core/outcomes.h    parse projects.txt from a Document; set, remove and
         |              rename as Document -> Document edits
 src/store/             projectsFilePath(dir); load, save, update as for ddl.txt
         |
-src/qml/               ProjectModel gains an `outcome` role and setOutcome()
-plasmoid/              the header over the project's view; the faint line on
-                       the cards
+src/qml/               ProjectModel: an `outcome` on every card, outcome() and
+                       setOutcome(); it watches projects.txt
+plasmoid/              ProjectSummary.qml, shared by the cards and the header
 ```
 
 - Property tests: an edit changes only its own line; a rename changes

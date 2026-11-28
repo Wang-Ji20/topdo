@@ -179,8 +179,9 @@ Then add `sync=https://topdo.<account>.workers.dev` to
 topdo sync
 ```
 
-`topdo sync` and the widget sync `todo.txt`, `ddl.txt` (your deadlines)
-and `time.txt` (your timer) alike. A Worker deployed before them knows
+`topdo sync` and the widget sync `todo.txt`, `ddl.txt` (your deadlines),
+`time.txt` (your timer) and `projects.txt` (your projects' outcomes)
+alike. A Worker deployed before them knows
 only the files of its time; deploy it again from `worker/`
 (`npx wrangler deploy`) to sync them all.
 

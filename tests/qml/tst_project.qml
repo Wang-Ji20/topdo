@@ -39,6 +39,7 @@ Item {
 
         todos: todoModel
         deadlines: deadlineModel
+        outcomesPath: "/nonexistent/topdo-test/projects.txt"
     }
 
     FakeDay {
@@ -64,6 +65,7 @@ Item {
             todoModel.path = root.path;
             deadlineModel.path = Fixture.write("");
             projectModel.reviewPath = Fixture.write("");
+            projectModel.outcomesPath = Fixture.write("+AidWalk Paper accepted at CVPR\n");
             timerModel.path = Fixture.write("");
             panel.open(-1);
             panel.forceActiveFocus();
@@ -178,6 +180,43 @@ Item {
             input.text = "Walk";
             keyClick(Qt.Key_Return);
             verify(Fixture.read(root.path).startsWith("Paper +Walk id:1\n"), Fixture.read(root.path));
+        }
+
+        function test_ctrlIWritesTheHighlightedProjectsOutcome() {
+            keyClick(Qt.Key_2);
+            compare(findChild(findChild(panel, "card-AidWalk"), "outcome").text, "Paper accepted at CVPR");
+            keyClick(Qt.Key_Down); // Work
+            keyClick(Qt.Key_I, Qt.ControlModifier);
+            compare(findChild(panel, "cardsInput").text, "", "Work has no outcome yet");
+            type("Report sent");
+            keyClick(Qt.Key_Return);
+            compare(Fixture.read(projectModel.outcomesPath), "+AidWalk Paper accepted at CVPR\n+Work Report sent\n");
+        }
+
+        function test_anOpenedProjectKeepsItsSummaryAbove() {
+            keyClick(Qt.Key_2);
+            keyClick(Qt.Key_Return); // opens AidWalk
+            const head = findChild(panel, "projectHead");
+            verify(head !== null);
+            compare(findChild(head, "outcome").text, "Paper accepted at CVPR");
+            keyClick(Qt.Key_I, Qt.ControlModifier);
+            const input = findChild(panel, "outcomeInput");
+            verify(input.activeFocus);
+            compare(input.text, "Paper accepted at CVPR");
+            input.text = "Paper accepted, code public";
+            keyClick(Qt.Key_Return);
+            compare(Fixture.read(projectModel.outcomesPath), "+AidWalk Paper accepted, code public\n");
+            verify(shownList().activeFocus || shownList().focus, "back to the list");
+            keyClick(Qt.Key_Down);
+            compare(shownList().todos.rowCount(), 3, "the list keeps its keys");
+        }
+
+        function test_renameTakesTheOutcomeAlong() {
+            keyClick(Qt.Key_2);
+            keyClick(Qt.Key_E, Qt.ControlModifier);
+            findChild(panel, "cardsInput").text = "Walk";
+            keyClick(Qt.Key_Return);
+            compare(Fixture.read(projectModel.outcomesPath), "+Walk Paper accepted at CVPR\n");
         }
 
         function test_ctrlDGivesAProjectADeadline() {

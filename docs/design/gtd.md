@@ -145,11 +145,12 @@ Keys on the cards:
 | Esc | in a project, back to the cards |
 | Ctrl+E | renames the project: the input line holds `+Name`; Enter writes the new name |
 | Ctrl+D | sets a deadline: the input line holds ` +Name`; type `12-08 CVPR` before it, Enter adds it to `ddl.txt` |
+| Ctrl+I | writes the project's outcome to `projects.txt` ([project-page.md](project-page.md)) |
 | Ctrl+S | starts the timer on the project, or stops it ([timer.md](timer.md)) |
 | typing, Enter | a new project: opens the empty view of that name; its first todo creates it |
 
 A **rename** replaces the project word `+Old` with `+New` on every line
-of `todo.txt` and `ddl.txt` that has it, done lines included, and
+of `todo.txt`, `ddl.txt` and `projects.txt` that has it, done lines included, and
 changes nothing else (format.md rule 12). A name that is already
 another project merges the two.
 

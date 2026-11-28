@@ -180,7 +180,8 @@ logic of their own:
   lists `ddl.txt` the same way, nearest first, with the 3 nearest as a
   property for the today column at rest and every upcoming one, with its
   day, for the open column's month and agenda. `ProjectModel`
-  offers the project column a card per active project (progress, done
+  offers the project column a card per active project (its outcome from
+  `projects.txt`, which it watches and edits, progress, done
   per week, next action, the nearest deadline from `DeadlineModel` and
   the pace it needs, and, with `trackTime`, the time spent on it today and
   this week from the window titles ActivityWatch saw), the sizes of the

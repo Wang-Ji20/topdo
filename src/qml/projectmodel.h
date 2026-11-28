@@ -2,8 +2,10 @@
 
 #include "activitywatch.h"
 #include "deadlinemodel.h"
+#include "outcomes.h"
 #include "todomodel.h"
 
+#include <QFileSystemWatcher>
 #include <QObject>
 #include <QPointer>
 #include <QQmlEngine>
@@ -11,10 +13,13 @@
 #include <QTimer>
 #include <QVariantList>
 
+#include <functional>
+
 namespace topdo {
 
 // The projects of the todo file for the panel's project column, after GTD: one card per active
-// project, the sizes of the GTD lists, and renaming a project. See docs/design/gtd.md.
+// project, the sizes of the GTD lists, renaming a project, and the projects' outcomes in
+// projects.txt, which it watches. See docs/design/gtd.md and docs/design/project-page.md.
 class ProjectModel : public QObject {
     Q_OBJECT
     QML_ELEMENT
@@ -28,8 +33,12 @@ class ProjectModel : public QObject {
     // the last 8, oldest first), next (the next action's title, or empty), nextTags (its
     // contexts, with "@"), stalled, and deadline (the nearest deadline that names it: a map of
     // title and days, or an empty map) with pace (open todos a day to make it, or 0). The
-    // nearest deadline first, then the latest progress.
+    // nearest deadline first, then the latest progress. And outcome: the line of projects.txt, or
+    // empty.
     Q_PROPERTY(QVariantList cards READ cards NOTIFY changed)
+    // The projects' outcomes; by default projects.txt in the configured todo folder.
+    Q_PROPERTY(
+        QString outcomesPath READ outcomesPath WRITE setOutcomesPath NOTIFY outcomesPathChanged)
     // Whether to ask ActivityWatch, every 5 minutes, for the time spent on each project; off by
     // default, so tests stay off the network. Cards then also have todaySeconds and weekSeconds,
     // from the window titles that name the project (secondsNaming()).
@@ -58,6 +67,8 @@ class ProjectModel : public QObject {
     [[nodiscard]] DeadlineModel *deadlines() const { return m_deadlines; }
     void setDeadlines(DeadlineModel *deadlines);
     [[nodiscard]] QVariantList cards() const { return m_cards; }
+    [[nodiscard]] QString outcomesPath() const { return m_outcomesPath; }
+    void setOutcomesPath(const QString &path);
     [[nodiscard]] bool trackTime() const { return m_trackTime; }
     void setTrackTime(bool trackTime);
     [[nodiscard]] bool tracked() const { return m_trackTime && m_activity.reachable(); }
@@ -75,13 +86,20 @@ class ProjectModel : public QObject {
     // Ctrl+Enter in the review: marks the weekly review done today.
     Q_INVOKABLE void markReviewed();
 
-    // Renames a project in todo.txt and ddl.txt. Returns false, changing nothing, if the new name
-    // is empty, has a space or a "+", or is the old one.
+    // Renames a project in todo.txt, ddl.txt and projects.txt. Returns false, changing nothing, if
+    // the new name is empty, has a space or a "+", or is the old one.
     Q_INVOKABLE bool rename(const QString &from, const QString &to);
+
+    // A project's outcome, or empty; for a project without a card too.
+    [[nodiscard]] Q_INVOKABLE QString outcome(const QString &project) const;
+    // Writes a project's outcome; empty text removes it. See setOutcome() in outcomes.h. Returns
+    // whether it reached the file.
+    Q_INVOKABLE bool setOutcome(const QString &project, const QString &text);
 
   Q_SIGNALS:
     void todosChanged();
     void deadlinesChanged();
+    void outcomesPathChanged();
     void trackTimeChanged();
     void reviewChanged();
     void changed();
@@ -90,6 +108,9 @@ class ProjectModel : public QObject {
     void refresh();
     void refreshCards(const TodoList &list);
     void fetchTime();
+    void loadOutcomes();
+    void watchOutcomes();
+    bool updateOutcomes(const std::function<Document(const Document &)> &change);
 
     QPointer<TodoModel> m_todos;
     QPointer<DeadlineModel> m_deadlines;
@@ -105,6 +126,9 @@ class ProjectModel : public QObject {
     QStringList m_stalled;
     QString m_reviewPath;
     std::optional<QDate> m_lastReview;
+    QString m_outcomesPath;
+    QList<Outcome> m_outcomes;
+    QFileSystemWatcher m_outcomesWatcher;
 };
 
 } // namespace topdo
