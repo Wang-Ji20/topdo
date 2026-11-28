@@ -102,7 +102,8 @@ writes right after a repeating todo's block when it ticks it.
 `sessionPieces` (every session cut into its days, a running one up to
 now), the sums `minutesIn` and `timePerProject`, `overlappingSessions`,
 and the edits `startTimer`, `stopTimer`, `addSession`, `setSession` and
-`removeSession`. It takes `now` as an argument and never reads the clock.
+`removeSession`, and `setSessionTray`, which sorts a session into another
+project or area. It takes `now` as an argument and never reads the clock.
 
 `wrapup.h` holds wrap-up's clock rules ([design/wrapup.md](design/wrapup.md)):
 `isNight`, `wrapUpDay` (a night belongs to the day it began on) and

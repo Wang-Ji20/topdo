@@ -134,6 +134,11 @@ Document setSession(const Document &document, qsizetype session, const SessionIn
 
 Document removeSession(const Document &document, qsizetype session);
 
+// Sorts a session into another tray: its first +word or @word becomes `tray`, with "@" for an
+// area; nothing else on the line changes. See docs/design/wrapup.md, "① Sort".
+Document
+setSessionTray(const Document &document, qsizetype session, const QString &tray, bool area);
+
 // Ends every running session where its piece ends at `at`, split at midnight into one line per
 // day (rule 3). A session left without time is removed.
 Document stopTimer(const Document &document, const QDateTime &at);

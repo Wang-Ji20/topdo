@@ -154,6 +154,49 @@ class TestTimelog : public QObject {
         QCOMPARE(topdo::minutesIn(topdo::piecesOf(sessions, pieces, "rest"), today(), today()), 30);
     }
 
+    void sortsASessionIntoAnotherTray() {
+        const Document document{.lines = {
+                                    "2026-11-28 09:30-11:05 reading +AidWalk notes",
+                                    "2026-11-28 19:00-20:00  @body walk +Work",
+                                }};
+
+        const Document toArea = topdo::setSessionTray(document, 0, "learning", true);
+        const Document toProject = topdo::setSessionTray(document, 1, "topdo", false);
+
+        QCOMPARE(toArea.lines.at(0), QString("2026-11-28 09:30-11:05 reading @learning notes"));
+        QCOMPARE(toArea.lines.at(1), document.lines.at(1));
+        QCOMPARE(toProject.lines.at(1), QString("2026-11-28 19:00-20:00  +topdo walk +Work"));
+    }
+
+    // Property: a new tray changes only the session's own line, and reads back as that tray.
+    void aNewTrayChangesOnlyItsLine() {
+        const quint32 seed = propertySeed();
+        qInfo("seed %u (replay with TOPDO_SEED=%u)", seed, seed);
+        QRandomGenerator random(seed);
+        for (int i = 0; i < 2000; ++i) {
+            const Document document = topdo::parse(topdo::test::randomTimeFile(random));
+            const QList<Session> sessions = topdo::findSessions(document);
+            if (sessions.isEmpty()) {
+                continue;
+            }
+            const auto session = random.bounded(static_cast<int>(sessions.size()));
+            const bool area = random.bounded(2) == 0;
+
+            const Document edited = topdo::setSessionTray(document, session, "Tray", area);
+
+            const QString where = QStringLiteral("seed %1, file %2").arg(seed).arg(i);
+            const qsizetype line = sessions.at(session).line;
+            QStringList others = edited.lines;
+            QStringList before = document.lines;
+            others.removeAt(line);
+            before.removeAt(line);
+            QVERIFY2(others == before, qPrintable(where));
+            const Session read = topdo::findSessions(edited).at(session);
+            QVERIFY2(read.project == "Tray" && read.area == area, qPrintable(where));
+            QVERIFY2(read.note == sessions.at(session).note, qPrintable(where));
+        }
+    }
+
     void startsATimerOnAnArea() {
         const Document started = topdo::startTimer(
             example(), {.project = "rest", .area = true, .note = "tea"}, at(16, 0));

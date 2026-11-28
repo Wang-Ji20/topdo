@@ -379,6 +379,19 @@ Document removeSession(const Document &document, qsizetype session) {
     return edited;
 }
 
+Document
+setSessionTray(const Document &document, qsizetype session, const QString &tray, bool area) {
+    // The tray word, alone between spaces, after the date and the times; rule 5.
+    static const QRegularExpression word(QStringLiteral(R"(^(\S+ \S+(?: .*?)??) [+@]\S+(?= |$))"));
+    Document edited = document;
+    QString &line = edited.lines[lineOf(document, session)];
+    const QRegularExpressionMatch match = word.match(line);
+    const QString marked = (area ? u'@' : u'+') + tray;
+    line.replace(
+        match.capturedEnd(1) + 1, match.capturedLength(0) - match.capturedLength(1) - 1, marked);
+    return edited;
+}
+
 Document stopTimer(const Document &document, const QDateTime &at) {
     const QList<Session> sessions = findSessions(document);
     const QList<Piece> pieces = sessionPieces(sessions, at);
