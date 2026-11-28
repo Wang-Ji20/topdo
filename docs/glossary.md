@@ -15,6 +15,10 @@ video plays; see [design/activity.md](design/activity.md).
 **Badge.** The small label topdo shows in the top bar, for example
 `● Write report · 3`. Clicking it opens the popup.
 
+**Band.** A session drawn in the today column's actual lane: a pale
+rectangle in the project's colour, with the day's blocks on top. See
+[design/timer.md](design/timer.md).
+
 **Block.** A stretch of the day spent in one app, made from ActivityWatch's
 records in 15-minute slots.
 
@@ -105,6 +109,10 @@ file gives the same bytes") and checks it on many random inputs.
 **Section.** A group of the panel: the todos whose first project is the
 same. Todos without a project come first.
 
+**Session.** A stretch of time spent on a project, one line of
+`time.txt`: `2026-11-28 09:30-11:05 +AidWalk`. A session without an end
+runs. See [design/timer.md](design/timer.md).
+
 **Sibling.** A todo with the same parent (or, at the top level, the same
 group) as another.
 
@@ -114,6 +122,10 @@ because everything left is waiting.
 **Subtask.** A todo with a `p:1` tag, under the todo with `id:1`.
 
 **Tag.** A `key:value` word in a todo, such as `due:2026-11-21`.
+
+**Timer.** The running session of a project, started and stopped with
+Ctrl+S in the project column or `topdo timer`. See
+[design/timer.md](design/timer.md).
 
 **Todo file.** `todo.txt` in the todo folder: the todo.txt file that holds
 the todos. Its format is defined in [design/format.md](design/format.md).

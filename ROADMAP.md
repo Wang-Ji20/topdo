@@ -23,7 +23,9 @@ Each milestone ends in something usable. Bigger scope changes go here first.
    went, from ActivityWatch ([docs/design/activity.md](docs/design/activity.md)).
    The today column becomes a small calendar
    ([docs/design/calendar.md](docs/design/calendar.md)), and the project
-   column a GTD system ([docs/design/gtd.md](docs/design/gtd.md)). Candidates:
+   column a GTD system ([docs/design/gtd.md](docs/design/gtd.md)), with a
+   timer per project in `time.txt`
+   ([docs/design/timer.md](docs/design/timer.md)). Candidates:
    priorities in the panel, a global
    shortcut, more widgets in the popup.
 7. **Sync** (2026-11-22). Every device keeps a copy of todo.txt and syncs

@@ -144,3 +144,18 @@ long term.
 - [x] Time per project from ActivityWatch; the column at rest.
 - [x] The weekly review and its date.
 - [ ] Check the project column in the real top bar.
+
+## Milestone 13: a timer per project
+
+- [x] Decide the design: [docs/design/timer.md](docs/design/timer.md).
+- [ ] `core`: sessions of `time.txt`, start, stop, add, edit, remove, sums,
+      with property tests.
+- [ ] `store`: `time.txt` in the todo folder; `topdo timer`.
+- [ ] Sync `time.txt`; the Worker learns the third file.
+- [ ] `TimerModel`; the badge shows the running timer.
+- [ ] The project column: Ctrl+S on cards and todos; the time on the cards.
+- [ ] The today column: bands, the projects' summary, the TIME section,
+      sessions from blocks.
+- [ ] A forgotten timer: away since, Ctrl+Enter.
+- [ ] `topdo mcp`: `timer_start`, `timer_stop`, `time_report`.
+- [ ] Check the timer in the real top bar.
