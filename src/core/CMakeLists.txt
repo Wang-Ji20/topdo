@@ -24,6 +24,8 @@ add_library(topdocore STATIC
     todoline.h
     todos.cpp
     todos.h
+    wrapup.cpp
+    wrapup.h
 )
 target_include_directories(topdocore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(topdocore PUBLIC Qt6::Core)

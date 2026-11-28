@@ -103,6 +103,10 @@ server offers tools to list, add and tick off todos.
 step of its current milestone), or a sorted single task. See
 [design/gtd.md](design/gtd.md#next-actions).
 
+**Night.** From the wrap-up time (22:00 by default) to 05:00 the next
+morning. It belongs to the day it began on: at 01:00 on Sunday,
+wrap-up looks back on Saturday. See [design/wrapup.md](design/wrapup.md#the-pass).
+
 **Outcome.** One line in `projects.txt` that says what a project looks
 like when done. See [design/project-page.md](design/project-page.md).
 

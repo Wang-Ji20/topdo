@@ -5,6 +5,8 @@
 
 #include <QDate>
 #include <QString>
+#include <QStringList>
+#include <QTime>
 
 #include <expected>
 #include <functional>
@@ -26,6 +28,17 @@ QString configuredTheme(const QString &configFile);
 // The sync server's address: the `sync` key of the config file, or empty for no sync. See
 // docs/design/sync.md.
 QString configuredSyncServer(const QString &configFile);
+
+// When the badge starts offering the evening wrap-up: the `wrapup` key, HH:MM; 22:00 if there is
+// none or it isn't a time. See docs/design/wrapup.md, "The config file".
+QTime configuredWrapUpTime(const QString &configFile);
+
+// Wrap-up's areas, in their order: the `areas` key, words split at spaces; the six defaults if
+// there is none.
+QStringList configuredAreas(const QString &configFile);
+
+// The journal's questions: the `questions` key, split at "|"; three defaults if there is none.
+QStringList configuredQuestions(const QString &configFile);
 
 // ~/.config/topdo/token: the sync server's secret token, kept out of the config file so that it
 // can sit in a dotfiles repository.
@@ -51,11 +64,16 @@ std::expected<void, QString> saveFolds(const QString &path, const Folds &folds);
 // "YYYY-MM-DD" line. See docs/design/gtd.md, "Weekly review".
 QString defaultReviewFile();
 
-// The day in the review file; nothing for a missing file or one that holds no date.
+// The day in the review file, or another file of one date such as the wrap-up file; nothing for a
+// missing file or one that holds no date.
 std::optional<QDate> loadReviewDate(const QString &path);
 
 // Writes the review file atomically, creating its folder if needed.
 std::expected<void, QString> saveReviewDate(const QString &path, QDate day);
+
+// ~/.local/state/topdo/wrapup: the last day wrapped up, on this computer only, one "YYYY-MM-DD"
+// line, read and written with loadReviewDate() and saveReviewDate(). See docs/design/wrapup.md.
+QString defaultWrapUpFile();
 
 // The todo file in a todo folder.
 QString todoFilePath(const QString &dir);

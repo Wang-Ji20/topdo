@@ -11,9 +11,16 @@ journal. It should feel calm, not like a report card.
 
 ## The pass
 
-From the **wrap-up time** (22:00 by default) on, the badge gains a `☾`
-while today isn't wrapped up. Ctrl+U opens wrap-up for the today
-column's shown day, at any hour; nothing opens on its own.
+A **night** runs from the **wrap-up time** (22:00 by default) to 05:00
+the next morning, and belongs to the day it began on: at 01:00 on
+Sunday, wrap-up still looks back on Saturday. That day is the
+**wrap-up day**: the day before until 05:00, otherwise today.
+
+- During a night, the badge gains a `☾` while the wrap-up day isn't
+  wrapped up.
+- Ctrl+U opens wrap-up at any hour, nothing opens on its own. While the
+  today column shows today, wrap-up opens on the wrap-up day; on
+  another day, on that day.
 
 Wrap-up takes the whole open panel, in place of the columns, and shows
 one step at a time. Tab or Enter goes to the next step, Shift+Tab back,

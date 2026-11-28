@@ -104,6 +104,10 @@ now), the sums `minutesIn` and `timePerProject`, `overlappingSessions`,
 and the edits `startTimer`, `stopTimer`, `addSession`, `setSession` and
 `removeSession`. It takes `now` as an argument and never reads the clock.
 
+`wrapup.h` holds wrap-up's clock rules ([design/wrapup.md](design/wrapup.md)):
+`isNight`, `wrapUpDay` (a night belongs to the day it began on) and
+`questionOf`, the journal's question of a day.
+
 `outcomes.h` reads and edits `projects.txt`, one outcome line per project
 ([design/project-page.md](design/project-page.md)): `findOutcomes`,
 `outcomeOf`, `unreadableOutcomeLines` and the edit `setOutcome`.
@@ -118,10 +122,11 @@ and the edits `startTimer`, `stopTimer`, `addSession`, `setSession` and
 | `update(path, change)` | `load`, apply an edit from core, `save` if it succeeded and changed anything |
 | `configuredDir(configFile)` | the todo folder from `~/.config/topdo/topdo.conf` |
 | `configuredTheme(configFile)` | the panel's theme from the same file: `plasma` or `paper` |
+| `configuredWrapUpTime`, `configuredAreas`, `configuredQuestions` | wrap-up's start, areas and journal questions from the same file ([design/wrapup.md](design/wrapup.md)) |
 | `deadlineFilePath(dir)` | `ddl.txt` in the todo folder, read and written with `load`, `save` and `update` like the todo file; `deadlines.h` in core reads its lines and edits them (see [design/deadlines.md](design/deadlines.md)) |
 | `timeFilePath(dir)` | `time.txt` in the todo folder, read and written the same way; `timelog.h` in core reads its sessions and edits them (see [design/timer.md](design/timer.md)) |
 | `projectsFilePath(dir)` | `projects.txt` in the todo folder, read and written the same way; `outcomes.h` in core reads the outcomes and edits them (see [design/project-page.md](design/project-page.md)) |
-| `loadReviewDate(path)`, `saveReviewDate(path, day)` | the day of the last weekly review in `~/.local/state/topdo/review` ([design/gtd.md](design/gtd.md)) |
+| `loadReviewDate(path)`, `saveReviewDate(path, day)` | the day of the last weekly review in `~/.local/state/topdo/review` ([design/gtd.md](design/gtd.md)), and the same way the last day wrapped up in `defaultWrapUpFile()` |
 | `loadFolds(path)`, `saveFolds(path, folds)` | the todo column's folds in `~/.local/state/topdo/folds`; `folds.h` in core parses and writes the file and applies folds to the rows (`foldedRows`) |
 
 Because `update` reads the file again for every edit, an edit made

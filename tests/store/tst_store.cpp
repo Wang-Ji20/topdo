@@ -238,6 +238,33 @@ class TestStore : public QObject {
 
         QCOMPARE(topdo::configuredTheme(configFile), theme);
     }
+
+    void readsTheWrapUpKeysFromTheConfig() {
+        const QTemporaryDir temporary;
+        const QString configFile = temporary.filePath("topdo.conf");
+
+        QCOMPARE(topdo::configuredWrapUpTime(configFile), QTime(22, 0));
+        QCOMPARE(topdo::configuredAreas(configFile).size(), 6);
+        QCOMPARE(topdo::configuredQuestions(configFile).size(), 3);
+
+        writeFile(configFile,
+                  "wrapup=21:30\n"
+                  "areas=杂务  学习 人\n"
+                  "questions=What went well, and why?|今天什么让你意外？| \n");
+
+        QCOMPARE(topdo::configuredWrapUpTime(configFile), QTime(21, 30));
+        QCOMPARE(topdo::configuredAreas(configFile), (QStringList{"杂务", "学习", "人"}));
+        QCOMPARE(topdo::configuredQuestions(configFile),
+                 (QStringList{"What went well, and why?", "今天什么让你意外？"}));
+    }
+
+    void aWrapUpTimeThatIsntOneIsTen() {
+        const QTemporaryDir temporary;
+        const QString configFile = temporary.filePath("topdo.conf");
+        writeFile(configFile, "wrapup=late\n");
+
+        QCOMPARE(topdo::configuredWrapUpTime(configFile), QTime(22, 0));
+    }
 };
 
 QTEST_GUILESS_MAIN(TestStore)

@@ -131,6 +131,13 @@ dir=~/Documents/todo
 theme=paper
 # Your sync server; without it, topdo doesn't sync.
 sync=https://topdo.<account>.workers.dev
+# When the evening wrap-up starts, as HH:MM (default 22:00).
+wrapup=22:00
+# Wrap-up's areas of life, in order, separated by spaces
+# (default: chores learning people body rest drift).
+areas=杂务 学习 人 身体 休息 漂
+# The journal's questions, one a day in turn, separated by |.
+questions=今天哪一刻最好？|今天什么让你意外？|如果重来，你会怎么做？
 ```
 
 The sync server's token is not in this file but in

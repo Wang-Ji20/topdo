@@ -9,6 +9,8 @@
 
 namespace topdo {
 
+using namespace Qt::StringLiterals;
+
 namespace {
 
 QString expandHome(const QString &path) {
@@ -50,6 +52,47 @@ QString configuredDir(const QString &configFile) {
 QString configuredSyncServer(const QString &configFile) {
     const QSettings settings(configFile, QSettings::IniFormat);
     return settings.value("sync").toString();
+}
+
+QTime configuredWrapUpTime(const QString &configFile) {
+    const QSettings settings(configFile, QSettings::IniFormat);
+    const QTime time = QTime::fromString(settings.value("wrapup").toString(), u"HH:mm");
+    return time.isValid() ? time : QTime(22, 0);
+}
+
+namespace {
+
+// A value as written: QSettings splits one at its commas into a list, which a question may have.
+QString textOf(const QSettings &settings, const QString &key) {
+    const QVariant value = settings.value(key);
+    return value.typeId() == QMetaType::QStringList ? value.toStringList().join(u", ")
+                                                    : value.toString();
+}
+
+} // namespace
+
+QStringList configuredAreas(const QString &configFile) {
+    const QSettings settings(configFile, QSettings::IniFormat);
+    if (!settings.contains("areas")) {
+        return {u"chores"_s, u"learning"_s, u"people"_s, u"body"_s, u"rest"_s, u"drift"_s};
+    }
+    return textOf(settings, u"areas"_s).split(u' ', Qt::SkipEmptyParts);
+}
+
+QStringList configuredQuestions(const QString &configFile) {
+    const QSettings settings(configFile, QSettings::IniFormat);
+    if (!settings.contains("questions")) {
+        return {u"What was the best moment today?"_s,
+                u"What surprised you?"_s,
+                u"What would you do differently?"_s};
+    }
+    QStringList questions;
+    for (const QString &question : textOf(settings, u"questions"_s).split(u'|')) {
+        if (!question.trimmed().isEmpty()) {
+            questions.append(question.trimmed());
+        }
+    }
+    return questions;
 }
 
 QString defaultTokenFile() {
@@ -103,6 +146,12 @@ QString defaultReviewFile() {
     const QString stateHome =
         QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation);
     return stateHome + u"/topdo/review";
+}
+
+QString defaultWrapUpFile() {
+    const QString stateHome =
+        QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation);
+    return stateHome + u"/topdo/wrapup";
 }
 
 std::optional<QDate> loadReviewDate(const QString &path) {
