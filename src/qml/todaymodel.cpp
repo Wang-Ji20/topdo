@@ -111,8 +111,24 @@ QString TodayModel::shownKey() const { return keyOf(m_shown); }
 
 QVariantList TodayModel::shownEvents() const { return eventMaps(m_shownEvents); }
 
+void TodayModel::setSessions(const QVariantList &sessions) {
+    if (sessions == m_sessions) {
+        return;
+    }
+    m_sessions = sessions;
+    Q_EMIT changed();
+}
+
 QVariantList TodayModel::stretches() const {
-    const QList<Busy> busy = busyParts(m_shownEvents, m_blocks, m_shown, m_now);
+    QList<Busy> busy = busyParts(m_shownEvents, m_blocks, m_shown, m_now);
+    for (const QVariant &session : m_sessions) {
+        const QVariantMap piece = session.toMap();
+        constexpr double MinutesPerHour = 60;
+        busy.append({
+            .from = piece.value(QStringLiteral("start")).toInt() / MinutesPerHour,
+            .to = piece.value(QStringLiteral("end")).toInt() / MinutesPerHour,
+        });
+    }
     QVariantList stretches;
     for (const Stretch &stretch : foldedTimeline(busy)) {
         stretches.append(QVariantMap{

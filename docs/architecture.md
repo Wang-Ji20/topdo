@@ -177,7 +177,8 @@ logic of their own:
   one and its countdown, and the first event of the coming days. For the
   open column it holds a shown day (today until stepped): its events,
   folded timeline, month and 7-day agenda, and its blocks and time per
-  app from `ActivityWatch`. A clock moves on, and asks ActivityWatch
+  app from `ActivityWatch`; the timer's sessions of the shown day, bound
+  from `TimerModel.busy`, make their hours busy too. A clock moves on, and asks ActivityWatch
   about today again, every 30 seconds.
   `Config` offers the config file's `theme` to the panel's `Style`.
   `Sync` runs a `SyncClient` for the widget's todo file at start, a few

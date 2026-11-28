@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import io.github.wangji20.topdo
 
 // The shown day as the open today column shows it: an hour ruler, the calendar's events in the
 // planned lane, ActivityWatch's blocks in the actual lane, and on today a line at now. Empty hours
@@ -14,6 +15,9 @@ Flickable {
     required property var day
     // The shown day's timed events.
     required property var timed
+    // The timer, on the shown day: its sessions are bands behind the blocks. None in tests that
+    // don't need it.
+    property TimerModel timer: null
     readonly property real minHourHeight: style.unit * 2.6
     readonly property real bandHeight: style.unit * 1.3
     readonly property real rulerWidth: style.unit * 2.2
@@ -184,6 +188,58 @@ Flickable {
                     color: view.style.text
                     font.family: view.style.geometric
                     font.pixelSize: view.style.unit * 0.6
+                }
+            }
+        }
+
+        // The timer's sessions: bands across the actual lane, in the project's colour, behind the
+        // blocks. Two over each other share the lane. See docs/design/timer.md.
+        Repeater {
+            model: view.timer
+
+            Rectangle {
+                id: session
+
+                required property string project
+                required property int start
+                required property int end
+                required property bool running
+                required property bool overlaps
+                required property int lane
+                required property real hue
+                readonly property color colour: view.style.projectColour(hue)
+                readonly property real laneLeft: view.rulerWidth + view.laneWidth + view.style.unit * 0.5
+                readonly property real full: view.laneWidth + view.style.unit * 0.6
+
+                objectName: "band-" + project
+                x: laneLeft + (overlaps ? lane * full / 2 : 0)
+                y: view.yOfHour(start / 60) - view.style.unit * 0.15
+                width: overlaps ? full / 2 : full
+                height: Math.max(view.style.unit * 0.5, view.yOfHour(end / 60) - view.yOfHour(start / 60) + view.style.unit * 0.3)
+                radius: view.style.unit * 0.3
+                color: view.style.withAlpha(colour, 0.12)
+                border.width: 1
+                border.color: view.style.withAlpha(colour, 0.5)
+
+                // A stripe of the project's colour at the right edge; blocks have theirs at the left.
+                Rectangle {
+                    anchors.right: parent.right
+                    width: Math.max(2, view.style.unit * 0.18)
+                    height: parent.height
+                    radius: parent.radius
+                    color: session.colour
+                }
+
+                Text {
+                    objectName: "bandLabel"
+                    z: 1 // over the blocks
+                    anchors.right: parent.right
+                    anchors.rightMargin: view.style.unit * 0.35
+                    y: view.style.unit * 0.05
+                    text: session.running ? `${session.project} ▶` : session.project
+                    color: session.colour
+                    font.family: view.style.mono
+                    font.pixelSize: view.style.unit * 0.5
                 }
             }
         }

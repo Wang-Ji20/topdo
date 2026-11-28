@@ -38,6 +38,8 @@ PlasmoidItem {
     // The timer: time.txt beside todo.txt.
     TimerModel {
         id: timerModel
+
+        day: todayModel.shownKey // the today column's bands and TIME section
     }
 
     // Keeps the todo file, the deadlines and the timer in sync with the server in topdo.conf, if
@@ -63,6 +65,8 @@ PlasmoidItem {
     // Today's events from the KDE calendar, for the today column and the badge.
     TodayModel {
         id: todayModel
+
+        sessions: timerModel.busy
     }
 
     // The project column's project, remembered in the widget's settings.

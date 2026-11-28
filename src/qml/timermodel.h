@@ -49,6 +49,9 @@ class TimerModel : public QAbstractListModel {
     // runs), minutes and note). A project without a session isn't in it: its card keeps the
     // ActivityWatch guess.
     Q_PROPERTY(QVariantMap projectTimes READ projectTimes NOTIFY changed)
+    // The shown day's pieces as maps with start and end in minutes since its midnight: the hours
+    // they make busy in the today column's folded timeline.
+    Q_PROPERTY(QVariantList busy READ busy NOTIFY changed)
     // The lines that aren't sessions, as written (rule 6).
     Q_PROPERTY(QStringList unreadable READ unreadable NOTIFY changed)
     // The last failure to read or write the file, or empty.
@@ -66,6 +69,7 @@ class TimerModel : public QAbstractListModel {
         OverlapsRole, // it shares time with another session
         LineRole,     // "09:30-11:05 +AidWalk note", for the input line to edit
         HueRole,      // projectHue()
+        LaneRole,     // 0, or 1 for the later of two pieces over each other: side by side
     };
     Q_ENUM(Role)
 
@@ -90,6 +94,7 @@ class TimerModel : public QAbstractListModel {
     [[nodiscard]] QVariantList dayProjects() const;
     [[nodiscard]] int dayMinutes() const;
     [[nodiscard]] QVariantMap projectTimes() const { return m_projectTimes; }
+    [[nodiscard]] QVariantList busy() const;
     [[nodiscard]] QStringList unreadable() const;
     [[nodiscard]] QString error() const { return m_error; }
 
@@ -135,6 +140,7 @@ class TimerModel : public QAbstractListModel {
     QList<Session> m_sessions;
     QList<Piece> m_pieces;              // every session's, at m_now
     QList<Piece> m_rows;                // the shown day's
+    QList<int> m_lanes;                 // per row
     QSet<qsizetype> m_overlapping;      // sessions over each other
     std::optional<qsizetype> m_running; // index into m_sessions
     QVariantMap m_projectTimes;

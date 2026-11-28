@@ -342,6 +342,7 @@ FocusScope {
                                 style: theme
                                 todos: panel.todos
                                 deadlines: panel.deadlines
+                                timer: panel.timer
                                 day: panel.day
                                 active: column.picked
                                 open: panel.openColumn === column.index

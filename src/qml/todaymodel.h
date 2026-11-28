@@ -57,6 +57,9 @@ class TodayModel : public QObject {
     // One map per app, most time first: app, seconds and colour (as for activity; -1 for an app
     // without a block).
     Q_PROPERTY(QVariantList apps READ apps NOTIFY changed)
+    // The timer's pieces on the shown day (TimerModel.busy): maps with start and end in minutes
+    // since its midnight. Their hours are busy in the folded timeline, as events and blocks are.
+    Q_PROPERTY(QVariantList sessions READ sessions WRITE setSessions NOTIFY changed)
     // The seconds at the computer today, all apps together.
     Q_PROPERTY(qint64 activeSeconds READ activeSeconds NOTIFY changed)
 
@@ -80,6 +83,8 @@ class TodayModel : public QObject {
     [[nodiscard]] QVariantList activity() const;
     [[nodiscard]] QVariantList apps() const;
     [[nodiscard]] qint64 activeSeconds() const;
+    [[nodiscard]] QVariantList sessions() const { return m_sessions; }
+    void setSessions(const QVariantList &sessions);
 
     // Shows the day of a "yyyy-MM-dd" key, `days` after the shown one, or today.
     Q_INVOKABLE void showDay(const QString &key);
@@ -112,6 +117,7 @@ class TodayModel : public QObject {
     QList<Event> m_shownEvents;
     QList<QList<Event>> m_agenda; // the events of the shown day and the 6 after it
     QList<bool> m_monthBusy;      // per day of monthGrid(m_shown)
+    QVariantList m_sessions;
 };
 
 } // namespace topdo

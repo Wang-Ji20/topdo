@@ -44,6 +44,20 @@ bool sameRows(const QList<Piece> &a, const QList<Piece> &b) {
     });
 }
 
+// The lane of each piece of a day, sorted by start: a piece over an earlier one in the left lane
+// takes the right one.
+QList<int> lanesOf(const QList<Piece> &pieces) {
+    QList<int> lanes(pieces.size(), 0);
+    for (qsizetype i = 0; i < pieces.size(); ++i) {
+        for (qsizetype j = 0; j < i; ++j) {
+            if (lanes.at(j) == 0 && pieces.at(j).end > pieces.at(i).start) {
+                lanes[i] = 1;
+            }
+        }
+    }
+    return lanes;
+}
+
 QString clockOf(int minute) {
     return QTime(minute / 60, minute % 60).toString(QStringLiteral("HH:mm"));
 }
@@ -159,6 +173,8 @@ QVariant TimerModel::data(const QModelIndex &index, int role) const {
         return typedLine(session);
     case HueRole:
         return projectHue(session.project);
+    case LaneRole:
+        return m_lanes.at(index.row());
     }
     return {};
 }
@@ -175,6 +191,7 @@ QHash<int, QByteArray> TimerModel::roleNames() const {
         {OverlapsRole, "overlaps"},
         {LineRole, "line"},
         {HueRole, "hue"},
+        {LaneRole, "lane"},
     };
 }
 
@@ -237,6 +254,17 @@ QVariantList TimerModel::dayProjects() const {
 }
 
 int TimerModel::dayMinutes() const { return minutesIn(m_pieces, m_day, m_day); }
+
+QVariantList TimerModel::busy() const {
+    QVariantList busy;
+    for (const Piece &piece : m_rows) {
+        busy.append(QVariantMap{
+            {QStringLiteral("start"), piece.start},
+            {QStringLiteral("end"), piece.end},
+        });
+    }
+    return busy;
+}
 
 QStringList TimerModel::unreadable() const {
     QStringList lines;
@@ -347,6 +375,7 @@ void TimerModel::refresh() {
     std::ranges::copy_if(m_pieces, std::back_inserter(rows), [this](const Piece &piece) {
         return piece.date == m_day;
     });
+    m_lanes = lanesOf(rows);
     if (sameRows(rows, m_rows)) {
         m_rows = std::move(rows);
         if (!m_rows.isEmpty()) {

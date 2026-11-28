@@ -76,8 +76,8 @@ in it into thin bands, so a sparse day fits in the column.
 1. **The window** runs from 08:00 to 22:00, widened to the whole hour
    before the first event or block that starts earlier, and after the
    last one that ends later. On today it also takes in now.
-2. An hour is **busy** if an event or a block overlaps it, or now falls
-   in it.
+2. An hour is **busy** if an event, a block or a timer session
+   ([timer.md](timer.md)) overlaps it, or now falls in it.
 3. Two or more empty hours in a row fold into one **free band** of
    fixed height, `3 h free`. A single empty hour stays, so the times
    around a short break stay readable.

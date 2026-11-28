@@ -15,6 +15,8 @@ ColumnLayout {
     required property Style style
     required property TodoModel todos
     required property DeadlineModel deadlines
+    // The timer, its day bound to the shown day: the bands and the TIME section.
+    required property TimerModel timer
     // A TodayModel, or in tests a FakeDay.
     required property var day
     property bool active: false
@@ -272,6 +274,7 @@ ColumnLayout {
                 style: today.style
                 day: today.day
                 timed: today.shownTimed
+                timer: today.timer
             }
         }
 
@@ -358,6 +361,56 @@ ColumnLayout {
                             Layout.preferredWidth: today.style.unit * 3.6
                             horizontalAlignment: Text.AlignRight
                             text: today.style.duration(app.modelData.seconds)
+                            color: today.style.dim
+                            font.family: today.style.mono
+                            font.pixelSize: today.style.unit * 0.55
+                        }
+                    }
+                }
+
+                // The timer's time per project on the shown day; the bars are the bands' legend.
+                SectionLabel {
+                    objectName: "projectsToday"
+                    visible: today.timer.dayMinutes > 0
+                    text: `${today.day.shownIsToday ? "PROJECTS TODAY" : "PROJECTS"}  ${today.style.duration(today.timer.dayMinutes * 60)}`
+                }
+
+                Repeater {
+                    model: today.timer.dayProjects
+
+                    RowLayout {
+                        id: projectTime
+
+                        required property var modelData
+
+                        Layout.fillWidth: true
+                        spacing: today.style.unit * 0.6
+
+                        Text {
+                            Layout.preferredWidth: today.style.unit * 6
+                            text: projectTime.modelData.project
+                            elide: Text.ElideRight
+                            color: today.style.mid
+                            font.family: today.style.geometric
+                            font.pixelSize: today.style.unit * 0.7
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                            implicitHeight: today.style.unit * 0.35
+
+                            Rectangle {
+                                width: parent.width * projectTime.modelData.minutes / today.timer.dayProjects[0].minutes
+                                height: parent.height
+                                radius: height / 2
+                                color: today.style.projectColour(projectTime.modelData.hue)
+                            }
+                        }
+
+                        Text {
+                            Layout.preferredWidth: today.style.unit * 3.6
+                            horizontalAlignment: Text.AlignRight
+                            text: today.style.duration(projectTime.modelData.minutes * 60)
                             color: today.style.dim
                             font.family: today.style.mono
                             font.pixelSize: today.style.unit * 0.55

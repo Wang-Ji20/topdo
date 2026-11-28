@@ -171,7 +171,16 @@ Item {
         style: style
         todos: todoModel
         deadlines: deadlineModel
+        timer: timerModel
         day: fakeDay
+    }
+
+    TimerModel {
+        id: timerModel
+
+        path: Fixture.write("2026-11-21 09:30-11:05 +AidWalk\n2026-11-21 14:10- +topdo sync bug\n")
+        day: "2026-11-21"
+        now: root.at(14, 30)
     }
 
     TestCase {
@@ -219,6 +228,19 @@ Item {
                 saved[2]];
             compare(strip.labelled.map(event => event.title), ["Standup", "Review"], "Coffee's label would run into Standup's");
             fakeDay.events = saved;
+        }
+
+        function test_drawsTheTimerAsBands() {
+            column.open = true;
+            waitForRendering(column);
+            const view = findChild(column, "dayView");
+            const aidWalk = findChild(view, "band-AidWalk");
+            verify(aidWalk !== null);
+            compare(aidWalk.y, view.yOfHour(9.5) - style.unit * 0.15, "from its start");
+            const topdo = findChild(view, "band-topdo");
+            compare(findChild(topdo, "bandLabel").text, "topdo ▶", "running");
+            compare(findChild(column, "projectsToday").text, "PROJECTS TODAY  1 h 55");
+            column.open = false;
         }
 
         function test_aClickOnTheMonthShowsTheDay() {
