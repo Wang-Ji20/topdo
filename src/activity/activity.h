@@ -43,9 +43,14 @@ struct AppTime {
     friend bool operator==(const AppTime &, const AppTime &) = default;
 };
 
-// The body of the query request for the window records while not AFK of `days` days from
-// `first`, in local time.
-QByteArray dayQuery(QDate first, int days = 1);
+// The browser extensions' buckets in the server's answer to `GET /api/0/buckets/`: those named
+// "aw-watcher-web-…" on the host of the AFK watcher, in name order. See docs/design/activity.md.
+std::expected<QStringList, QString> webBuckets(const QByteArray &reply);
+
+// The body of the query request for the window records of `days` days from `first`, in local
+// time, while the user was present: not AFK, a video player in focus, or a tab of a browser in
+// `webBuckets` playing sound.
+QByteArray dayQuery(QDate first, int days, const QStringList &webBuckets);
 
 // The spans of the server's answer to dayQuery(), or why it isn't one.
 std::expected<QList<Span>, QString> parseReply(const QByteArray &reply);

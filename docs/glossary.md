@@ -5,7 +5,8 @@ and whether you are away. The today column shows its records as blocks;
 see [design/activity.md](design/activity.md).
 
 **AFK (away from keyboard).** ActivityWatch's word for a time without
-keyboard or mouse input.
+keyboard or mouse input. topdo still counts the user as present while a
+video plays; see [design/activity.md](design/activity.md).
 
 **Agenda.** The list in the open today column of the shown day and the
 6 days after it: events and deadlines per day. See
@@ -16,6 +17,9 @@ keyboard or mouse input.
 
 **Block.** A stretch of the day spent in one app, made from ActivityWatch's
 records in 15-minute slots.
+
+**Bucket.** ActivityWatch's store for the records of one watcher on one
+computer, such as `aw-watcher-window_cdi`.
 
 **CMake preset.** A named set of build settings in `CMakePresets.json`, used
 as `cmake --preset dev`.

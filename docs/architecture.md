@@ -119,10 +119,11 @@ don't depend on it.
 
 **activity** shows how the day really went, from ActivityWatch (see
 [design/activity.md](design/activity.md)). `activity.h` is pure: the
-query for a day (`dayQuery`), the server's answer as `Span`s
-(`parseReply`), and the rules that turn spans into `ActivityBlock`s and
-`AppTime`s. `ActivityWatch` posts the query to the local server and
-signals when the answer arrives. Like calendar, only the QML plugin uses
+browser buckets in the server's bucket list (`webBuckets`), the query
+for a day (`dayQuery`), the server's answer as `Span`s (`parseReply`),
+and the rules that turn spans into `ActivityBlock`s and `AppTime`s.
+`ActivityWatch` asks the local server for its buckets, posts the query,
+and signals when the answer arrives. Like calendar, only the QML plugin uses
 it.
 
 **sync** syncs the todo file with the sync server (see

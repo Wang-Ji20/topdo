@@ -59,6 +59,11 @@ qint64 secondsWithin(const QList<Span> &spans) {
     return total;
 }
 
+QString queryOf(const QByteArray &request) {
+    const QJsonObject object = QJsonDocument::fromJson(request).object();
+    return object.value("query").toArray().first().toString();
+}
+
 QByteArray reply(const QJsonArray &events) { return QJsonDocument(QJsonArray{events}).toJson(); }
 
 } // namespace
@@ -68,7 +73,8 @@ class TestActivity : public QObject {
 
   private Q_SLOTS:
     void asksForTheDayInLocalTime() {
-        const QJsonObject request = QJsonDocument::fromJson(topdo::dayQuery(testDay())).object();
+        const QJsonObject request =
+            QJsonDocument::fromJson(topdo::dayQuery(testDay(), 1, {})).object();
         const QString period = request.value("timeperiods").toArray().first().toString();
         const QStringList ends = period.split(u'/');
         QCOMPARE(ends.size(), 2);
@@ -83,9 +89,47 @@ class TestActivity : public QObject {
     }
 
     void asksForSeveralDays() {
-        const QJsonObject request = QJsonDocument::fromJson(topdo::dayQuery(testDay(), 7)).object();
+        const QJsonObject request =
+            QJsonDocument::fromJson(topdo::dayQuery(testDay(), 7, {})).object();
         const QString period = request.value("timeperiods").toArray().first().toString();
         QCOMPARE(QDateTime::fromString(period.split(u'/').at(1), Qt::ISODate), at(0).addDays(7));
+    }
+
+    // Watching a video is time at the computer, though the keyboard and mouse rest.
+    void countsAVideoAsPresent() {
+        const QString query = queryOf(topdo::dayQuery(testDay(), 1, {"aw-watcher-web-chrome_h"}));
+        QVERIFY(query.contains("filter_keyvals(win, \"app\", [\"vlc\", "));
+        QVERIFY(
+            query.contains("query_bucket(\"aw-watcher-web-chrome_h\")), \"audible\", [true]))"));
+        QVERIFY(query.contains("filter_period_intersect(win, active)"));
+    }
+
+    // Without a browser extension the query names no browser bucket: the server fails a query
+    // that names a bucket it doesn't have.
+    void asksNoBrowserWithoutOne() {
+        const QString query = queryOf(topdo::dayQuery(testDay(), 1, {}));
+        QVERIFY(!query.contains("audible"));
+        QVERIFY(query.contains("filter_period_intersect(win, active)"));
+    }
+
+    void picksTheBrowserBucketsOfThisComputer() {
+        const QJsonObject buckets{
+            {"aw-watcher-afk_h", QJsonObject{{"hostname", "h"}}},
+            {"aw-watcher-window_h", QJsonObject{{"hostname", "h"}}},
+            {"aw-watcher-web-chrome_h", QJsonObject{{"hostname", "h"}}},
+            {"aw-watcher-web-firefox_h", QJsonObject{{"hostname", "h"}}},
+            {"aw-watcher-web-chrome", QJsonObject{{"hostname", "unknown"}}},
+            {"aw-watcher-web-chrome_other", QJsonObject{{"hostname", "other"}}},
+            {"aw-watcher-web-\"x", QJsonObject{{"hostname", "h"}}}, // would break the query
+        };
+        const auto web = topdo::webBuckets(QJsonDocument(buckets).toJson());
+        QVERIFY(web.has_value());
+        QCOMPARE(*web, QStringList({"aw-watcher-web-chrome_h", "aw-watcher-web-firefox_h"}));
+    }
+
+    void rejectsABucketListThatIsNone() {
+        QVERIFY(!topdo::webBuckets("[]").has_value());
+        QVERIFY(!topdo::webBuckets("not json").has_value());
     }
 
     void addsUpTheTimeNamingAProject() {

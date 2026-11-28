@@ -17,11 +17,44 @@ namespace {
 constexpr qint64 SlotSeconds = 15LL * 60;
 constexpr qint64 ActiveSeconds = 5LL * 60;
 
-// The records of the day while not AFK, as the ActivityWatch query language puts it.
-constexpr auto Query =
+constexpr auto WebPrefix = "aw-watcher-web-";
+
+// The app ids of video players: watching a video in one is presence without keyboard or mouse.
+constexpr auto Players = R"(["vlc", "org.videolan.VLC", "mpv", "io.mpv.Mpv", "org.kde.haruna", )"
+                         R"("io.github.celluloid_player.Celluloid", "org.gnome.Totem"])";
+
+// The window records while present, as the ActivityWatch query language puts it; one line per
+// browser bucket follows `head` and comes before `tail`.
+constexpr auto QueryHead =
     R"(afk = filter_keyvals(flood(query_bucket(find_bucket("aw-watcher-afk_"))), "status", ["not-afk"]);
 win = flood(query_bucket(find_bucket("aw-watcher-window_")));
-RETURN = sort_by_timestamp(filter_period_intersect(win, afk));)";
+active = period_union(afk, filter_keyvals(win, "app", %1));
+)";
+constexpr auto QueryAudible =
+    R"(active = period_union(active, filter_keyvals(flood(query_bucket("%1")), "audible", [true]));
+)";
+constexpr auto QueryTail = "RETURN = sort_by_timestamp(filter_period_intersect(win, active));";
+
+QString presentQuery(const QStringList &webBuckets) {
+    QString query = QString::fromUtf8(QueryHead).arg(QString::fromUtf8(Players));
+    for (const QString &bucket : webBuckets) {
+        query += QString::fromUtf8(QueryAudible).arg(bucket);
+    }
+    return query + QString::fromUtf8(QueryTail);
+}
+
+// The host the AFK watcher runs on, or empty without one.
+QString afkHost(const QJsonObject &buckets) {
+    for (const auto &[id, bucket] : buckets.asKeyValueRange()) {
+        if (id.toString().startsWith(u"aw-watcher-afk_")) {
+            return bucket.toObject().value(QStringLiteral("hostname")).toString();
+        }
+    }
+    return {};
+}
+
+// Whether the bucket id can stand between the quotes of a query string.
+bool quotable(const QString &id) { return !id.contains(u'"') && !id.contains(u'\\'); }
 
 QDateTime dayStart(QDate day) { return {day, QTime(0, 0)}; }
 
@@ -161,12 +194,30 @@ QList<ActivityBlock> laidOut(QList<ActivityBlock> blocks) {
 
 } // namespace
 
-QByteArray dayQuery(QDate first, int days) {
+std::expected<QStringList, QString> webBuckets(const QByteArray &reply) {
+    const QJsonDocument document = QJsonDocument::fromJson(reply);
+    if (!document.isObject()) {
+        return std::unexpected(QStringLiteral("not a list of buckets"));
+    }
+    const QJsonObject buckets = document.object();
+    const QString host = afkHost(buckets);
+    QStringList web;
+    for (const auto &[key, bucket] : buckets.asKeyValueRange()) {
+        const QString id = key.toString();
+        const QString bucketHost = bucket.toObject().value(QStringLiteral("hostname")).toString();
+        if (id.startsWith(QLatin1String(WebPrefix)) && bucketHost == host && quotable(id)) {
+            web.append(id);
+        }
+    }
+    return web;
+}
+
+QByteArray dayQuery(QDate first, int days, const QStringList &webBuckets) {
     const QString from = withOffset(dayStart(first));
     const QString to = withOffset(dayStart(first.addDays(days)));
     const QJsonObject request{
         {QStringLiteral("timeperiods"), QJsonArray{from + u'/' + to}},
-        {QStringLiteral("query"), QJsonArray{QString::fromUtf8(Query)}},
+        {QStringLiteral("query"), QJsonArray{presentQuery(webBuckets)}},
     };
     return QJsonDocument(request).toJson(QJsonDocument::Compact);
 }

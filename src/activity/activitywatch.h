@@ -11,15 +11,15 @@ class QNetworkReply;
 
 namespace topdo {
 
-// The ActivityWatch server on this computer, read only. fetch() asks it for a day's records;
-// changed() fires when the answer arrives or the server can't be reached. See
+// The ActivityWatch server on this computer, read only. fetch() asks it for its buckets, then for
+// a day's records; changed() fires when the records arrive or the server can't be reached. See
 // docs/design/activity.md.
 class ActivityWatch : public QObject {
     Q_OBJECT
 
   public:
-    // The server's query address; by default ActivityWatch's own on this computer. Tests give
-    // another.
+    // The server's API address, "…/api/0/"; by default ActivityWatch's own on this computer.
+    // Tests give another.
     static QUrl defaultUrl();
 
     explicit ActivityWatch(QObject *parent = nullptr, QUrl url = defaultUrl());
@@ -38,6 +38,9 @@ class ActivityWatch : public QObject {
     void changed();
 
   private:
+    void dropPending();
+    void fail();
+    void receiveBuckets(QNetworkReply *reply);
     void receive(QNetworkReply *reply);
 
     QUrl m_url;

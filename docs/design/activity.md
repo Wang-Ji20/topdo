@@ -14,22 +14,50 @@ queries on `http://localhost:5600`. See <https://activitywatch.net>.
 
 ## Decision: ask the ActivityWatch server, read-only
 
-topdo sends the server a query every 30 seconds, with the today
-column's clock, for today's window records
-while the user was not AFK. It never writes to ActivityWatch.
+topdo asks the server every 30 seconds, with the today column's clock,
+for today's window records while the user was **present**. It never
+writes to ActivityWatch.
+
+The AFK watcher sees only the keyboard and the mouse, so a user who
+watches a video looks away. topdo counts a time as present when any of
+these holds:
+
+- the AFK watcher says `not-afk`;
+- a **video player** has focus: one of the app ids `vlc`,
+  `org.videolan.VLC`, `mpv`, `io.mpv.Mpv`, `org.kde.haruna`,
+  `io.github.celluloid_player.Celluloid` and `org.gnome.Totem`;
+- the current tab of a browser **plays sound**: the browser
+  extension's records mark it `audible`.
+
+Each question takes two requests:
+
+1. `GET /api/0/buckets/` lists the server's buckets (a bucket holds one
+   watcher's records). topdo picks the browser extensions' buckets,
+   named `aw-watcher-web-…`, of the computer the AFK watcher runs on.
+   A bucket of another computer, or one left by an old version of the
+   extension, carries another host name and is left out.
+2. `POST /api/0/query/` sends the query, with one `audible` line per
+   browser bucket and none without a browser extension:
 
 ```
 afk = filter_keyvals(flood(query_bucket(find_bucket("aw-watcher-afk_"))),
                      "status", ["not-afk"]);
 win = flood(query_bucket(find_bucket("aw-watcher-window_")));
-RETURN = sort_by_timestamp(filter_period_intersect(win, afk));
+active = period_union(afk, filter_keyvals(win, "app", ["vlc", "mpv", …]));
+active = period_union(active, filter_keyvals(
+    flood(query_bucket("aw-watcher-web-chrome_cdi")), "audible", [true]));
+RETURN = sort_by_timestamp(filter_period_intersect(win, active));
 ```
 
 - `find_bucket` picks the watchers of this computer by name prefix, so
-  topdo needs no host name.
+  topdo needs no host name. It fails when no bucket matches, so topdo
+  names a browser bucket only once the list shows it exists.
 - The server's address is ActivityWatch's default and is fixed.
 - If the server doesn't answer, the column says so and shows the plan
   alone.
+- A video paused in a player with focus, and music playing in a
+  browser while the user is away, count as present too. The gain is
+  worth that error.
 
 ## From records to blocks
 
@@ -102,12 +130,15 @@ last part `app` is skipped: `org.kde.kdeconnect.app` is `Kdeconnect`.
 | Show every window record | Thousands a day; a strip of noise, not a picture of the day |
 | ActivityWatch's categories | They live in its web UI's settings; app names need no setup. Can come later |
 | A configurable server address | No need yet: ActivityWatch listens on 5600 by default |
+| Count every AFK time of a window | A screen left on overnight would fill the day |
+| A configurable list of video players | No need yet: the common players are known; a new one is a line of code |
 
 ## Decisions and the main rejected option
 
 | Decision | Rejected |
 |---|---|
 | Query the server for today, every 30 seconds | Read its SQLite database: an internal schema |
+| Present: not AFK, a video player in focus, or an audible browser tab | Not AFK alone: watching a video left the day blank |
 | 15-minute slots, 5 active minutes, the top app | Every record as a bar: noise |
 | Up to two apps per slot, side by side | One app per slot: a stretch of switching between an editor and a browser showed only one of them |
 
