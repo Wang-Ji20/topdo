@@ -18,6 +18,19 @@ describe("the sync server", () => {
     await env.BUCKET.delete("todo.txt");
     await env.BUCKET.delete("ddl.txt");
     await env.BUCKET.delete("time.txt");
+    await env.BUCKET.delete("projects.txt");
+  });
+
+  it("keeps projects.txt too", async () => {
+    const projects = "https://topdo.test/projects.txt";
+    const written = await SELF.fetch(projects, {
+      method: "PUT",
+      body: "+AidWalk Paper accepted\n",
+      headers: { ...Auth, "If-None-Match": "*" },
+    });
+    expect(written.status).toBe(200);
+    const read = await SELF.fetch(projects, { headers: Auth });
+    expect(await read.text()).toBe("+AidWalk Paper accepted\n");
   });
 
   it("keeps time.txt too", async () => {

@@ -1,9 +1,10 @@
-// topdo's sync server: todo.txt, ddl.txt and time.txt in an R2 bucket, behind a secret token,
+// topdo's sync server: todo.txt, ddl.txt, time.txt and projects.txt in an R2 bucket, behind a secret token,
 // each written only over the version the writer last saw. The merge happens on the devices. See
-// docs/design/sync.md, docs/design/deadlines.md and docs/design/timer.md.
+// docs/design/sync.md, docs/design/deadlines.md, docs/design/timer.md and
+// docs/design/project-page.md.
 
 // The files it keeps, each under its own name.
-const Keys = ["todo.txt", "ddl.txt", "time.txt"];
+const Keys = ["todo.txt", "ddl.txt", "time.txt", "projects.txt"];
 // A todo list is a few kilobytes; anything near this is not one.
 const MaxBytes = 1024 * 1024;
 

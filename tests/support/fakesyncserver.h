@@ -22,10 +22,10 @@ class FakeSyncServer : public QObject {
 
     [[nodiscard]] QUrl url() const;
     // Where the file is that `content` holds. The server also keeps the files at `alsoServes`,
-    // each with its own version, as the Worker keeps todo.txt, ddl.txt and time.txt; other paths
-    // answer 404.
+    // each with its own version, as the Worker keeps todo.txt, ddl.txt, time.txt and projects.txt;
+    // other paths answer 404.
     QByteArray path = "/todo.txt";
-    QList<QByteArray> alsoServes{"/ddl.txt", "/time.txt"};
+    QList<QByteArray> alsoServes{"/ddl.txt", "/time.txt", "/projects.txt"};
     // The file, or nothing before the first write.
     std::optional<QByteArray> content;
     // Called before a write is checked, as if another device wrote just then.
