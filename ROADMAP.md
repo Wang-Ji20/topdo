@@ -44,3 +44,7 @@ Each milestone ends in something usable. Bigger scope changes go here first.
 11. **Wrap-up** (2026-11-28). An evening pass: sort the day's pieces into
    projects and areas, look at where it went, write the day's journal.
    See [docs/design/wrapup.md](docs/design/wrapup.md).
+12. **Today's focus** (2026-11-28). The today column shows an event only
+   when it is near; otherwise today's plan, the running timer, or good
+   night, and its strip draws the timer's sessions. See
+   [docs/design/today-focus.md](docs/design/today-focus.md).

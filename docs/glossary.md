@@ -56,7 +56,8 @@ as a date.
 one that closes as more of the day is sorted.
 
 **Focus.** What the today column shows large at rest: a near event,
-else the running timer, else today's plan. See
+else today's plan, else the running timer, else good night, plan done,
+an invitation to plan, or all clear. See
 [design/today-focus.md](design/today-focus.md).
 
 **Fold.** Hiding a todo's subtasks, or a whole group, in the todo
