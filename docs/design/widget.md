@@ -198,6 +198,8 @@ Dragging, outliner style:
 | Ctrl+T | plans the highlighted todo for today, or unplans it |
 | Ctrl+W | adds or removes `@waiting` ([gtd.md](gtd.md)) |
 | Ctrl+M | adds or removes `@someday` ("maybe") |
+| Ctrl+S | starts the timer on the highlighted todo's project, or stops it ([timer.md](timer.md)) |
+| Ctrl+Shift+S | stops the running timer, in any column |
 | Alt+↑ ↓ ← → | moves the highlighted todo; see "Moving todos" |
 | Ctrl+← → | folds or unfolds; see "Folding" |
 | Tab, Shift+Tab | opens the next or previous column |

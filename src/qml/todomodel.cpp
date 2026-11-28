@@ -121,6 +121,7 @@ QVariant groupLineData(const TodoList &list, const Row &row, TodoModel::Role rol
         return QStringList();
     case TodoModel::TitleRole:
     case TodoModel::TextRole:
+    case TodoModel::ProjectRole:
         return QString();
     case TodoModel::DoneRole:
     case TodoModel::PlannedRole:
@@ -200,6 +201,8 @@ QVariant TodoModel::data(const QModelIndex &index, int role) const {
         return foldable && isTree(m_view) && m_filter.isEmpty() && m_folds.todos.contains(item.id);
     case HiddenRole:
         return row.hidden;
+    case ProjectRole:
+        return m_list.sections.at(item.section).title;
     }
     return {};
 }
@@ -219,6 +222,7 @@ QHash<int, QByteArray> TodoModel::roleNames() const {
         {FoldableRole, "foldable"},
         {FoldedRole, "folded"},
         {HiddenRole, "hidden"},
+        {ProjectRole, "project"},
     };
 }
 

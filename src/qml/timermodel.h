@@ -43,6 +43,12 @@ class TimerModel : public QAbstractListModel {
     // minutes and hue; and all of it together.
     Q_PROPERTY(QVariantList dayProjects READ dayProjects NOTIFY changed)
     Q_PROPERTY(int dayMinutes READ dayMinutes NOTIFY changed)
+    // The time of every project with a session, by name: a map with today, week (from Monday),
+    // all, weeks (the minutes of the last 8 weeks, this one last) and recent (its last 5 sessions,
+    // the latest first, each a map: day ("Fri 27"), start, end ("09:30", "11:05" or empty while it
+    // runs), minutes and note). A project without a session isn't in it: its card keeps the
+    // ActivityWatch guess.
+    Q_PROPERTY(QVariantMap projectTimes READ projectTimes NOTIFY changed)
     // The lines that aren't sessions, as written (rule 6).
     Q_PROPERTY(QStringList unreadable READ unreadable NOTIFY changed)
     // The last failure to read or write the file, or empty.
@@ -83,6 +89,7 @@ class TimerModel : public QAbstractListModel {
     [[nodiscard]] bool overdue() const;
     [[nodiscard]] QVariantList dayProjects() const;
     [[nodiscard]] int dayMinutes() const;
+    [[nodiscard]] QVariantMap projectTimes() const { return m_projectTimes; }
     [[nodiscard]] QStringList unreadable() const;
     [[nodiscard]] QString error() const { return m_error; }
 
@@ -103,11 +110,6 @@ class TimerModel : public QAbstractListModel {
     // Puts back the session removed last.
     Q_INVOKABLE void undo();
 
-    // A project's minutes from one day to another, "yyyy-MM-dd", both included.
-    [[nodiscard]] Q_INVOKABLE int
-    minutes(const QString &project, const QString &from, const QString &to) const;
-    // Whether the project has any session: then its card shows the timer's time.
-    [[nodiscard]] Q_INVOKABLE bool timed(const QString &project) const;
     [[nodiscard]] Q_INVOKABLE double hue(const QString &project) const;
 
   Q_SIGNALS:
@@ -135,7 +137,8 @@ class TimerModel : public QAbstractListModel {
     QList<Piece> m_rows;                // the shown day's
     QSet<qsizetype> m_overlapping;      // sessions over each other
     std::optional<qsizetype> m_running; // index into m_sessions
-    std::optional<QString> m_removed;   // the line removed last, for undo()
+    QVariantMap m_projectTimes;
+    std::optional<QString> m_removed; // the line removed last, for undo()
     QFileSystemWatcher m_watcher;
     QTimer m_clock;
 };

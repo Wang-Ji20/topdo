@@ -13,6 +13,7 @@ FocusScope {
     required property TodoModel todos
     required property ProjectModel project
     required property DeadlineModel deadlines
+    required property TimerModel timer
     // A TodayModel, or in tests any object with its properties.
     required property var day
     // The column picked in the overview, and the open column (-1: none).
@@ -25,7 +26,15 @@ FocusScope {
     // Whether the open todo column is writing a new subtask; the hint line follows it.
     property bool todoAddingSubtask: false
 
+    // A short message in the hint line, such as why Ctrl+S did nothing; it fades after a while.
+    property string notice: ""
+
     signal closeRequested
+
+    function tell(message: string) {
+        panel.notice = message;
+        noticeTimer.restart();
+    }
 
     // Opens a column, or with -1 goes back to the overview.
     function open(column: int) {
@@ -63,7 +72,11 @@ FocusScope {
 
     Keys.onPressed: event => {
         const overview = panel.openColumn < 0;
-        if (event.key === Qt.Key_Left || event.key === Qt.Key_Backtab) {
+        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+        const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+        if (ctrl && shift && event.key === Qt.Key_S) {
+            panel.timer.stop();
+        } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Backtab) {
             panel.step(-1);
         } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Tab) {
             panel.step(1);
@@ -85,6 +98,13 @@ FocusScope {
 
     Style {
         id: theme
+    }
+
+    Timer {
+        id: noticeTimer
+
+        interval: 4000
+        onTriggered: panel.notice = ""
     }
 
     // The metal edge: light at the top, darker below, under the glass.
@@ -288,6 +308,8 @@ FocusScope {
                                 focus: true
                                 style: theme
                                 todos: panel.todos
+                                timer: panel.timer
+                                onTold: message => panel.tell(message)
                                 onEditingChanged: panel.todoEditing = editing >= 0
                                 onSubtaskOfChanged: panel.todoAddingSubtask = subtaskOf >= 0
                                 Component.onDestruction: {
@@ -306,6 +328,8 @@ FocusScope {
                                 todos: panel.todos
                                 project: panel.project
                                 deadlines: panel.deadlines
+                                timer: panel.timer
+                                onTold: message => panel.tell(message)
                                 active: column.picked
                                 open: panel.openColumn === column.index
                             }
@@ -338,11 +362,14 @@ FocusScope {
                 Layout.margins: theme.unit * 0.6
                 Layout.leftMargin: theme.unit * 1.4
                 text: {
+                    if (panel.notice !== "") {
+                        return panel.notice;
+                    }
                     if (panel.openColumn < 0) {
                         return "← →  pick     1 2 3  open     ↵  open     esc  close";
                     }
                     if (panel.openColumn === 1) {
-                        return "⇞ ⇟  views     ↑ ↓  pick     ↵  open or tick     ⌃E  rename or edit     ⌃D  deadline     ⌃W ⌃M  waiting someday     esc  back";
+                        return "⇞ ⇟  views     ↑ ↓  pick     ↵  open or tick     ⌃S  timer     ⌃E  rename or edit     ⌃D  deadline     ⌃W ⌃M  waiting someday     esc  back";
                     }
                     if (panel.openColumn === 2) {
                         return "deadlines:  12-08 title ↵ add   ↑↓ pick   ↵ tick   ⌃E edit   ⇧⌦ remove   ⇥ column   esc back";
@@ -356,7 +383,7 @@ FocusScope {
                     if (panel.todoAddingSubtask) {
                         return "↵  add subtask     esc  cancel";
                     }
-                    return "↵ tick   ⌃↵ add   ⇧↵ subtask   ⌃E edit   ⇧⌦ remove   ⌃Z undo   ⌃T today   ⌃H done   ⌥↑↓←→ move   ⌃←→ fold   ⇥ column   esc back";
+                    return "↵ tick   ⌃↵ add   ⇧↵ subtask   ⌃E edit   ⇧⌦ remove   ⌃Z undo   ⌃T today   ⌃S timer   ⌃H done   ⌥↑↓←→ move   ⌃←→ fold   ⇥ column   esc back";
                 }
                 color: theme.dim
                 font.family: theme.mono

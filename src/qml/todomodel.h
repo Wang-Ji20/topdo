@@ -67,6 +67,7 @@ class TodoModel : public QAbstractListModel {
         FoldableRole,  // whether it is a todo with subtasks
         FoldedRole,    // whether it is a folded todo or a folded group's line
         HiddenRole,    // how many todos a folded todo or group line stands for
+        ProjectRole,   // its group's project (format.md, rule 10), or empty: what Ctrl+S times
     };
     Q_ENUM(Role)
 

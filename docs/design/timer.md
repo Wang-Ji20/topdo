@@ -65,7 +65,7 @@ glance; seconds would make the file noisy.
 | Where | Key | Does |
 |---|---|---|
 | a project card | Ctrl+S | starts the timer on that project; on the running project, stops it |
-| a todo, in any todo list | Ctrl+S | starts the timer on the todo's first project, with the todo's title as the note; on that same session, stops it |
+| a todo, in any todo list | Ctrl+S | starts the timer on the todo's project, with the todo's title as the note; on that same session, stops it |
 | anywhere in the panel | Ctrl+Shift+S | stops the running timer |
 | the command line | `topdo timer start +AidWalk [note]` | starts |
 | | `topdo timer stop` | stops |
@@ -76,9 +76,11 @@ As every `topdo` command, the edits print nothing when they succeed
 ([cli.md](cli.md)).
 | an AI assistant | `timer_start`, `timer_stop`, `time_report` | see [mcp.md](mcp.md) |
 
-A todo's title is its text without the `+projects`, `@contexts` and
-tags, as the panel shows it. A todo without a project has no timer:
-Ctrl+S on it says so in the hint line.
+A todo's project is its group's: a top-level todo's first `+project`,
+and for a subtask its top-level todo's (format.md, rule 10). Its title is
+its text without the `+projects`, `@contexts` and tags, as the panel
+shows it. A todo without a project has no timer: Ctrl+S on it says so in
+the hint line.
 
 Ctrl+S is free in the panel (see widget.md) and reads as *start/stop*.
 Ctrl+Space was rejected: input methods such as fcitx take it.
@@ -221,10 +223,11 @@ The time line of a card (gtd.md) now shows the timer's sessions:
 
 ### A project's view
 
-The open project shows, above its todos, the hours per week for the
-last 8 weeks, one bar each, beside the done todos per week that the card
-already draws. Below them, the project's last sessions with their
-notes, as in the TIME section, with the same keys.
+The open project shows, above its todos, its time per week for the last
+8 weeks, one bar each in the project's colour, with this week's and the
+whole time. Below them, its last 5 sessions with their notes, latest
+first. The keys there belong to the project's todos; sessions are edited
+in the today column's TIME section.
 
 ## Where the logic lives
 

@@ -155,7 +155,7 @@ long term.
 - [ ] Deploy the Worker again (`npx wrangler deploy` in `worker/`), so that
       time.txt syncs.
 - [x] `TimerModel`; the badge shows the running timer.
-- [ ] The project column: Ctrl+S on cards and todos; the time on the cards.
+- [x] The project column: Ctrl+S on cards and todos; the time on the cards.
 - [ ] The today column: bands, the projects' summary, the TIME section,
       sessions from blocks.
 - [ ] A forgotten timer: away since, Ctrl+Enter.

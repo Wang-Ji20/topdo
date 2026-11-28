@@ -22,6 +22,12 @@ Item {
         path: "/nonexistent/topdo-test/ddl.txt"
     }
 
+    TimerModel {
+        id: timerModel
+
+        path: "/nonexistent/topdo-test/time.txt"
+    }
+
     TodoModel {
         id: todoModel
 
@@ -47,6 +53,7 @@ Item {
         todos: todoModel
         project: projectModel
         deadlines: deadlineModel
+        timer: timerModel
         day: fakeDay
         fullHeight: 800
     }
@@ -57,6 +64,7 @@ Item {
             todoModel.path = root.path;
             deadlineModel.path = Fixture.write("");
             projectModel.reviewPath = Fixture.write("");
+            timerModel.path = Fixture.write("");
             panel.open(-1);
             panel.forceActiveFocus();
         }
@@ -97,6 +105,36 @@ Item {
             verify(findChild(panel, "projectCards") !== null);
             keyClick(Qt.Key_Escape);
             compare(panel.openColumn, -1);
+        }
+
+        function test_ctrlSTimesTheHighlightedProject() {
+            keyClick(Qt.Key_2);
+            keyClick(Qt.Key_S, Qt.ControlModifier);
+            verify(timerModel.runs("AidWalk"));
+            verify(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}- \+AidWalk\n$/.test(Fixture.read(timerModel.path)), Fixture.read(timerModel.path));
+            const card = findChild(panel, "card-AidWalk");
+            verify(findChild(card, "timing").visible);
+            compare(findChild(card, "timeSpent").text, "0 min today · 0 min this week · 0 min in all");
+            keyClick(Qt.Key_S, Qt.ControlModifier);
+            verify(!timerModel.running, "the same key stops it");
+        }
+
+        function test_ctrlSOnATodoTimesItsProjectWithItsTitle() {
+            keyClick(Qt.Key_2);
+            keyClick(Qt.Key_Return); // opens AidWalk
+            keyClick(Qt.Key_Down); // Write discussion, a step of Paper
+            keyClick(Qt.Key_S, Qt.ControlModifier);
+            verify(timerModel.runs("AidWalk", "Write discussion"));
+            keyClick(Qt.Key_S, Qt.ShiftModifier | Qt.ControlModifier);
+            verify(!timerModel.running, "Ctrl+Shift+S stops it");
+        }
+
+        function test_aTodoWithoutAProjectHasNoTimer() {
+            todoModel.path = Fixture.write("Buy milk\n");
+            keyClick(Qt.Key_1);
+            keyClick(Qt.Key_S, Qt.ControlModifier);
+            verify(!timerModel.running);
+            compare(panel.notice, "no timer for a todo without a +project");
         }
 
         function test_pageDownStepsThroughTheViews() {

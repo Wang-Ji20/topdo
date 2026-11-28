@@ -16,6 +16,7 @@ FocusScope {
     required property Style style
     required property ProjectModel project
     required property DeadlineModel deadlines
+    required property TimerModel timer
     property int highlight: 0
     // What the input line does: "new" (open a project of that name), "rename" or "deadline".
     property string mode: "new"
@@ -113,6 +114,8 @@ FocusScope {
                         cards.startRename();
                     } else if (ctrl && event.key === Qt.Key_D) {
                         cards.startDeadline();
+                    } else if (ctrl && (event.modifiers & Qt.ShiftModifier) === 0 && event.key === Qt.Key_S && cards.current) {
+                        cards.timer.toggle(cards.current.name);
                     } else if (event.key === Qt.Key_Escape && (cards.mode !== "new" || input.text !== "")) {
                         cards.cancel();
                     } else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && input.text !== "") {
@@ -173,6 +176,9 @@ FocusScope {
                 readonly property bool hasDeadline: deadline.title !== undefined
                 readonly property int open: modelData.total - modelData.done
                 readonly property int most: Math.max(1, ...modelData.weeks)
+                // The timer's time on the project, or null without a session.
+                readonly property var times: cards.timer.projectTimes[modelData.name] ?? null
+                readonly property bool timing: cards.timer.running && cards.timer.runningProject === modelData.name
 
                 objectName: "card-" + modelData.name
                 width: ListView.view.width
@@ -287,12 +293,35 @@ FocusScope {
                             font.family: cards.style.mono
                             font.pixelSize: cards.style.unit * 0.55
                         }
+                    }
 
-                        // Time spent, from the window titles that name the project.
+                    // Time spent: the timer's sessions, or without any the window titles that
+                    // name the project, marked as a guess.
+                    RowLayout {
+                        Layout.fillWidth: true
+                        visible: card.times !== null || card.modelData.weekSeconds !== undefined
+                        spacing: cards.style.unit * 0.6
+
+                        Text {
+                            objectName: "timing"
+                            visible: card.timing
+                            text: `▶ ${cards.style.clock(cards.timer.runningMinutes)}`
+                            color: cards.timer.overdue ? cards.style.late : cards.style.projectColour(cards.timer.hue(card.modelData.name))
+                            font.family: cards.style.mono
+                            font.pixelSize: cards.style.unit * 0.6
+                        }
+
                         Text {
                             objectName: "timeSpent"
-                            visible: card.modelData.weekSeconds !== undefined
-                            text: visible ? `${cards.style.duration(card.modelData.weekSeconds)} this week · ${cards.style.duration(card.modelData.todaySeconds)} today` : ""
+                            Layout.fillWidth: true
+                            text: {
+                                const d = minutes => cards.style.duration(minutes * 60);
+                                if (card.times) {
+                                    return `${d(card.times.today)} today · ${d(card.times.week)} this week · ${d(card.times.all)} in all`;
+                                }
+                                return card.modelData.weekSeconds === undefined ? "" : `~${cards.style.duration(card.modelData.weekSeconds)} this week, from window titles`;
+                            }
+                            elide: Text.ElideRight
                             color: cards.style.mid
                             font.family: cards.style.mono
                             font.pixelSize: cards.style.unit * 0.55

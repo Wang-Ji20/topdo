@@ -14,6 +14,7 @@ FocusScope {
 
     required property Style style
     required property TodoModel todos
+    required property TimerModel timer
     // The highlighted row: a todo of the list, or, one past them, the add row.
     property int highlight: 0
     // The number of the todo being edited in the input line, or -1.
@@ -44,6 +45,9 @@ FocusScope {
             [Qt.Key_Right]: TodoModel.Direction.In,
             [Qt.Key_Left]: TodoModel.Direction.Out
         })
+
+    // A message for the panel's hint line.
+    signal told(string message)
 
     function roleAt(row: int, role: int): var {
         return column.todos.data(column.todos.index(row, 0), role);
@@ -176,6 +180,20 @@ FocusScope {
         if (column.onTodo()) {
             column.todos.togglePlanned(column.roleAt(column.highlight, TodoModel.NumberRole));
         }
+    }
+
+    // Ctrl+S: starts the timer on the highlighted todo's project, with its title as the note, or
+    // stops it on that same todo. See docs/design/timer.md.
+    function toggleTimer() {
+        if (!column.onTodo()) {
+            return;
+        }
+        const project = column.roleAt(column.highlight, TodoModel.ProjectRole);
+        if (project === "") {
+            column.told("no timer for a todo without a +project");
+            return;
+        }
+        column.timer.toggle(project, column.roleAt(column.highlight, TodoModel.TitleRole));
     }
 
     // Ctrl+W and Ctrl+M: sorts the highlighted todo into Waiting for, or Someday/Maybe, and back.
@@ -323,6 +341,8 @@ FocusScope {
                             column.move(0);
                         } else if (ctrl && event.key === Qt.Key_T) {
                             column.togglePlanned();
+                        } else if (ctrl && !shift && event.key === Qt.Key_S) {
+                            column.toggleTimer();
                         } else if (ctrl && event.key === Qt.Key_W) {
                             column.toggleWaiting();
                         } else if (ctrl && event.key === Qt.Key_M) {

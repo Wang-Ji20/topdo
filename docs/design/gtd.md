@@ -126,10 +126,12 @@ progress:
 - **Progress over time:** a bar per week for the last 8 weeks, the
   number of the project's todos done that week (completion dates, as
   the done dots count them), and the days since the last one.
-- **Time spent:** today and this week, from ActivityWatch: the active
-  time of blocks whose window title contains the project's name,
-  ignoring case (`CVPR2027_AidWalk - Overleaf` counts for `AidWalk`).
-  Without ActivityWatch the line is left out.
+- **Time spent:** today, this week and in all, from the timer's
+  sessions ([timer.md](timer.md#the-cards)). A project without a session
+  shows a guess from ActivityWatch instead, `~4 h 10 this week, from
+  window titles`: the active time of blocks whose window title contains
+  the project's name, ignoring case (`CVPR2027_AidWalk - Overleaf`
+  counts for `AidWalk`). Without either the line is left out.
 - **Next action**, or `stalled` in the warning colour.
 
 Keys on the cards:
@@ -141,6 +143,7 @@ Keys on the cards:
 | Esc | in a project, back to the cards |
 | Ctrl+E | renames the project: the input line holds `+Name`; Enter writes the new name |
 | Ctrl+D | sets a deadline: the input line holds ` +Name`; type `12-08 CVPR` before it, Enter adds it to `ddl.txt` |
+| Ctrl+S | starts the timer on the project, or stops it ([timer.md](timer.md)) |
 | typing, Enter | a new project: opens the empty view of that name; its first todo creates it |
 
 A **rename** replaces the project word `+Old` with `+New` on every line

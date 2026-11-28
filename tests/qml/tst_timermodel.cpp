@@ -105,9 +105,29 @@ class TestTimerModel : public QObject {
         QCOMPARE(projects.size(), 2);
         QCOMPARE(projects.at(0).toMap().value("project").toString(), QString("AidWalk"));
         QCOMPARE(projects.at(0).toMap().value("minutes").toInt(), 95 + 45 + 84);
-        QCOMPARE(fixture.model.minutes("topdo", "2026-11-23", "2026-11-29"), 40);
-        QVERIFY(fixture.model.timed("topdo"));
-        QVERIFY(!fixture.model.timed("Other"));
+    }
+
+    void sumsEachProject() {
+        const Fixture fixture(example() + "2026-11-23 10:00-12:00 +topdo\n" // Monday
+                              + "2026-11-20 10:00-11:00 +topdo last week\n");
+
+        const QVariantMap topdo = fixture.model.projectTimes().value("topdo").toMap();
+
+        QCOMPARE(topdo.value("today").toInt(), 40);
+        QCOMPARE(topdo.value("week").toInt(), 160);
+        QCOMPARE(topdo.value("all").toInt(), 220);
+        const QVariantList weeks = topdo.value("weeks").toList();
+        QCOMPARE(weeks.size(), 8);
+        QCOMPARE(weeks.at(7).toInt(), 160);
+        QCOMPARE(weeks.at(6).toInt(), 60);
+        const QVariantList recent = topdo.value("recent").toList();
+        QCOMPARE(recent.size(), 3);
+        QCOMPARE(recent.at(0).toMap().value("note").toString(), QString("sync bug"));
+        QCOMPARE(recent.at(2).toMap().value("start").toString(), QString("10:00"));
+        QCOMPARE(recent.at(2).toMap().value("minutes").toInt(), 60);
+        const QVariantMap aidWalk = fixture.model.projectTimes().value("AidWalk").toMap();
+        QCOMPARE(aidWalk.value("recent").toList().at(0).toMap().value("end").toString(), QString());
+        QVERIFY(!fixture.model.projectTimes().contains("Other"));
     }
 
     void startsAndStops() {

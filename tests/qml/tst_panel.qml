@@ -14,6 +14,12 @@ Item {
         path: "/nonexistent/topdo-test/ddl.txt"
     }
 
+    TimerModel {
+        id: timerModel
+
+        path: "/nonexistent/topdo-test/time.txt"
+    }
+
     TodoModel {
         id: todoModel
 
@@ -38,6 +44,7 @@ Item {
         todos: todoModel
         project: projectModel
         deadlines: deadlineModel
+        timer: timerModel
         day: fakeDay
         fullHeight: 800
     }

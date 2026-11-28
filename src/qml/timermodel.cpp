@@ -44,6 +44,76 @@ bool sameRows(const QList<Piece> &a, const QList<Piece> &b) {
     });
 }
 
+QString clockOf(int minute) {
+    return QTime(minute / 60, minute % 60).toString(QStringLiteral("HH:mm"));
+}
+
+// A project's last sessions, the latest first, for its view in the project column.
+QVariantList
+recentOf(const QList<Session> &sessions, const QList<Piece> &pieces, const QString &project) {
+    constexpr qsizetype Recent = 5;
+    QList<qsizetype> found;
+    for (qsizetype i = 0; i < sessions.size(); ++i) {
+        if (sessions.at(i).project == project) {
+            found.append(i);
+        }
+    }
+    std::ranges::sort(found, std::ranges::greater{}, [&sessions](qsizetype i) {
+        return std::pair(sessions.at(i).date, sessions.at(i).start);
+    });
+    QVariantList recent;
+    for (const qsizetype i : found.first(std::min(Recent, found.size()))) {
+        const Session &session = sessions.at(i);
+        int minutes = 0;
+        for (const Piece &piece : pieces) {
+            minutes += piece.session == i ? piece.end - piece.start : 0;
+        }
+        recent.append(QVariantMap{
+            {QStringLiteral("day"), session.date.toString(QStringLiteral("ddd d"))},
+            {QStringLiteral("start"), clockOf(session.start)},
+            {QStringLiteral("end"), session.end ? clockOf(*session.end) : QString()},
+            {QStringLiteral("minutes"), minutes},
+            {QStringLiteral("note"), session.note},
+        });
+    }
+    return recent;
+}
+
+// The minutes of a project in each of the last `count` weeks, from Monday, this one last.
+QVariantList weeksOf(const QList<Piece> &pieces, QDate today, int count) {
+    const QDate monday = today.addDays(1 - today.dayOfWeek());
+    QVariantList weeks;
+    for (int week = count - 1; week >= 0; --week) {
+        const QDate start = monday.addDays(-7L * week);
+        weeks.append(minutesIn(pieces, start, start.addDays(6)));
+    }
+    return weeks;
+}
+
+// TimerModel::projectTimes.
+QVariantMap
+timesOf(const QList<Session> &sessions, const QList<Piece> &pieces, const QDateTime &now) {
+    constexpr int Weeks = 8;
+    const QDate today = now.date();
+    const QDate monday = today.addDays(1 - today.dayOfWeek());
+    QVariantMap times;
+    for (const Session &session : sessions) {
+        if (times.contains(session.project)) {
+            continue;
+        }
+        const QList<Piece> own = piecesOf(sessions, pieces, session.project);
+        times.insert(session.project,
+                     QVariantMap{
+                         {QStringLiteral("today"), minutesIn(own, today, today)},
+                         {QStringLiteral("week"), minutesIn(own, monday, today)},
+                         {QStringLiteral("all"), minutesIn(own, QDate(1, 1, 1), today)},
+                         {QStringLiteral("weeks"), weeksOf(own, today, Weeks)},
+                         {QStringLiteral("recent"), recentOf(sessions, pieces, session.project)},
+                     });
+    }
+    return times;
+}
+
 } // namespace
 
 TimerModel::TimerModel(QObject *parent)
@@ -141,11 +211,7 @@ QString TimerModel::runningNote() const {
 }
 
 QString TimerModel::runningSince() const {
-    if (!m_running) {
-        return {};
-    }
-    const int start = m_sessions.at(*m_running).start;
-    return QTime(start / 60, start % 60).toString(QStringLiteral("HH:mm"));
+    return m_running ? clockOf(m_sessions.at(*m_running).start) : QString();
 }
 
 int TimerModel::runningMinutes() const {
@@ -249,17 +315,6 @@ void TimerModel::undo() {
     });
 }
 
-int TimerModel::minutes(const QString &project, const QString &from, const QString &to) const {
-    const QDate first = QDate::fromString(from, Qt::ISODate);
-    const QDate last = QDate::fromString(to, Qt::ISODate);
-    return minutesIn(piecesOf(m_sessions, m_pieces, project), first, last);
-}
-
-bool TimerModel::timed(const QString &project) const {
-    return std::ranges::any_of(m_sessions,
-                               [&project](const Session &s) { return s.project == project; });
-}
-
 double TimerModel::hue(const QString &project) const { return projectHue(project); }
 
 void TimerModel::reload() {
@@ -287,6 +342,7 @@ void TimerModel::refresh() {
     m_pieces = sessionPieces(m_sessions, m_now);
     m_overlapping = overlappingSessions(m_pieces);
     m_running = runningSession(m_sessions);
+    m_projectTimes = timesOf(m_sessions, m_pieces, m_now);
     QList<Piece> rows;
     std::ranges::copy_if(m_pieces, std::back_inserter(rows), [this](const Piece &piece) {
         return piece.date == m_day;

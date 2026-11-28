@@ -19,6 +19,7 @@ FocusScope {
     required property TodoModel todos
     required property ProjectModel project
     required property DeadlineModel deadlines
+    required property TimerModel timer
     property bool active: false
     property bool open: false
     // The open view: an index into `views`, and the project opened from the cards, or empty.
@@ -69,6 +70,12 @@ FocusScope {
     // The project the column at rest shows: the first card.
     readonly property var focal: project.cards.length > 0 ? project.cards[0] : null
     readonly property var focalDeadline: focal && focal.deadline.title !== undefined ? focal.deadline : null
+    // The timer's time on the focal project and on the opened one, or null without a session.
+    readonly property var focalTimes: focal ? timer.projectTimes[focal.name] ?? null : null
+    readonly property var openedTimes: timer.projectTimes[opened] ?? null
+
+    // A message for the panel's hint line.
+    signal told(string message)
 
     function stepView(by: int) {
         column.show((column.view + by + column.views.length) % column.views.length);
@@ -269,9 +276,11 @@ FocusScope {
             font.pixelSize: column.style.unit * 0.55
         }
 
+        // This week's time on the focal project: the timer's, or the window titles' guess.
         Text {
-            visible: column.focal !== null && column.focal.weekSeconds !== undefined
-            text: visible ? `${column.style.duration(column.focal.weekSeconds)} on ${column.focal.name} this week` : ""
+            objectName: "focalTime"
+            visible: column.focalTimes !== null || (column.focal !== null && column.focal.weekSeconds !== undefined)
+            text: !visible ? "" : column.focalTimes ? `${column.style.duration(column.focalTimes.week * 60)} on ${column.focal.name} this week` : `~${column.style.duration(column.focal.weekSeconds)} on ${column.focal.name} this week`
             color: column.style.dim
             font.family: column.style.mono
             font.pixelSize: column.style.unit * 0.55
@@ -339,6 +348,15 @@ FocusScope {
             }
         }
 
+        // An opened project's time: hours per week, the last 8, and its last sessions.
+        ProjectTime {
+            Layout.fillWidth: true
+            visible: column.opened !== "" && column.openedTimes !== null
+            style: column.style
+            times: column.openedTimes
+            hue: column.timer.hue(column.opened)
+        }
+
         Loader {
             id: content
 
@@ -359,6 +377,7 @@ FocusScope {
             style: column.style
             project: column.project
             deadlines: column.deadlines
+            timer: column.timer
             onOpened: name => column.openProject(name)
         }
     }
@@ -386,6 +405,8 @@ FocusScope {
             focus: true
             style: column.style
             todos: viewTodos
+            timer: column.timer
+            onTold: message => column.told(message)
         }
     }
 }

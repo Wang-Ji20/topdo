@@ -32,6 +32,12 @@ Window {
         color: "#2e3440"
     }
 
+    TimerModel {
+        id: timerModel
+
+        path: todoModel.path.replace(/[^/]*$/, "time.txt")
+    }
+
     TodoModel {
         id: todoModel
 
@@ -75,6 +81,7 @@ Window {
         todos: todoModel
         project: projectModel
         deadlines: deadlineModel
+        timer: timerModel
         day: fakeDay
         fullHeight: 640
         onCloseRequested: Qt.quit()

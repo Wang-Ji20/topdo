@@ -119,6 +119,7 @@ PlasmoidItem {
             todos: todoModel
             project: projectModel
             deadlines: deadlineModel
+            timer: timerModel
             day: todayModel
             fullHeight: Plasmoid.containment.availableScreenRect.height - Kirigami.Units.gridUnit * 2
             onCloseRequested: panel.visible = false
