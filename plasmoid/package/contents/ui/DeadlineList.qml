@@ -20,6 +20,9 @@ FocusScope {
     // Whether the last Enter found no date and title to read.
     property bool unreadable: false
 
+    // ↑ on the input line: the TIME section above takes the keys.
+    signal leftUp
+
     function roleAt(row: int, role: int): var {
         return list.deadlines.data(list.deadlines.index(row, 0), role);
     }
@@ -35,7 +38,17 @@ FocusScope {
     }
 
     function move(by: int) {
+        if (by < 0 && list.highlight < 0) {
+            list.leftUp();
+            return;
+        }
         list.highlight = Math.max(-1, Math.min(list.highlight + by, list.deadlines.rowCount() - 1));
+    }
+
+    // Comes in from the TIME section above, on the input line.
+    function enterFromAbove() {
+        list.highlight = -1;
+        input.forceActiveFocus();
     }
 
     // Enter: adds or saves what is typed, or ticks the highlighted deadline.

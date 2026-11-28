@@ -163,9 +163,11 @@ the app bars are the blocks' legend.
 
 ### Adding a session by hand
 
-A TIME section, at the end of the open today column, lists the shown
-day's sessions with an input line of its own, as the DEADLINES section
-does ([deadlines.md](deadlines.md#in-the-panel)):
+A TIME section, right above the DEADLINES section of the open today
+column, lists the shown day's sessions with an input line of its own, as
+DEADLINES does ([deadlines.md](deadlines.md#in-the-panel)). ↑ on the
+deadline input moves into it, on its last session; ↓ past its last
+session moves back:
 
 ```
 TIME
@@ -182,7 +184,7 @@ TIME
   yesterday. `9:30` is written `09:30`. Without an end, `9:30- +AidWalk`
   starts a timer that has run since 9:30, for when you forgot to press.
 - ↑ ↓ pick a session; Ctrl+E edits it in the input line; Shift+Delete
-  removes it; Ctrl+Z undoes.
+  removes it; Ctrl+Z puts the last removed one back.
 - A session that overlaps another one shows its times in the warning
   colour: the day's sum counts that time twice.
 - **From the blocks:** a click on a block in the actual lane puts its

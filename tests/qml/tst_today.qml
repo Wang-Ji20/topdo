@@ -178,7 +178,7 @@ Item {
     TimerModel {
         id: timerModel
 
-        path: Fixture.write("2026-11-21 09:30-11:05 +AidWalk\n2026-11-21 14:10- +topdo sync bug\n")
+        path: Fixture.write("")
         day: "2026-11-21"
         now: root.at(14, 30)
     }
@@ -231,6 +231,7 @@ Item {
         }
 
         function test_drawsTheTimerAsBands() {
+            timerModel.path = Fixture.write("2026-11-21 09:30-11:05 +AidWalk\n2026-11-21 14:10- +topdo sync bug\n");
             column.open = true;
             waitForRendering(column);
             const view = findChild(column, "dayView");
@@ -240,6 +241,52 @@ Item {
             const topdo = findChild(view, "band-topdo");
             compare(findChild(topdo, "bandLabel").text, "topdo ▶", "running");
             compare(findChild(column, "projectsToday").text, "PROJECTS TODAY  1 h 55");
+            column.open = false;
+        }
+
+        function test_addsAndRemovesSessionsInTheTimeSection() {
+            timerModel.path = Fixture.write("2026-11-21 09:30-11:05 +AidWalk\n");
+            column.open = true;
+            waitForRendering(column);
+            findChild(column, "deadlineInput").forceActiveFocus();
+            keyClick(Qt.Key_Up); // into the TIME section, on its last session
+            const input = findChild(column, "sessionInput");
+            verify(input.activeFocus);
+            for (const character of "10:00-10:30 +topdo") {
+                keyClick(character);
+            }
+            keyClick(Qt.Key_Return);
+            compare(input.text, "");
+            compare(Fixture.read(timerModel.path), "2026-11-21 09:30-11:05 +AidWalk\n2026-11-21 10:00-10:30 +topdo\n");
+            const times = findChild(findChild(column, "session-1"), "times");
+            compare(times.color, style.late, "over the AidWalk session");
+            findChild(column, "sessionList").highlight = 1;
+            keyClick(Qt.Key_Delete, Qt.ShiftModifier);
+            compare(Fixture.read(timerModel.path), "2026-11-21 09:30-11:05 +AidWalk\n");
+            keyClick(Qt.Key_Z, Qt.ControlModifier);
+            compare(timerModel.rowCount(), 2, "Ctrl+Z puts it back");
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Down);
+            verify(findChild(column, "deadlineInput").activeFocus, "on down to the deadlines");
+            column.open = false;
+        }
+
+        function test_aClickOnABlockTakesItsTimes() {
+            timerModel.path = Fixture.write("");
+            column.open = true;
+            waitForRendering(column);
+            const list = findChild(column, "sessionList");
+            const input = findChild(column, "sessionInput");
+            mouseClick(findChild(findChild(column, "dayView"), "block-Konsole"), 2, 2);
+            compare(input.text, "09:00-11:20 +", "a real click on a block");
+            list.takeTimes(600, 690, false);
+            compare(input.text, "10:00-11:30 +");
+            keyClick("t");
+            list.takeTimes(570, 600, true);
+            compare(input.text, "09:30-11:30 +t", "Shift widens and keeps the words");
+            list.takeTimes(840, 870, false);
+            compare(input.text, "14:00-14:30 +", "a plain click starts again");
+            input.clear();
             column.open = false;
         }
 

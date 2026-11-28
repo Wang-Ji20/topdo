@@ -373,7 +373,7 @@ FocusScope {
                         return "⇞ ⇟  views     ↑ ↓  pick     ↵  open or tick     ⌃S  timer     ⌃E  rename or edit     ⌃D  deadline     ⌃W ⌃M  waiting someday     esc  back";
                     }
                     if (panel.openColumn === 2) {
-                        return "deadlines:  12-08 title ↵ add   ↑↓ pick   ↵ tick   ⌃E edit   ⇧⌦ remove   ⇥ column   esc back";
+                        return "12-08 title ↵ deadline   9:30-11:05 +project ↵ time (↑ from deadlines)   ↑↓ pick   ⌃E edit   ⇧⌦ remove   ⇞⇟ day   ⇥ column   esc back";
                     }
                     if (panel.openColumn !== 0) {
                         return "← → ⇥  other columns     esc  back";

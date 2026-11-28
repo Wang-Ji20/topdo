@@ -156,7 +156,7 @@ long term.
       time.txt syncs.
 - [x] `TimerModel`; the badge shows the running timer.
 - [x] The project column: Ctrl+S on cards and todos; the time on the cards.
-- [ ] The today column: bands, the projects' summary, the TIME section,
+- [x] The today column: bands, the projects' summary, the TIME section,
       sessions from blocks.
 - [ ] A forgotten timer: away since, Ctrl+Enter.
 - [ ] `topdo mcp`: `timer_start`, `timer_stop`, `time_report`.

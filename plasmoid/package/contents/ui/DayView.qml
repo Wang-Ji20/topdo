@@ -18,6 +18,11 @@ Flickable {
     // The timer, on the shown day: its sessions are bands behind the blocks. None in tests that
     // don't need it.
     property TimerModel timer: null
+
+    // A click on a block, with its times in minutes since the day's midnight, and whether Shift
+    // was down; a click on a band, with its session's number.
+    signal blockClicked(int start, int end, bool widen)
+    signal bandClicked(int number)
     readonly property real minHourHeight: style.unit * 2.6
     readonly property real bandHeight: style.unit * 1.3
     readonly property real rulerWidth: style.unit * 2.2
@@ -200,6 +205,7 @@ Flickable {
             Rectangle {
                 id: session
 
+                required property int number
                 required property string project
                 required property int start
                 required property int end
@@ -241,6 +247,11 @@ Flickable {
                     font.family: view.style.mono
                     font.pixelSize: view.style.unit * 0.5
                 }
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: view.bandClicked(session.number)
+                }
             }
         }
 
@@ -270,6 +281,15 @@ Flickable {
                     height: parent.height
                     radius: parent.radius
                     color: view.style.appColour(actual.modelData.colour)
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: mouse => {
+                        const start = Math.round(view.hourOf(actual.modelData.start) * 60);
+                        const end = Math.round(view.hourOf(actual.modelData.end) * 60);
+                        view.blockClicked(start, end, (mouse.modifiers & Qt.ShiftModifier) !== 0);
+                    }
                 }
 
                 Text {

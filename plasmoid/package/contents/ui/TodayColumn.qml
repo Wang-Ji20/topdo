@@ -275,6 +275,8 @@ ColumnLayout {
                 day: today.day
                 timed: today.shownTimed
                 timer: today.timer
+                onBlockClicked: (start, end, widen) => sessionList.takeTimes(start, end, widen)
+                onBandClicked: number => sessionList.pick(number)
             }
         }
 
@@ -440,11 +442,24 @@ ColumnLayout {
                     }
                 }
 
+                SessionList {
+                    id: sessionList
+
+                    objectName: "sessionList"
+                    Layout.fillWidth: true
+                    style: today.style
+                    timer: today.timer
+                    onLeftDown: deadlineList.enterFromAbove()
+                }
+
                 DeadlineList {
+                    id: deadlineList
+
                     Layout.fillWidth: true
                     focus: true
                     style: today.style
                     deadlines: today.deadlines
+                    onLeftUp: sessionList.enterFromBelow()
                 }
 
                 SectionLabel {
