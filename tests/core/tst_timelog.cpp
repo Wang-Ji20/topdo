@@ -222,10 +222,21 @@ class TestTimelog : public QObject {
         QCOMPARE(topdo::parseSessionInput("  9:30-11:05  +AidWalk reading ", today()), expected);
         QCOMPARE(topdo::sessionLine(expected), QString("2026-11-28 09:30-11:05 +AidWalk reading"));
         QCOMPARE(dated, QDate(2026, 11, 20));
-        QCOMPARE(topdo::parseSessionInput("9:30- +AidWalk", today()), std::nullopt);
+        QCOMPARE(topdo::parseSessionInput("9:30- +AidWalk", today()),
+                 (SessionInput{.date = today(),
+                               .start = 570,
+                               .end = std::nullopt,
+                               .project = "AidWalk",
+                               .note = ""}));
         QCOMPARE(topdo::parseSessionInput("9:30-11:05", today()), std::nullopt);
         QCOMPARE(topdo::parseSessionInput("11:05-9:30 +AidWalk", today()), std::nullopt);
         QCOMPARE(topdo::parseSessionInput("", today()), std::nullopt);
+    }
+
+    void aProjectKeepsItsHue() {
+        QCOMPARE(topdo::projectHue("AidWalk"), topdo::projectHue("AidWalk"));
+        QVERIFY(topdo::projectHue("AidWalk") != topdo::projectHue("topdo"));
+        QVERIFY(topdo::projectHue("中文") >= 0 && topdo::projectHue("中文") < 1);
     }
 
     void writesLengths() {

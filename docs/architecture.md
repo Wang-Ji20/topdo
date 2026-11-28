@@ -168,6 +168,11 @@ logic of their own:
   the pace it needs, and, with `trackTime`, the time spent on it today and
   this week from the window titles ActivityWatch saw), the sizes of the
   GTD lists, and renaming a project in todo.txt and ddl.txt.
+  `TimerModel` reads `time.txt`: the running session for the badge, the
+  shown day's pieces as rows with the time per project, a project's
+  minutes over a range of days, and `start`, `stop`, `toggle`, `add`,
+  `change`, `remove` and `undo` through the store. Its clock checks for a
+  new minute every 10 seconds.
   `TodayModel` offers today's events from `AkonadiCalendar`, the next
   one and its countdown, and the first event of the coming days. For the
   open column it holds a shown day (today until stepped): its events,

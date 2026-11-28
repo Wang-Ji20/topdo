@@ -296,7 +296,7 @@ std::optional<SessionInput> parseSessionInput(const QString &text, QDate day) {
     if (words.isEmpty()) {
         return std::nullopt;
     }
-    const std::optional<Times> times = timesOf(words.first(), true, false);
+    const std::optional<Times> times = timesOf(words.first(), true, true);
     const std::optional<ProjectNote> rest = projectAndNote(words.sliced(1));
     if (!times || !rest) {
         return std::nullopt;
@@ -308,6 +308,15 @@ std::optional<SessionInput> parseSessionInput(const QString &text, QDate day) {
         .project = rest->project,
         .note = rest->note,
     };
+}
+
+double projectHue(const QString &project) {
+    // FNV-1a over the UTF-8 bytes: simple, and the same everywhere, unlike qHash, which is seeded.
+    quint32 hash = 2166136261U;
+    for (const char byte : project.toUtf8()) {
+        hash = (hash ^ static_cast<quint8>(byte)) * 16777619U;
+    }
+    return static_cast<double>(hash % 360) / 360;
 }
 
 QString clockLength(int minutes) {

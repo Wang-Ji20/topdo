@@ -58,6 +58,10 @@ add_executable(tst_deadlinemodel qml/tst_deadlinemodel.cpp)
 target_link_libraries(tst_deadlinemodel PRIVATE topdoqml Qt6::Test)
 add_test(NAME tst_deadlinemodel COMMAND tst_deadlinemodel)
 
+add_executable(tst_timermodel qml/tst_timermodel.cpp)
+target_link_libraries(tst_timermodel PRIVATE topdoqml Qt6::Test)
+add_test(NAME tst_timermodel COMMAND tst_timermodel)
+
 add_executable(tst_syncobject qml/tst_syncobject.cpp)
 target_link_libraries(tst_syncobject PRIVATE topdoqml topdotestsupport Qt6::Test)
 add_test(NAME tst_syncobject COMMAND tst_syncobject)

@@ -154,7 +154,7 @@ long term.
 - [x] Sync `time.txt`; the Worker learns the third file.
 - [ ] Deploy the Worker again (`npx wrangler deploy` in `worker/`), so that
       time.txt syncs.
-- [ ] `TimerModel`; the badge shows the running timer.
+- [x] `TimerModel`; the badge shows the running timer.
 - [ ] The project column: Ctrl+S on cards and todos; the time on the cards.
 - [ ] The today column: bands, the projects' summary, the TIME section,
       sessions from blocks.

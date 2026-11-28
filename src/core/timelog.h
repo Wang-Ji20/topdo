@@ -99,9 +99,12 @@ struct SessionInput {
 QString sessionLine(const SessionInput &input);
 
 // A typed session: an optional date YYYY-MM-DD (otherwise `day`), start and end as H:MM or HH:MM
-// joined by "-", then the words with a +project. Nothing if a part is missing or the times break
-// rule 3.
+// joined by "-", then the words with a +project. Without an end, "9:30-", a running session: a
+// timer started back then. Nothing if a part is missing or the times break rule 3.
 std::optional<SessionInput> parseSessionInput(const QString &text, QDate day);
+
+// The hue of a project's colour, from 0 to 1: the same for a name on every device and every day.
+double projectHue(const QString &project);
 
 // "1:24": a running timer's length on the badge.
 QString clockLength(int minutes);

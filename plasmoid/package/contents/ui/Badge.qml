@@ -13,6 +13,8 @@ Item {
     id: badge
 
     required property TodoModel todos
+    // The timer, for the running session; none in tests that don't need it.
+    property TimerModel timer: null
     // The day's next event, as "15:00 Review"; empty for none.
     property string event: ""
     // Sync's state: "off", "syncing", "synced", "offline" or "failed". Only trouble shows.
@@ -46,6 +48,13 @@ Item {
     Component.onCompleted: centre()
     onWidthChanged: centre()
     Window.onWidthChanged: centre()
+
+    // The bar follows the Plasma theme, whatever the panel's theme.
+    Style {
+        id: look
+
+        theme: "plasma"
+    }
 
     // The metal edge: a gradient that is light at the top and darker below, under the fill.
     Rectangle {
@@ -132,6 +141,16 @@ Item {
                 color: badge.syncState === "failed" ? Kirigami.Theme.negativeTextColor : badge.withAlpha(Kirigami.Theme.textColor, 0.7)
                 font.family: "JetBrains Mono"
                 font.pointSize: Kirigami.Theme.smallFont.pointSize
+            }
+
+            // The running timer: a play mark, the project and its time, in the project's colour;
+            // in the warning colour once it has run 4 hours.
+            Text {
+                objectName: "timer"
+                visible: badge.timer?.running ?? false
+                text: badge.timer ? `▶ ${badge.timer.runningProject} ${look.clock(badge.timer.runningMinutes)}` : ""
+                color: badge.timer?.overdue ? Kirigami.Theme.negativeTextColor : look.projectColour(badge.timer?.hue(badge.timer.runningProject) ?? 0)
+                font.family: "JetBrains Mono"
             }
 
             Rectangle {

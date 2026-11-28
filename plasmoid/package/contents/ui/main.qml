@@ -16,8 +16,9 @@ PlasmoidItem {
 
     fullRepresentation: Badge {
         todos: todoModel
-        // Trouble with either file shows: a failure before being offline.
-        syncState: [sync.state, ddlSync.state].includes("failed") ? "failed" : [sync.state, ddlSync.state].includes("offline") ? "offline" : sync.state
+        timer: timerModel
+        // Trouble with any file shows: a failure before being offline.
+        syncState: [sync.state, ddlSync.state, timeSync.state].includes("failed") ? "failed" : [sync.state, ddlSync.state, timeSync.state].includes("offline") ? "offline" : sync.state
         event: {
             const next = todayModel.next >= 0 ? todayModel.events[todayModel.next] : null;
             return next ? `${Qt.formatTime(next.start, "HH:mm")} ${next.title}` : "";
@@ -34,8 +35,13 @@ PlasmoidItem {
         id: deadlineModel
     }
 
-    // Keeps the todo file and the deadlines in sync with the server in topdo.conf, if there is
-    // one.
+    // The timer: time.txt beside todo.txt.
+    TimerModel {
+        id: timerModel
+    }
+
+    // Keeps the todo file, the deadlines and the timer in sync with the server in topdo.conf, if
+    // there is one.
     Sync {
         id: sync
 
@@ -46,6 +52,12 @@ PlasmoidItem {
         id: ddlSync
 
         path: deadlineModel.path
+    }
+
+    Sync {
+        id: timeSync
+
+        path: timerModel.path
     }
 
     // Today's events from the KDE calendar, for the today column and the badge.

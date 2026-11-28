@@ -40,6 +40,19 @@ QtObject {
         return Qt.hsla(hue, saturation, lightness, 1);
     }
 
+    // A project's colour from its hue (TimerModel.hue()): the same on every day and device, with
+    // the accent's saturation and lightness as the app colours have. See docs/design/timer.md.
+    function projectColour(hue: real): color {
+        const saturation = Math.max(0.45, Math.min(0.75, accent.hslSaturation));
+        const lightness = Math.max(0.4, Math.min(0.6, accent.hslLightness));
+        return Qt.hsla(hue, saturation, lightness, 1);
+    }
+
+    // "1:24": a running timer on the badge and the cards.
+    function clock(minutes: int): string {
+        return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+    }
+
     // "3 h 02", "18 min".
     function duration(seconds: real): string {
         const minutes = Math.round(seconds / 60);

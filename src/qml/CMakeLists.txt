@@ -10,6 +10,8 @@ set(TOPDO_QML_SOURCES
     projectmodel.h
     sync.cpp
     sync.h
+    timermodel.cpp
+    timermodel.h
     todomodel.cpp
     todomodel.h
 )

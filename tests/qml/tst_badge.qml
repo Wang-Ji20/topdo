@@ -2,7 +2,9 @@ import "../../plasmoid/package/contents/ui"
 import QtQuick
 import QtQuick.Layouts
 import QtTest
+import org.kde.kirigami as Kirigami
 import io.github.wangji20.topdo
+import topdo.test
 
 // The badge's pill stays at the bar's centre while the widgets beside it change width;
 // see docs/design/widget.md, "How it is built". The bar is a row like Plasma's: each widget
@@ -17,6 +19,12 @@ Item {
         id: todoModel
 
         path: "/nonexistent/topdo-test/todo.txt" // a missing file reads as an empty list
+    }
+
+    TimerModel {
+        id: timerModel
+
+        path: "/nonexistent/topdo-test/time.txt"
     }
 
     RowLayout {
@@ -40,6 +48,7 @@ Item {
 
                 anchors.fill: parent
                 todos: todoModel
+                timer: timerModel
             }
         }
 
@@ -72,6 +81,20 @@ Item {
                 return Math.abs(pillCentre() - screen.width / 2) < 1;
             }, 1000, "still centred");
             badge.event = "";
+        }
+
+        function test_showsTheRunningTimer() {
+            const timer = findChild(badge, "timer");
+            verify(!timer.visible);
+            const now = new Date();
+            const start = new Date(now.getTime() - (4 * 60 + 5) * 60000);
+            timerModel.path = Fixture.write(`${Qt.formatDate(start, "yyyy-MM-dd")} ${Qt.formatTime(start, "HH:mm")}- +AidWalk\n`);
+            timerModel.now = now;
+            verify(timer.visible);
+            compare(timer.text, "▶ AidWalk 4:05");
+            compare(timer.color, Kirigami.Theme.negativeTextColor);
+            timerModel.path = "/nonexistent/topdo-test/time.txt";
+            verify(!timer.visible);
         }
 
         function test_showsOnlySyncTrouble() {

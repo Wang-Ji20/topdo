@@ -177,7 +177,8 @@ TIME
 
 - Type a start, an end and a project, then Enter: topdo adds the session
   to the **shown day**, so Page Up to yesterday, then type, fills in
-  yesterday. `9:30` is written `09:30`.
+  yesterday. `9:30` is written `09:30`. Without an end, `9:30- +AidWalk`
+  starts a timer that has run since 9:30, for when you forgot to press.
 - ↑ ↓ pick a session; Ctrl+E edits it in the input line; Shift+Delete
   removes it; Ctrl+Z undoes.
 - A session that overlaps another one shows its times in the warning
