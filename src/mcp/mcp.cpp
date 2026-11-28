@@ -2,7 +2,10 @@
 #include "edits.h"
 #include "query.h"
 #include "store.h"
+#include "timelog.h"
 #include "todos.h"
+
+#include <QDateTime>
 
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -86,6 +89,15 @@ QJsonArray toolList() {
         tool("remove_todos",
              "Remove todos with their subtasks. The numbers of the todos after them change.",
              schema({{"numbers", numbers}}, {"numbers"})),
+        tool("timer_start",
+             "Start the timer on a project, from now, with an optional note; it stops the "
+             "running timer first. The session is a line of time.txt.",
+             schema({{"project", text}, {"note", text}}, {"project"})),
+        tool("timer_stop", "Stop the running timer.", schema({}, {})),
+        tool("time_report",
+             "The time spent per project from one day to another (YYYY-MM-DD, both included; "
+             "today if left out), from the timer's sessions: the totals, then each day.",
+             schema({{"from", text}, {"to", text}}, {})),
     };
 }
 
@@ -144,10 +156,99 @@ QStringList newLines(const Document &before, const Document &after) {
     return added;
 }
 
-// The tools, on the todo file at `path`. Each reads the file afresh through the store.
+// A day argument, YYYY-MM-DD, or today if it is left out.
+std::expected<QDate, RpcError> dayArgument(const QJsonObject &arguments, const QString &key) {
+    if (!arguments.contains(key)) {
+        return QDate::currentDate();
+    }
+    const QDate day = QDate::fromString(arguments.value(key).toString(), Qt::ISODate);
+    if (!day.isValid()) {
+        return std::unexpected(
+            RpcError{.code = InvalidParams, .message = key + " must be YYYY-MM-DD"});
+    }
+    return day;
+}
+
+// time_report's answer: one line per project with its time, the most first, and "all", then a
+// blank line and one line per day and project.
+QString timeReport(const Document &document, QDate from, QDate to) {
+    const QList<Session> sessions = findSessions(document);
+    const QList<Piece> pieces = sessionPieces(sessions, QDateTime::currentDateTime());
+    const QList<ProjectTime> total = timePerProject(sessions, pieces, from, to);
+    if (total.isEmpty()) {
+        return QStringLiteral("no time from %1 to %2")
+            .arg(from.toString(Qt::ISODate), to.toString(Qt::ISODate));
+    }
+    QStringList lines;
+    for (const ProjectTime &time : total) {
+        lines.append(time.project + u"  " + length(time.minutes));
+    }
+    lines.append(u"all  " + length(minutesIn(pieces, from, to)));
+    lines.append(QString());
+    for (QDate day = from; day <= to; day = day.addDays(1)) {
+        for (const ProjectTime &time : timePerProject(sessions, pieces, day, day)) {
+            lines.append(day.toString(Qt::ISODate) + u"  " + time.project + u"  " +
+                         length(time.minutes));
+        }
+    }
+    return lines.join(u'\n');
+}
+
+// The tools, on the todo file at `path` and the timer's file beside it. Each reads the file
+// afresh through the store.
 class Tools {
   public:
-    explicit Tools(QString path) : m_path(std::move(path)) {}
+    Tools(QString path, QString timePath)
+        : m_path(std::move(path)), m_timePath(std::move(timePath)) {}
+
+    std::expected<QJsonObject, RpcError> startTimer(const QJsonObject &arguments) const {
+        const std::expected<QString, RpcError> project = stringArgument(arguments, "project");
+        if (!project) {
+            return std::unexpected(project.error());
+        }
+        const QString trimmed = project->trimmed();
+        const QString name = trimmed.startsWith(u'+') ? trimmed.sliced(1) : trimmed;
+        if (name.isEmpty() || name.contains(u' ')) {
+            return toolResult("timer_start needs a project name without spaces", true);
+        }
+        const QString note = arguments.value("note").toString().simplified();
+        const QDateTime now = QDateTime::currentDateTime();
+        const std::expected<Document, QString> edited =
+            update(m_timePath, [&](const Document &document) -> std::expected<Document, QString> {
+                return topdo::startTimer(document, name, note, now);
+            });
+        if (!edited) {
+            return toolResult(edited.error(), true);
+        }
+        const QList<Session> sessions = findSessions(*edited);
+        const qsizetype running = runningSession(sessions).value_or(0);
+        return toolResult(u"started: " + edited->lines.at(sessions.at(running).line));
+    }
+
+    [[nodiscard]] QJsonObject stopTimer() const {
+        const QDateTime now = QDateTime::currentDateTime();
+        const std::expected<Document, QString> edited =
+            update(m_timePath, [&](const Document &document) -> std::expected<Document, QString> {
+                if (!runningSession(findSessions(document))) {
+                    return std::unexpected(QStringLiteral("no timer runs"));
+                }
+                return topdo::stopTimer(document, now);
+            });
+        return edited ? toolResult(QStringLiteral("stopped")) : toolResult(edited.error(), true);
+    }
+
+    std::expected<QJsonObject, RpcError> report(const QJsonObject &arguments) const {
+        const std::expected<QDate, RpcError> from = dayArgument(arguments, "from");
+        const std::expected<QDate, RpcError> to = dayArgument(arguments, "to");
+        if (!from || !to) {
+            return std::unexpected(from ? to.error() : from.error());
+        }
+        const std::expected<Document, QString> document = load(m_timePath);
+        if (!document) {
+            return toolResult(document.error(), true);
+        }
+        return toolResult(timeReport(*document, *from, *to));
+    }
 
     [[nodiscard]] QJsonObject list(const QJsonObject &arguments) const {
         const std::expected<Document, QString> document = load(m_path);
@@ -271,6 +372,7 @@ class Tools {
     }
 
     QString m_path;
+    QString m_timePath;
 };
 
 std::expected<QJsonObject, RpcError> callTool(const Tools &tools, const QJsonObject &params) {
@@ -293,6 +395,15 @@ std::expected<QJsonObject, RpcError> callTool(const Tools &tools, const QJsonObj
     }
     if (name == u"remove_todos") {
         return tools.remove(arguments);
+    }
+    if (name == u"timer_start") {
+        return tools.startTimer(arguments);
+    }
+    if (name == u"timer_stop") {
+        return tools.stopTimer();
+    }
+    if (name == u"time_report") {
+        return tools.report(arguments);
     }
     return std::unexpected(RpcError{.code = InvalidParams, .message = u"unknown tool " + name});
 }
@@ -354,7 +465,7 @@ int runMcp(const QStringList &arguments, QTextStream &in, QTextStream &out, QTex
     const qsizetype dirAt = arguments.indexOf("--dir");
     const bool dirGiven = dirAt >= 0 && dirAt + 1 < arguments.size();
     const QString dir = dirGiven ? arguments.at(dirAt + 1) : configuredDir(defaultConfigFile());
-    const Tools tools(todoFilePath(dir));
+    const Tools tools(todoFilePath(dir), timeFilePath(dir));
     err << "topdo mcp: serving " << todoFilePath(dir) << '\n';
     err.flush();
     while (!in.atEnd()) {

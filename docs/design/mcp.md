@@ -2,7 +2,8 @@
 
 Status: Decided, 2026-11-21. Roadmap milestone 4.
 
-`topdo mcp` lets an AI assistant read and edit the todo file. MCP (Model
+`topdo mcp` lets an AI assistant read and edit the todo file, and run
+the timer. MCP (Model
 Context Protocol) is how assistants such as Claude call tools that a
 program offers. The assistant starts `topdo mcp` as a child process and
 talks to it over standard input and output; the server edits the same
@@ -15,7 +16,9 @@ $ claude mcp add topdo -- topdo mcp
 ```
 
 Then, in a conversation: "what's on my list?" calls `list_todos`; "add
-'pay rent' to Home" calls `add_todo` with `project: "Home"`.
+'pay rent' to Home" calls `add_todo` with `project: "Home"`; "how long
+did I spend on AidWalk this month?" calls `time_report` with `from` and
+`to`.
 
 ## Protocol
 
@@ -42,6 +45,9 @@ from 1 in file order, open and done alike.
 | `reopen_todos` | `numbers` | unticks todos | `reopened: 2` |
 | `edit_todo` | `number`, `text` | replaces a todo's text | `edited: <line>` |
 | `remove_todos` | `numbers` | removes todos with their subtasks | `removed: 3; numbers after it have changed` |
+| `timer_start` | `project` (string, with or without `+`), `note` (optional) | starts the timer on the project, stopping the running one ([timer.md](timer.md)) | `started: <line of time.txt>` |
+| `timer_stop` | none | stops the running timer | `stopped`; an error if none runs |
+| `time_report` | `from`, `to` (`YYYY-MM-DD`, optional; today if left out) | sums the timer's sessions | one line per project, `AidWalk  2 h 20`, the most first, then `all  3 h 00`; a blank line; one line per day and project, `2026-11-27  AidWalk  1 h 35` |
 
 - Every tool reads the file afresh, so it sees edits from the widget, the
   CLI or an editor. Numbers given together refer to the list as it was,
@@ -58,7 +64,8 @@ from 1 in file order, open and done alike.
 
 - `src/mcp/` maps JSON-RPC messages to store calls and holds no logic of
   its own. The edits by number, shared with the CLI, live in `core`
-  (`editTodos`).
+  (`editTodos`); so do the timer's edits and sums (`timelog.h`). The
+  timer tools work on `time.txt` beside `todo.txt`.
 - `topdo mcp [--dir <folder>]` must have `mcp` as its first argument; the
   executable's `main()` hands those runs to the MCP server and all others
   to the CLI, so neither frontend includes the other.

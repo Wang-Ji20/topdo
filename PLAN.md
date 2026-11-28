@@ -159,5 +159,5 @@ long term.
 - [x] The today column: bands, the projects' summary, the TIME section,
       sessions from blocks.
 - [x] A forgotten timer: away since, Ctrl+Enter.
-- [ ] `topdo mcp`: `timer_start`, `timer_stop`, `time_report`.
+- [x] `topdo mcp`: `timer_start`, `timer_stop`, `time_report`.
 - [ ] Check the timer in the real top bar.

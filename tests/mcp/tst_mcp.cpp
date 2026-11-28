@@ -1,5 +1,6 @@
 #include "mcp.h"
 
+#include <QDate>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -54,6 +55,19 @@ class Server {
             {"params", params},
         };
         return send({message}).first().value("result").toObject();
+    }
+
+    void writeTimeFile(const QByteArray &text) const {
+        QFile file(m_dir.filePath("time.txt"));
+        if (!file.open(QIODevice::WriteOnly)) {
+            qFatal("cannot write the test time file");
+        }
+        file.write(text);
+    }
+
+    [[nodiscard]] QByteArray timeContents() const {
+        QFile file(m_dir.filePath("time.txt"));
+        return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
     }
 
     [[nodiscard]] QByteArray contents() const {
@@ -131,7 +145,53 @@ class TestMcp : public QObject {
                               "complete_todos",
                               "reopen_todos",
                               "edit_todo",
-                              "remove_todos"}));
+                              "remove_todos",
+                              "timer_start",
+                              "timer_stop",
+                              "time_report"}));
+    }
+
+    void startsAndStopsTheTimer() {
+        const Server server(exampleFile());
+
+        const QJsonObject started =
+            server.call("timer_start", {{"project", "+AidWalk"}, {"note", "reading"}});
+        const QJsonObject stopped = server.call("timer_stop", {});
+        const QJsonObject again = server.call("timer_stop", {});
+        const QJsonObject unnamed = server.call("timer_start", {{"project", "two words"}});
+
+        QVERIFY2(
+            textOf(started).startsWith("started: " + QDate::currentDate().toString(Qt::ISODate)),
+            qPrintable(textOf(started)));
+        QVERIFY(textOf(started).endsWith("- +AidWalk reading"));
+        QCOMPARE(textOf(stopped), QString("stopped"));
+        QVERIFY(again.value("isError").toBool());
+        QCOMPARE(textOf(again), QString("no timer runs"));
+        QVERIFY(unnamed.value("isError").toBool());
+    }
+
+    void reportsTheTime() {
+        const Server server(exampleFile());
+        server.writeTimeFile("2026-11-27 09:30-11:05 +AidWalk\n"
+                             "2026-11-28 11:20-12:00 +topdo sync bug\n"
+                             "2026-11-28 13:00-13:45 +AidWalk\n"
+                             "2026-11-29 10:00-11:00 +AidWalk\n");
+
+        const QJsonObject report =
+            server.call("time_report", {{"from", "2026-11-27"}, {"to", "2026-11-28"}});
+        const QJsonObject empty =
+            server.call("time_report", {{"from", "2020-01-01"}, {"to", "2020-01-02"}});
+
+        QCOMPARE(textOf(report),
+                 QString("AidWalk  2 h 20\n"
+                         "topdo  40 min\n"
+                         "all  3 h 00\n"
+                         "\n"
+                         "2026-11-27  AidWalk  1 h 35\n"
+                         "2026-11-28  AidWalk  45 min\n"
+                         "2026-11-28  topdo  40 min"));
+        QCOMPARE(textOf(empty), QString("no time from 2020-01-01 to 2020-01-02"));
+        QVERIFY(server.timeContents().endsWith("2026-11-29 10:00-11:00 +AidWalk\n"));
     }
 
     void listsTodos() {
