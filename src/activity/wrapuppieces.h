@@ -24,8 +24,8 @@ struct WrapUpPiece {
     int end = 0;
     Kind kind = Kind::Active;
     std::optional<qsizetype> session; // for Kind::Session: an index into the sessions
-    QStringList apps;                 // the blocks' apps, in the order they appear
-    QString title;                    // the title of the longest block, or empty
+    QStringList apps;                 // the apps of the blocks in it, in the order they appear
+    QString title;                    // the title of the block with the most time in it, or empty
     QList<int> blockStarts;           // where its blocks start after its own start: X cuts there
 
     friend bool operator==(const WrapUpPiece &, const WrapUpPiece &) = default;

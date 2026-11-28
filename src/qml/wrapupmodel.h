@@ -1,18 +1,28 @@
 #pragma once
 
+#include "activity.h"
+#include "document.h"
+#include "timelog.h"
+#include "wrapuppieces.h"
+
 #include <QDate>
 #include <QDateTime>
+#include <QFileSystemWatcher>
 #include <QObject>
 #include <QQmlEngine>
+#include <QStringList>
 #include <QTime>
 #include <QTimer>
+#include <QVariantList>
 
+#include <functional>
 #include <optional>
 
 namespace topdo {
 
 // The evening wrap-up: when it is offered and which day it looks back on, and whether that day is
-// wrapped up. Days reach QML as "yyyy-MM-dd" keys. See docs/design/wrapup.md.
+// wrapped up; the shown day's pieces and trays, sorting a piece into a tray as a session of
+// time.txt, and the day's sums. Days reach QML as "yyyy-MM-dd" keys. See docs/design/wrapup.md.
 class WrapUpModel : public QObject {
     Q_OBJECT
     QML_ELEMENT
@@ -31,6 +41,31 @@ class WrapUpModel : public QObject {
     Q_PROPERTY(bool wrappedUp READ wrappedUp NOTIFY changed)
     // Whether the badge offers wrap-up: a night whose day isn't wrapped up.
     Q_PROPERTY(bool offered READ offered NOTIFY changed)
+
+    // The timer's file; by default time.txt in the configured todo folder. It is watched.
+    Q_PROPERTY(QString timePath READ timePath WRITE setTimePath NOTIFY changed)
+    // The day the pass shows, set when it opens.
+    Q_PROPERTY(QString shown READ shown WRITE setShown NOTIFY changed)
+    // The shown day's ActivityWatch blocks, as TodayModel.activity gives them: maps with app,
+    // title, start and end.
+    Q_PROPERTY(QVariantList blocks READ blocks WRITE setBlocks NOTIFY changed)
+    // The active projects in the order of the project cards: the first trays.
+    Q_PROPERTY(QStringList projects READ projects WRITE setProjects NOTIFY changed)
+    // The trays: one map per project, then per area of the config file: name, area, key ("1" to
+    // "9" for projects, "A" to "L" along the home row for areas, or empty) and hue.
+    Q_PROPERTY(QVariantList trays READ trays NOTIFY changed)
+    // The shown day's pieces (wrapUpPieces()), by start: start and end (minutes since midnight),
+    // kind ("active", "away" or "session"), apps, title, and for a session its tray: tray, area
+    // and hue.
+    Q_PROPERTY(QVariantList pieces READ pieces NOTIFY changed)
+    // The shown day's time per tray, projects first (timePerProject()): name, area, minutes, hue
+    // and average (minutes a day over the 7 days before).
+    Q_PROPERTY(QVariantList sums READ sums NOTIFY changed)
+    // The minutes of all pieces, and of the sorted ones.
+    Q_PROPERTY(int dayMinutes READ dayMinutes NOTIFY changed)
+    Q_PROPERTY(int sortedMinutes READ sortedMinutes NOTIFY changed)
+    // The longest sorted piece of a project: a map of name and minutes, or empty.
+    Q_PROPERTY(QVariantMap longest READ longest NOTIFY changed)
 
   public:
     explicit WrapUpModel(QObject *parent = nullptr);
@@ -51,11 +86,50 @@ class WrapUpModel : public QObject {
     // Whether a "yyyy-MM-dd" day is wrapped up: on or before the last day wrapped up.
     [[nodiscard]] Q_INVOKABLE bool isWrappedUp(const QString &day) const;
 
+    [[nodiscard]] QString timePath() const { return m_timePath; }
+    void setTimePath(const QString &path);
+    [[nodiscard]] QString shown() const { return m_shown.toString(Qt::ISODate); }
+    void setShown(const QString &day);
+    [[nodiscard]] QVariantList blocks() const { return m_blockMaps; }
+    void setBlocks(const QVariantList &blocks);
+    [[nodiscard]] QStringList projects() const { return m_projects; }
+    void setProjects(const QStringList &projects);
+    [[nodiscard]] QVariantList trays() const;
+    [[nodiscard]] QVariantList pieces() const;
+    [[nodiscard]] QVariantList sums() const;
+    [[nodiscard]] int dayMinutes() const;
+    [[nodiscard]] int sortedMinutes() const;
+    [[nodiscard]] QVariantMap longest() const;
+
+    // Sorts pieces, by their index in `pieces`, into the tray at an index of `trays`: a new
+    // session for an unsorted piece, a new tray word for a session. Returns whether it reached the
+    // file.
+    Q_INVOKABLE bool sort(const QVariantList &pieces, int tray);
+    // Unsorts a sorted piece: removes its session.
+    Q_INVOKABLE bool unsort(int piece);
+    // X: cuts a piece where its blocks start.
+    Q_INVOKABLE void split(int piece);
+    // A drag on a piece's edge: cuts the shown day at a minute.
+    Q_INVOKABLE void cut(int minute);
+    // Ctrl+Z: undoes the last sort or unsort of this pass.
+    Q_INVOKABLE bool undo();
+
   Q_SIGNALS:
     void changed();
 
   private:
+    // One sort or unsort, as the line before and after; empty for a line added or removed.
+    struct Step {
+        QString before;
+        QString after;
+    };
+
     void tick();
+    void reload();
+    void watch();
+    void refresh();
+    bool apply(const std::function<Document(const Document &, QList<Step> &)> &change);
+    [[nodiscard]] int until() const;
 
     QTimer m_clock;
     QDateTime m_now;
@@ -63,6 +137,19 @@ class WrapUpModel : public QObject {
     QTime m_wrapUpTime;
     QString m_wrappedPath;
     std::optional<QDate> m_wrapped;
+    QString m_timePath;
+    QFileSystemWatcher m_watcher;
+    Document m_document;
+    QList<Session> m_sessions;
+    QList<Piece> m_sessionPieces;
+    QDate m_shown;
+    QVariantList m_blockMaps;
+    QList<ActivityBlock> m_blocks;
+    QStringList m_projects;
+    QStringList m_areas;
+    QList<int> m_cuts;
+    QList<WrapUpPiece> m_pieces;
+    QList<QList<Step>> m_undo;
 };
 
 } // namespace topdo

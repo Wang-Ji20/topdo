@@ -1,6 +1,7 @@
 # The QML module the plasmoid and the phone app import: io.github.wangji20.topdo. See
 # docs/architecture.md. The phone app (android/, docs/design/phone.md) builds it static and
-# without the parts that need KDE's desktop: the KDE calendar, ActivityWatch and KWin's blur.
+# without the parts that need KDE's desktop: the KDE calendar, ActivityWatch (and wrap-up, which
+# sorts its blocks) and KWin's blur.
 set(TOPDO_QML_SOURCES
     config.cpp
     config.h
@@ -14,8 +15,6 @@ set(TOPDO_QML_SOURCES
     timermodel.h
     todomodel.cpp
     todomodel.h
-    wrapupmodel.cpp
-    wrapupmodel.h
 )
 if(ANDROID)
     qt_add_qml_module(topdoqml STATIC
@@ -37,8 +36,10 @@ qt_add_qml_module(topdoqml
         todaymodel.h
         windoweffects.cpp
         windoweffects.h
+        wrapupmodel.cpp
+        wrapupmodel.h
 )
-target_link_libraries(topdoqml PUBLIC topdostore topdocalendar topdoactivitywatch topdosync Qt6::Quick PRIVATE KF6::WindowSystem)
+target_link_libraries(topdoqml PUBLIC topdostore topdocalendar topdoactivitywatch topdowrapuppieces topdosync Qt6::Quick PRIVATE KF6::WindowSystem)
 target_include_directories(topdoqml PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
 # Installed in the layout of Qt's own modules: <prefix>/lib64/qt6/qml/io/github/wangji20/topdo/.

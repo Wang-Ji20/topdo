@@ -214,7 +214,12 @@ logic of their own:
   `WrapUpModel` holds the evening wrap-up ([design/wrapup.md](design/wrapup.md)):
   whether it is night, the wrap-up day, and whether that day is wrapped
   up, from core's `wrapup.h` and the store's wrap-up file; its clock
-  moves on every 30 seconds. The today column's good night reads it,
+  moves on every 30 seconds. For the shown day it reads and watches
+  `time.txt`, cuts the day into pieces from the blocks QML hands it
+  (`TodayModel.activity`), offers the trays (the projects QML hands it,
+  then the config file's areas), and `sort`, `unsort`, `split`, `cut`
+  and `undo` write sessions through the store. Undo remembers lines, not
+  files, so an edit made elsewhere in between stays. The today column's good night reads it,
   with a second `TimerModel` on the wrap-up day for that day's sum.
   `Config` offers the config file's `theme` to the panel's `Style`.
   `Sync` runs a `SyncClient` for the widget's todo file at start, a few

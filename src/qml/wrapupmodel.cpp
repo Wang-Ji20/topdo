@@ -2,6 +2,9 @@
 #include "store.h"
 #include "wrapup.h"
 
+#include <QFileInfo>
+
+#include <algorithm>
 #include <chrono>
 
 namespace topdo {
@@ -14,6 +17,72 @@ constexpr auto ClockInterval = 30s;
 
 QDate dayOf(const QString &key) { return QDate::fromString(key, Qt::ISODate); }
 
+constexpr int MaxKeys = 9;
+constexpr int AverageDays = 7;
+
+QString kindName(WrapUpPiece::Kind kind) {
+    switch (kind) {
+    case WrapUpPiece::Kind::Active:
+        return QStringLiteral("active");
+    case WrapUpPiece::Kind::Away:
+        return QStringLiteral("away");
+    case WrapUpPiece::Kind::Session:
+        return QStringLiteral("session");
+    }
+    return {};
+}
+
+ActivityBlock blockOf(const QVariantMap &map) {
+    return {
+        .start = map.value(QStringLiteral("start")).toDateTime(),
+        .end = map.value(QStringLiteral("end")).toDateTime(),
+        .app = map.value(QStringLiteral("app")).toString(),
+        .title = map.value(QStringLiteral("title")).toString(),
+        .activeSeconds = 0,
+        .lane = 0,
+        .shared = false,
+    };
+}
+
+// Where a line goes that is added back: after the last line that isn't blank.
+qsizetype afterLastText(const QStringList &lines) {
+    qsizetype at = lines.size();
+    while (at > 0 && lines.at(at - 1).trimmed().isEmpty()) {
+        --at;
+    }
+    return at;
+}
+
+// The index of the session on a line that reads `text`, or nothing if the file no longer has it.
+std::optional<qsizetype> sessionReading(const Document &document, const QString &text) {
+    const QList<Session> sessions = findSessions(document);
+    for (qsizetype i = 0; i < sessions.size(); ++i) {
+        if (document.lines.at(sessions.at(i).line) == text) {
+            return i;
+        }
+    }
+    return std::nullopt;
+}
+
+// Takes one step back: the line `after` becomes `before` again, or goes, or comes back.
+Document undone(const Document &document, const QString &before, const QString &after) {
+    Document edited = document;
+    if (after.isEmpty()) {
+        edited.lines.insert(afterLastText(edited.lines), before);
+        return edited;
+    }
+    const qsizetype at = edited.lines.lastIndexOf(after);
+    if (at < 0) {
+        return edited; // changed since: leave it
+    }
+    if (before.isEmpty()) {
+        edited.lines.remove(at);
+    } else {
+        edited.lines[at] = before;
+    }
+    return edited;
+}
+
 } // namespace
 
 WrapUpModel::WrapUpModel(QObject *parent)
@@ -22,15 +91,21 @@ WrapUpModel::WrapUpModel(QObject *parent)
       m_configFile(defaultConfigFile()),
       m_wrapUpTime(configuredWrapUpTime(m_configFile)),
       m_wrappedPath(defaultWrapUpFile()),
-      m_wrapped(loadReviewDate(m_wrappedPath)) {
+      m_wrapped(loadReviewDate(m_wrappedPath)),
+      m_timePath(timeFilePath(configuredDir(m_configFile))),
+      m_shown(m_now.date()),
+      m_areas(configuredAreas(m_configFile)) {
     connect(&m_clock, &QTimer::timeout, this, &WrapUpModel::tick);
+    connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, &WrapUpModel::reload);
+    connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, &WrapUpModel::reload);
     m_clock.start(ClockInterval);
+    reload();
 }
 
 void WrapUpModel::setNow(const QDateTime &now) {
     m_clock.stop();
     m_now = now;
-    Q_EMIT changed();
+    refresh();
 }
 
 void WrapUpModel::setConfigFile(const QString &path) {
@@ -39,6 +114,7 @@ void WrapUpModel::setConfigFile(const QString &path) {
     }
     m_configFile = path;
     m_wrapUpTime = configuredWrapUpTime(path);
+    m_areas = configuredAreas(path);
     Q_EMIT changed();
 }
 
@@ -75,7 +151,299 @@ void WrapUpModel::markWrappedUp(const QString &day) {
 
 void WrapUpModel::tick() {
     m_now = QDateTime::currentDateTime();
+    refresh();
+}
+
+void WrapUpModel::setTimePath(const QString &path) {
+    if (path == m_timePath) {
+        return;
+    }
+    m_timePath = path;
+    m_undo.clear();
+    reload();
+}
+
+void WrapUpModel::setShown(const QString &day) {
+    const QDate date = dayOf(day);
+    if (!date.isValid() || date == m_shown) {
+        return;
+    }
+    m_shown = date;
+    m_cuts.clear();
+    m_undo.clear();
+    refresh();
+}
+
+void WrapUpModel::setBlocks(const QVariantList &blocks) {
+    m_blockMaps = blocks;
+    m_blocks.clear();
+    for (const QVariant &block : blocks) {
+        m_blocks.append(blockOf(block.toMap()));
+    }
+    refresh();
+}
+
+void WrapUpModel::setProjects(const QStringList &projects) {
+    if (projects == m_projects) {
+        return;
+    }
+    m_projects = projects;
     Q_EMIT changed();
+}
+
+// The pieces end at now on today, at midnight on a day before.
+int WrapUpModel::until() const {
+    if (m_shown < m_now.date()) {
+        return MinutesPerDay;
+    }
+    if (m_shown > m_now.date()) {
+        return 0;
+    }
+    const QTime time = m_now.time();
+    return (time.hour() * 60) + time.minute();
+}
+
+void WrapUpModel::reload() {
+    watch(); // an atomic save replaces the file, which ends the watch on the old one
+    const std::expected<Document, QString> loaded = load(m_timePath);
+    if (!loaded || *loaded == m_document) {
+        return; // a file that can't be read keeps what the pass shows
+    }
+    m_document = *loaded;
+    m_sessions = findSessions(m_document);
+    refresh();
+}
+
+void WrapUpModel::watch() {
+    const QString dir = QFileInfo(m_timePath).absolutePath();
+    if (!m_watcher.directories().contains(dir) && QFileInfo::exists(dir)) {
+        m_watcher.addPath(dir);
+    }
+    if (!m_watcher.files().contains(m_timePath) && QFileInfo::exists(m_timePath)) {
+        m_watcher.addPath(m_timePath);
+    }
+}
+
+void WrapUpModel::refresh() {
+    m_sessionPieces = sessionPieces(m_sessions, m_now);
+    m_pieces = wrapUpPieces(m_blocks, m_sessionPieces, m_shown, until(), m_cuts);
+    Q_EMIT changed();
+}
+
+QVariantList WrapUpModel::trays() const {
+    const QString homeRow = QStringLiteral("ASDFGHJKL");
+    QVariantList trays;
+    for (qsizetype i = 0; i < m_projects.size(); ++i) {
+        trays.append(QVariantMap{
+            {QStringLiteral("name"), m_projects.at(i)},
+            {QStringLiteral("area"), false},
+            {QStringLiteral("key"), i < MaxKeys ? QString::number(i + 1) : QString()},
+            {QStringLiteral("hue"), projectHue(m_projects.at(i))},
+        });
+    }
+    for (qsizetype i = 0; i < m_areas.size(); ++i) {
+        trays.append(QVariantMap{
+            {QStringLiteral("name"), m_areas.at(i)},
+            {QStringLiteral("area"), true},
+            {QStringLiteral("key"), i < MaxKeys ? QString(homeRow.at(i)) : QString()},
+            {QStringLiteral("hue"), projectHue(m_areas.at(i))},
+        });
+    }
+    return trays;
+}
+
+QVariantList WrapUpModel::pieces() const {
+    QVariantList pieces;
+    for (const WrapUpPiece &piece : m_pieces) {
+        QVariantMap map{
+            {QStringLiteral("start"), piece.start},
+            {QStringLiteral("end"), piece.end},
+            {QStringLiteral("kind"), kindName(piece.kind)},
+            {QStringLiteral("apps"), piece.apps},
+            {QStringLiteral("title"), piece.title},
+        };
+        if (piece.session) {
+            const Session &session = m_sessions.at(*piece.session);
+            map.insert(QStringLiteral("tray"), session.project);
+            map.insert(QStringLiteral("area"), session.area);
+            map.insert(QStringLiteral("hue"), projectHue(session.project));
+        }
+        pieces.append(map);
+    }
+    return pieces;
+}
+
+QVariantList WrapUpModel::sums() const {
+    const QList<ProjectTime> before = timePerProject(
+        m_sessions, m_sessionPieces, m_shown.addDays(-AverageDays), m_shown.addDays(-1));
+    QVariantList sums;
+    for (const ProjectTime &time : timePerProject(m_sessions, m_sessionPieces, m_shown, m_shown)) {
+        const auto same = [&time](const ProjectTime &other) {
+            return other.project == time.project && other.area == time.area;
+        };
+        const auto earlier = std::ranges::find_if(before, same);
+        const int average = earlier == before.end() ? 0 : earlier->minutes / AverageDays;
+        sums.append(QVariantMap{
+            {QStringLiteral("name"), time.project},
+            {QStringLiteral("area"), time.area},
+            {QStringLiteral("minutes"), time.minutes},
+            {QStringLiteral("hue"), projectHue(time.project)},
+            {QStringLiteral("average"), average},
+        });
+    }
+    return sums;
+}
+
+int WrapUpModel::dayMinutes() const {
+    int minutes = 0;
+    for (const WrapUpPiece &piece : m_pieces) {
+        minutes += piece.end - piece.start;
+    }
+    return minutes;
+}
+
+int WrapUpModel::sortedMinutes() const {
+    int minutes = 0;
+    for (const WrapUpPiece &piece : m_pieces) {
+        minutes += piece.session ? piece.end - piece.start : 0;
+    }
+    return minutes;
+}
+
+QVariantMap WrapUpModel::longest() const {
+    QVariantMap found;
+    int most = 0;
+    for (const WrapUpPiece &piece : m_pieces) {
+        if (!piece.session || m_sessions.at(*piece.session).area) {
+            continue;
+        }
+        if (piece.end - piece.start > most) {
+            most = piece.end - piece.start;
+            found = {
+                {QStringLiteral("name"), m_sessions.at(*piece.session).project},
+                {QStringLiteral("minutes"), most},
+            };
+        }
+    }
+    return found;
+}
+
+bool WrapUpModel::apply(const std::function<Document(const Document &, QList<Step> &)> &change) {
+    QList<Step> steps;
+    const std::expected<Document, QString> edited = topdo::update(
+        m_timePath, [&](const Document &document) { return change(document, steps); });
+    if (!edited) {
+        return false;
+    }
+    if (!steps.isEmpty()) {
+        m_undo.append(steps);
+    }
+    m_document = *edited;
+    m_sessions = findSessions(m_document);
+    refresh();
+    return true;
+}
+
+bool WrapUpModel::sort(const QVariantList &pieces, int tray) {
+    const qsizetype projects = m_projects.size();
+    if (tray < 0 || tray >= projects + m_areas.size()) {
+        return false;
+    }
+    const bool area = tray >= projects;
+    const QString name = area ? m_areas.at(tray - projects) : m_projects.at(tray);
+    QList<WrapUpPiece> chosen;
+    QStringList lines; // the line of each chosen session, as the pass shows it
+    for (const QVariant &index : pieces) {
+        const int at = index.toInt();
+        if (at < 0 || at >= m_pieces.size()) {
+            continue;
+        }
+        const WrapUpPiece &piece = m_pieces.at(at);
+        chosen.append(piece);
+        lines.append(piece.session ? m_document.lines.at(m_sessions.at(*piece.session).line)
+                                   : QString());
+    }
+    return apply([&](const Document &document, QList<Step> &steps) {
+        Document edited = document;
+        for (qsizetype i = 0; i < chosen.size(); ++i) {
+            const WrapUpPiece &piece = chosen.at(i);
+            if (piece.kind != WrapUpPiece::Kind::Session) {
+                const SessionInput input{
+                    .date = m_shown,
+                    .start = piece.start,
+                    .end = piece.end,
+                    .project = name,
+                    .area = area,
+                    .note = QString(),
+                };
+                edited = addSession(edited, input);
+                steps.append({.before = QString(), .after = sessionLine(input)});
+                continue;
+            }
+            const std::optional<qsizetype> session = sessionReading(edited, lines.at(i));
+            if (!session) {
+                continue; // changed on disk since the pass showed it
+            }
+            const qsizetype line = findSessions(edited).at(*session).line;
+            edited = setSessionTray(edited, *session, name, area);
+            steps.append({.before = lines.at(i), .after = edited.lines.at(line)});
+        }
+        return edited;
+    });
+}
+
+bool WrapUpModel::unsort(int piece) {
+    if (piece < 0 || piece >= m_pieces.size()) {
+        return false;
+    }
+    const std::optional<qsizetype> sorted = m_pieces.at(piece).session;
+    if (!sorted) {
+        return false;
+    }
+    const QString line = m_document.lines.at(m_sessions.at(*sorted).line);
+    return apply([&line](const Document &document, QList<Step> &steps) {
+        const std::optional<qsizetype> session = sessionReading(document, line);
+        if (!session) {
+            return document;
+        }
+        steps.append({.before = line, .after = QString()});
+        return removeSession(document, *session);
+    });
+}
+
+void WrapUpModel::split(int piece) {
+    if (piece < 0 || piece >= m_pieces.size()) {
+        return;
+    }
+    m_cuts.append(m_pieces.at(piece).blockStarts);
+    refresh();
+}
+
+void WrapUpModel::cut(int minute) {
+    m_cuts.append(minute);
+    refresh();
+}
+
+bool WrapUpModel::undo() {
+    if (m_undo.isEmpty()) {
+        return false;
+    }
+    const QList<Step> steps = m_undo.takeLast();
+    const std::expected<Document, QString> edited =
+        topdo::update(m_timePath, [&steps](const Document &document) {
+            Document result = document;
+            for (qsizetype i = steps.size() - 1; i >= 0; --i) {
+                result = undone(result, steps.at(i).before, steps.at(i).after);
+            }
+            return result;
+        });
+    if (!edited) {
+        return false;
+    }
+    m_document = *edited;
+    m_sessions = findSessions(m_document);
+    refresh();
+    return true;
 }
 
 } // namespace topdo

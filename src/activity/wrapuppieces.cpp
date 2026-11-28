@@ -31,31 +31,32 @@ WrapUpPiece pieceOf(int start, int end, WrapUpPiece::Kind kind) {
     return piece;
 }
 
-// Neighbouring blocks merged: apps in order, the longest block's title, where each block starts.
-QList<WrapUpPiece> activeRuns(const QList<ActivityBlock> &blocks, QDate day) {
-    QList<ActivityBlock> sorted = blocks;
-    std::ranges::stable_sort(sorted, {}, &ActivityBlock::start);
+// The blocks of the day, by start, as stretches of minutes.
+struct DayBlock {
+    Stretch stretch;
+    const ActivityBlock *block = nullptr;
+};
+
+QList<DayBlock> dayBlocks(const QList<ActivityBlock> &blocks, QDate day) {
+    QList<DayBlock> found;
+    for (const ActivityBlock &block : blocks) {
+        const Stretch stretch{.start = minuteOf(block.start, day), .end = minuteOf(block.end, day)};
+        if (stretch.start < stretch.end) {
+            found.append({.stretch = stretch, .block = &block});
+        }
+    }
+    std::ranges::stable_sort(found, {}, [](const DayBlock &each) { return each.stretch.start; });
+    return found;
+}
+
+// Neighbouring blocks merged.
+QList<WrapUpPiece> activeRuns(const QList<DayBlock> &blocks) {
     QList<WrapUpPiece> runs;
-    int longest = 0;
-    for (const ActivityBlock &block : sorted) {
-        const int start = minuteOf(block.start, day);
-        const int end = minuteOf(block.end, day);
-        if (runs.isEmpty() || start > runs.last().end) {
-            runs.append(pieceOf(start, end, WrapUpPiece::Kind::Active));
-            longest = 0;
+    for (const DayBlock &each : blocks) {
+        if (runs.isEmpty() || each.stretch.start > runs.last().end) {
+            runs.append(pieceOf(each.stretch.start, each.stretch.end, WrapUpPiece::Kind::Active));
         }
-        WrapUpPiece &run = runs.last();
-        run.end = std::max(run.end, end);
-        if (!run.apps.contains(block.app)) {
-            run.apps.append(block.app);
-        }
-        if (start > run.start && !run.blockStarts.contains(start)) {
-            run.blockStarts.append(start);
-        }
-        if (end - start > longest) {
-            longest = end - start;
-            run.title = block.title;
-        }
+        runs.last().end = std::max(runs.last().end, each.stretch.end);
     }
     return runs;
 }
@@ -106,13 +107,26 @@ QList<Stretch> leftOf(Stretch stretch, const QList<Stretch> &sessions, const QLi
     return cut;
 }
 
-WrapUpPiece partOf(const WrapUpPiece &run, Stretch part) {
-    WrapUpPiece piece = run;
-    piece.start = part.start;
-    piece.end = part.end;
-    piece.blockStarts.clear();
-    for (const int start : run.blockStarts) {
-        if (start > part.start && start < part.end) {
+// A part of a run, with the apps of the blocks in it in order, the title of the one with the most
+// time in it, and where blocks start inside it.
+WrapUpPiece partOf(WrapUpPiece::Kind kind, Stretch part, const QList<DayBlock> &blocks) {
+    WrapUpPiece piece = pieceOf(part.start, part.end, kind);
+    int most = 0;
+    for (const DayBlock &each : blocks) {
+        const int inside =
+            std::min(each.stretch.end, part.end) - std::max(each.stretch.start, part.start);
+        if (inside <= 0) {
+            continue;
+        }
+        if (!piece.apps.contains(each.block->app)) {
+            piece.apps.append(each.block->app);
+        }
+        if (inside > most) {
+            most = inside;
+            piece.title = each.block->title;
+        }
+        const int start = each.stretch.start;
+        if (start > part.start && !piece.blockStarts.contains(start)) {
             piece.blockStarts.append(start);
         }
     }
@@ -138,13 +152,14 @@ QList<WrapUpPiece> wrapUpPieces(const QList<ActivityBlock> &blocks,
     }
     QList<int> sortedCuts = cuts;
     std::ranges::sort(sortedCuts);
-    const QList<WrapUpPiece> active = activeRuns(blocks, day);
+    const QList<DayBlock> ofTheDay = dayBlocks(blocks, day);
+    const QList<WrapUpPiece> active = activeRuns(ofTheDay);
     const QList<WrapUpPiece> runs = active + awayRuns(active, until);
     for (const WrapUpPiece &run : runs) {
         for (const Stretch &part :
              leftOf({.start = run.start, .end = run.end}, sessions, sortedCuts)) {
             if (part.end - part.start >= ShortestPiece) {
-                result.append(partOf(run, part));
+                result.append(partOf(run.kind, part, ofTheDay));
             }
         }
     }
