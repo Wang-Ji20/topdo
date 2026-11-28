@@ -150,8 +150,11 @@ browser buckets in the server's bucket list (`webBuckets`), the query
 for a day (`dayQuery`), the server's answer as `Span`s (`parseReply`),
 and the rules that turn spans into `ActivityBlock`s and `AppTime`s.
 `ActivityWatch` asks the local server for its buckets, posts the query,
-and signals when the answer arrives. Like calendar, only the QML plugin uses
-it.
+and signals when the answer arrives. `wrapuppieces.h`, pure too and
+built on core's `timelog.h`, cuts a day into wrap-up's pieces
+(`wrapUpPieces`): the blocks merged, the long gaps between them, and the
+sessions of `time.txt` ([design/wrapup.md](design/wrapup.md)). Like
+calendar, only the QML plugin uses it.
 
 **sync** syncs the todo file with the sync server (see
 [design/sync.md](design/sync.md)). `SyncClient` fetches the server's file,

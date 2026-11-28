@@ -48,6 +48,10 @@ add_executable(tst_activity activity/tst_activity.cpp)
 target_link_libraries(tst_activity PRIVATE topdoactivity Qt6::Test)
 add_test(NAME tst_activity COMMAND tst_activity)
 
+add_executable(tst_wrapuppieces activity/tst_wrapuppieces.cpp)
+target_link_libraries(tst_wrapuppieces PRIVATE topdowrapuppieces Qt6::Test)
+add_test(NAME tst_wrapuppieces COMMAND tst_wrapuppieces)
+
 add_executable(tst_activitywatch activity/tst_activitywatch.cpp)
 target_link_libraries(tst_activitywatch PRIVATE topdoactivitywatch Qt6::Test)
 add_test(NAME tst_activitywatch COMMAND tst_activitywatch)

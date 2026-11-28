@@ -8,7 +8,7 @@ QDateTime at(int day, int hour, int minute = 0) {
     return {QDate(2026, 11, day), QTime(hour, minute)};
 }
 
-const QTime Ten(22, 0);
+QTime ten() { return {22, 0}; }
 
 } // namespace
 
@@ -17,11 +17,11 @@ class TestWrapUp : public QObject {
 
   private Q_SLOTS:
     void aNightRunsFromTheWrapUpTimeToFive() {
-        QVERIFY(!topdo::isNight(at(28, 21, 59), Ten));
-        QVERIFY(topdo::isNight(at(28, 22, 0), Ten));
-        QVERIFY(topdo::isNight(at(29, 1, 0), Ten));
-        QVERIFY(topdo::isNight(at(29, 4, 59), Ten));
-        QVERIFY(!topdo::isNight(at(29, 5, 0), Ten));
+        QVERIFY(!topdo::isNight(at(28, 21, 59), ten()));
+        QVERIFY(topdo::isNight(at(28, 22, 0), ten()));
+        QVERIFY(topdo::isNight(at(29, 1, 0), ten()));
+        QVERIFY(topdo::isNight(at(29, 4, 59), ten()));
+        QVERIFY(!topdo::isNight(at(29, 5, 0), ten()));
         QVERIFY(topdo::isNight(at(28, 20, 30), QTime(20, 30)));
     }
 

@@ -57,6 +57,10 @@ project cards' times with it.
 3. A session already in `time.txt` cuts the pieces at its start and
    end. The part inside the session is sorted already and sits in its
    tray's colour.
+4. X, or a drag on a piece's edge, cuts a piece there; the cut holds
+   while the panel runs.
+5. A piece shorter than 5 minutes is left out: a session written to the
+   minute leaves slivers of the 15-minute slots beside it.
 
 **Trays:**
 
