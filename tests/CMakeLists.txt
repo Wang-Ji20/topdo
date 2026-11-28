@@ -29,6 +29,7 @@ topdo_add_test(tst_recurring core/tst_recurring.cpp)
 topdo_add_test(tst_deadlines core/tst_deadlines.cpp)
 topdo_add_test(tst_merge core/tst_merge.cpp)
 topdo_add_test(tst_timelog core/tst_timelog.cpp)
+topdo_add_test(tst_outcomes core/tst_outcomes.cpp)
 
 add_executable(tst_mcp mcp/tst_mcp.cpp)
 target_link_libraries(tst_mcp PRIVATE topdomcp Qt6::Test)

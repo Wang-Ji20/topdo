@@ -164,6 +164,8 @@ QString deadlineFilePath(const QString &dir) { return dir + u"/ddl.txt"; }
 
 QString timeFilePath(const QString &dir) { return dir + u"/time.txt"; }
 
+QString projectsFilePath(const QString &dir) { return dir + u"/projects.txt"; }
+
 std::expected<void, QString> save(const QString &path, const Document &document) {
     const QString dir = QFileInfo(path).absolutePath();
     if (!QDir().mkpath(dir)) {

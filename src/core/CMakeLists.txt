@@ -12,6 +12,8 @@ add_library(topdocore STATIC
     gtd.h
     merge.cpp
     merge.h
+    outcomes.cpp
+    outcomes.h
     query.cpp
     query.h
     recurring.cpp
