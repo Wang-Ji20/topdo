@@ -451,6 +451,19 @@ Item {
             compare(style.appColour(-1).a, 0.3, "an app without a block is grey");
         }
 
+        function test_noPlannedLaneWithoutTimedEvents() {
+            column.open = true;
+            const view = findChild(column, "dayView");
+            const half = view.laneWidth;
+            verify(view.planned);
+            fakeDay.shownEvents = [];
+            verify(!view.planned);
+            verify(view.laneWidth > 1.9 * half, "the actual lane takes the planned lane's room");
+            compare(findChild(view, "block-Konsole").x, view.rulerWidth + style.unit * 0.8);
+            fakeDay.shownEvents = Qt.binding(() => fakeDay.events);
+            column.open = false;
+        }
+
         function test_overlappingBlocksSitSideBySide() {
             column.open = true;
             const view = findChild(column, "dayView");

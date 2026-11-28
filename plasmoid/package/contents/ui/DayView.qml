@@ -6,7 +6,7 @@ import io.github.wangji20.topdo
 // The shown day as the open today column shows it: an hour ruler, the calendar's events in the
 // planned lane, ActivityWatch's blocks in the actual lane, and on today a line at now. Empty hours
 // fold into free bands; the hours share the height, and the view scrolls when they need more.
-// See docs/design/activity.md and docs/design/calendar.md.
+// See docs/design/activity.md, docs/design/calendar.md and docs/design/today-focus.md.
 Flickable {
     id: view
 
@@ -26,7 +26,11 @@ Flickable {
     readonly property real minHourHeight: style.unit * 2.6
     readonly property real bandHeight: style.unit * 1.3
     readonly property real rulerWidth: style.unit * 2.2
-    readonly property real laneWidth: (width - rulerWidth - style.unit) / 2
+    // The planned lane only on a day with timed events; without it the actual lane takes its room.
+    readonly property bool planned: timed.length > 0
+    readonly property real laneWidth: planned ? (width - rulerWidth - style.unit) / 2 : width - rulerWidth - style.unit * 0.8
+    // The left edge of the actual lane's blocks.
+    readonly property real actualX: rulerWidth + (planned ? laneWidth : 0) + style.unit * 0.8
     readonly property var stretches: day.stretches
     readonly property int shownHours: stretches.reduce((sum, stretch) => stretch.free ? sum : sum + stretch.to - stretch.from, 0)
     readonly property int bands: stretches.filter(stretch => stretch.free).length
@@ -214,7 +218,7 @@ Flickable {
                 required property int lane
                 required property real hue
                 readonly property color colour: view.style.projectColour(hue)
-                readonly property real laneLeft: view.rulerWidth + view.laneWidth + view.style.unit * 0.5
+                readonly property real laneLeft: view.actualX - view.style.unit * 0.3
                 readonly property real full: view.laneWidth + view.style.unit * 0.6
 
                 objectName: "band-" + project
@@ -268,7 +272,7 @@ Flickable {
                 // Overlapping blocks take half the lane each, side by side.
                 readonly property real half: (view.laneWidth - view.style.unit * 0.2) / 2
 
-                x: view.rulerWidth + view.laneWidth + view.style.unit * 0.8 + (modelData.shared ? modelData.lane * (half + view.style.unit * 0.2) : 0)
+                x: view.actualX + (modelData.shared ? modelData.lane * (half + view.style.unit * 0.2) : 0)
                 y: view.yOf(modelData.start)
                 width: modelData.shared ? half : view.laneWidth
                 height: Math.max(2, view.yOf(modelData.end) - y)
@@ -310,7 +314,7 @@ Flickable {
 
         Text {
             visible: !view.day.tracked && view.day.shownIsToday
-            x: view.rulerWidth + view.laneWidth + view.style.unit * 0.8
+            x: view.actualX
             y: view.yOf(view.day.now) + view.style.unit * 0.4
             width: view.laneWidth
             wrapMode: Text.WordWrap

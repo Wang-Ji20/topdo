@@ -232,8 +232,8 @@ on a day with timed events or timer sessions, the day as a strip from
 00:00 to 24:00 with ticks, start times, the sessions in their projects'
 colours and a ring at the current time. Open, it shows a
 day, today first (Page Up and Page Down step it, Esc goes back to
-today), in two lanes, the events as planned and ActivityWatch's blocks
-as it happened, with its empty hours folded into thin bands and, on
+today), in two lanes, the events as planned (only on a day with timed
+events) and ActivityWatch's blocks as it happened, with its empty hours folded into thin bands and, on
 today, a line at the current time
 ([calendar.md](calendar.md)); beside it, the time per
 app, the events, the day's todos (planned for today or due today), the

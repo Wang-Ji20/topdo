@@ -360,7 +360,7 @@ ColumnLayout {
                 spacing: today.style.unit * 0.8
 
                 Repeater {
-                    model: ["PLANNED", "ACTUAL"]
+                    model: dayView.planned ? ["PLANNED", "ACTUAL"] : ["ACTUAL"]
 
                     Text {
                         required property string modelData
