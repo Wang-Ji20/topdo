@@ -1,4 +1,5 @@
 #include "edits.h"
+#include "recurring.h"
 #include "todoline.h"
 #include "todos.h"
 
@@ -251,6 +252,21 @@ QString unplannedText(const QString &text) {
     return std::ranges::any_of(words, isPlanTag) ? withoutWords(text, isPlanTag) : text;
 }
 
+// The document with the copy of a repeating todo that is being ticked, right after its block;
+// rule 23. Unchanged for a todo that doesn't repeat.
+Document withRepeat(const Document &document, qsizetype todo, QDate today) {
+    const TodoList list = findTodos(document);
+    const std::optional<QString> copy =
+        repeatedLine(document.lines.at(list.todos.at(todo).line), today);
+    if (!copy) {
+        return document;
+    }
+    const qsizetype last = list.todos.at(subtree(list, todo).last()).line;
+    Document edited = document;
+    edited.lines.insert(last + 1, *copy);
+    return edited;
+}
+
 } // namespace
 
 Document setDone(const Document &document, qsizetype todo, bool done, QDate today) {
@@ -265,7 +281,7 @@ Document setDone(const Document &document, qsizetype todo, bool done, QDate toda
     if (isBlank(changed) || splitTodoLine(changed).done != done) {
         return document;
     }
-    Document edited = document;
+    Document edited = done ? withRepeat(document, todo, today) : document;
     edited.lines[line] = changed;
     return edited;
 }

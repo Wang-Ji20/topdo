@@ -1,5 +1,6 @@
 #include "edits.h"
 #include "randomfile.h"
+#include "recurring.h"
 #include "todoline.h"
 #include "todos.h"
 
@@ -525,7 +526,8 @@ class TestEdits : public QObject {
         QCOMPARE(moved.lines, (QStringList{"Buy milk", "Write report"}));
     }
 
-    // Ticking or unticking changes only that todo's line, and only its done state.
+    // Ticking or unticking changes only that todo's line, and only its done state. Ticking a
+    // repeating todo also writes its copy right after the todo's block.
     void setDoneTouchesOneLine() {
         forRandomTodos([](const Document &document,
                           const TodoList &list,
@@ -533,7 +535,17 @@ class TestEdits : public QObject {
                           QRandomGenerator &random,
                           const QString &where) {
             const bool done = random.bounded(2) == 1;
-            const Document edited = topdo::setDone(document, todo, done, today());
+            Document edited = topdo::setDone(document, todo, done, today());
+            if (edited.lines.size() == document.lines.size() + 1) {
+                qsizetype last = 0;
+                for (const qsizetype member : subtreeOf(list, todo)) {
+                    last = std::max(last, list.todos.at(member).line);
+                }
+                const QString line = document.lines.at(list.todos.at(todo).line);
+                const std::optional<QString> copy = topdo::repeatedLine(line, today());
+                QVERIFY2(done && copy, qPrintable(where));
+                QVERIFY2(edited.lines.takeAt(last + 1) == *copy, qPrintable(where));
+            }
             const QList<qsizetype> changed = changedLines(document, edited);
             const bool onlyItsLine =
                 changed.isEmpty() || changed == QList{list.todos.at(todo).line};

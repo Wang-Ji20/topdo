@@ -192,7 +192,7 @@ it is ticked; see [recurring.md](recurring.md).
     someday project. From that day on the tag means nothing. A value
     that isn't a valid date is plain text; only the first one counts.
 22. **`rec:` repeats a todo.** Its value is an optional `+`, a whole
-    number from 1, and a unit: `d` days, `w` weeks, `m` months or `y`
+    number from 1 to 999, and a unit: `d` days, `w` weeks, `m` months or `y`
     years (`rec:+2w`, `rec:1m`). Any other value is plain text; only
     the first one counts.
 23. **Ticking an open todo with `rec:` writes a copy of it** right after

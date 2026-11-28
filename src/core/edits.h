@@ -16,7 +16,8 @@ namespace topdo {
 // returns the edited copy. `todo` is an index into findTodos(document).todos. Text is a single
 // line, without "\n".
 
-// Ticks or unticks a todo. Ticking writes "x <today> " in front and moves a priority to pri:.
+// Ticks or unticks a todo. Ticking writes "x <today> " in front and moves a priority to pri:; a
+// repeating todo also gets its copy for the next date right after its block (rule 23).
 Document setDone(const Document &document, qsizetype todo, bool done, QDate today);
 
 // Replaces the text after the priority and the dates.

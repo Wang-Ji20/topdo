@@ -26,6 +26,9 @@ std::optional<QDate> firstDate(const QString &text, QLatin1StringView key) {
 
 // Whether a word is one of the tags that the title leaves out; rule 9.
 bool isTitleTag(const QString &word) {
+    if (isRepeatTag(word)) {
+        return true;
+    }
     for (const QLatin1StringView key : {"id:"_L1, "p:"_L1, "pri:"_L1}) {
         if (word.startsWith(key) && word.size() > key.size()) {
             return true;
@@ -161,6 +164,7 @@ TodoList findTodos(const Document &document) {
             .planned = firstDate(parts.text, "today:"_L1),
             .followUp = firstDate(parts.text, "wait:"_L1),
             .start = firstDate(parts.text, "t:"_L1),
+            .repeat = repeatOf(parts.text),
             .completed = completionDate(parts),
         });
         parentIds.append(tagValue(parts.text, QStringLiteral("p")).value_or(QString()));

@@ -64,6 +64,7 @@ Todo todo(qsizetype line,
         .planned = planned,
         .followUp = std::nullopt,
         .start = std::nullopt,
+        .repeat = std::nullopt,
         .completed = completed,
     };
 }

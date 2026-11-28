@@ -92,6 +92,11 @@ start date `t:` is still to come ([design/recurring.md](design/recurring.md)).
 Both take today's date, so the lists change with the day while the
 todos stay pure values.
 
+`recurring.h` holds the repeats of `rec:` tags
+([design/recurring.md](design/recurring.md)): `parseRepeat`, `stepped` and
+`nextDate` for the dates, and `repeatedLine`, the copy that `setDone`
+writes right after a repeating todo's block when it ticks it.
+
 `timelog.h` reads and edits `time.txt`, the timer's sessions
 ([design/timer.md](design/timer.md)): `findSessions`, `runningSession`,
 `sessionPieces` (every session cut into its days, a running one up to

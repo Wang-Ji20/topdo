@@ -1,6 +1,7 @@
 #pragma once
 
 #include "document.h"
+#include "recurring.h"
 
 #include <QDate>
 #include <QList>
@@ -26,8 +27,8 @@ struct Todo {
     qsizetype section = 0; // index in TodoList::sections
     bool done = false;
     QString text;  // everything after the priority and the dates, as written
-    QString title; // the text without the due:, id:, p:, pri:, today:, wait: and t: tags, projects
-                   // and contexts
+    QString title; // the text without the due:, id:, p:, pri:, today:, wait:, t: and rec: tags,
+                   // projects and contexts
     QStringList projects; // the +project words, without the "+", in text order
     QStringList contexts; // the @context words, without the "@", in text order
     QString id;           // the value of its id: tag, or empty
@@ -35,6 +36,7 @@ struct Todo {
     std::optional<QDate> planned;   // the date of its today: tag, the day it is planned for
     std::optional<QDate> followUp;  // the date of its wait: tag, to follow up a @waiting todo
     std::optional<QDate> start;     // the date of its t: tag, the day it stops being later
+    std::optional<Repeat> repeat;   // its rec: tag
     std::optional<QDate> completed; // a done todo's completion date, if it has a valid one
 
     friend bool operator==(const Todo &, const Todo &) = default;
