@@ -148,7 +148,7 @@ long term.
 ## Milestone 13: a timer per project
 
 - [x] Decide the design: [docs/design/timer.md](docs/design/timer.md).
-- [ ] `core`: sessions of `time.txt`, start, stop, add, edit, remove, sums,
+- [x] `core`: sessions of `time.txt`, start, stop, add, edit, remove, sums,
       with property tests.
 - [ ] `store`: `time.txt` in the todo folder; `topdo timer`.
 - [ ] Sync `time.txt`; the Worker learns the third file.

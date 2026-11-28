@@ -89,6 +89,13 @@ in `edits.h` renames a project on every line of a document, todo.txt or
 ddl.txt. `isActionable` in `todos.h` says whether an open todo is one to
 act on, neither `@waiting` nor `@someday`.
 
+`timelog.h` reads and edits `time.txt`, the timer's sessions
+([design/timer.md](design/timer.md)): `findSessions`, `runningSession`,
+`sessionPieces` (every session cut into its days, a running one up to
+now), the sums `minutesIn` and `timePerProject`, `overlappingSessions`,
+and the edits `startTimer`, `stopTimer`, `addSession`, `setSession` and
+`removeSession`. It takes `now` as an argument and never reads the clock.
+
 **store** owns the file on disk and the config file. It holds no state:
 
 | Function | Does |
