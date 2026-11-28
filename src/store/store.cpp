@@ -1,4 +1,5 @@
 #include "store.h"
+#include "merge.h"
 
 #include <QDir>
 #include <QFile>
@@ -93,6 +94,12 @@ QStringList configuredQuestions(const QString &configFile) {
         }
     }
     return questions;
+}
+
+QString configuredTomorrowPrompt(const QString &configFile) {
+    const QSettings settings(configFile, QSettings::IniFormat);
+    const QString prompt = textOf(settings, u"tomorrow"_s).trimmed();
+    return prompt.isEmpty() ? u"The one thing for tomorrow"_s : prompt;
 }
 
 QString defaultTokenFile() {
@@ -215,6 +222,12 @@ QString timeFilePath(const QString &dir) { return dir + u"/time.txt"; }
 
 QString projectsFilePath(const QString &dir) { return dir + u"/projects.txt"; }
 
+QString journalDirPath(const QString &dir) { return dir + u"/journal"; }
+
+QString journalFilePath(const QString &dir, QDate day) {
+    return journalDirPath(dir) + u'/' + day.toString(Qt::ISODate) + u".md";
+}
+
 std::expected<void, QString> save(const QString &path, const Document &document) {
     const QString dir = QFileInfo(path).absolutePath();
     if (!QDir().mkpath(dir)) {
@@ -229,7 +242,7 @@ std::expected<void, QString> save(const QString &path, const Document &document)
     if (!file.commit()) {
         return std::unexpected(QStringLiteral("cannot write %1: %2").arg(path, file.errorString()));
     }
-    if (creating) {
+    if (creating && QFileInfo(path).fileName() == u"todo.txt") {
         writeManual(dir);
     }
     return {};
@@ -249,6 +262,23 @@ std::expected<Document, QString> update(const QString &path, const Change &chang
         return std::unexpected(saved.error());
     }
     return changed;
+}
+
+std::expected<Document, QString>
+saveJournal(const QString &path, const Document &base, const Document &edited) {
+    const std::expected<Document, QString> onDisk = load(path);
+    if (!onDisk) {
+        return onDisk;
+    }
+    const Document merged = merge3(base, edited, *onDisk);
+    if (merged == *onDisk) {
+        return merged;
+    }
+    const std::expected<void, QString> saved = save(path, merged);
+    if (!saved) {
+        return std::unexpected(saved.error());
+    }
+    return merged;
 }
 
 } // namespace topdo

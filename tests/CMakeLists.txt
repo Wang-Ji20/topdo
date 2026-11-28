@@ -31,6 +31,7 @@ topdo_add_test(tst_merge core/tst_merge.cpp)
 topdo_add_test(tst_timelog core/tst_timelog.cpp)
 topdo_add_test(tst_outcomes core/tst_outcomes.cpp)
 topdo_add_test(tst_wrapup core/tst_wrapup.cpp)
+topdo_add_test(tst_journal core/tst_journal.cpp)
 
 add_executable(tst_mcp mcp/tst_mcp.cpp)
 target_link_libraries(tst_mcp PRIVATE topdomcp Qt6::Test)

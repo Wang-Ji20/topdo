@@ -119,11 +119,12 @@ project or area. It takes `now` as an argument and never reads the clock.
 | Function | Does |
 |---|---|
 | `load(path)` | reads the todo file; a missing file reads as an empty document |
-| `save(path, document)` | writes it atomically (`QSaveFile`), creating the folder; a new file also gets the `README.md` manual beside it |
+| `save(path, document)` | writes it atomically (`QSaveFile`), creating the folder; a new `todo.txt` also gets the `README.md` manual beside it |
 | `update(path, change)` | `load`, apply an edit from core, `save` if it succeeded and changed anything |
 | `configuredDir(configFile)` | the todo folder from `~/.config/topdo/topdo.conf` |
 | `configuredTheme(configFile)` | the panel's theme from the same file: `plasma` or `paper` |
-| `configuredWrapUpTime`, `configuredAreas`, `configuredQuestions` | wrap-up's start, areas and journal questions from the same file ([design/wrapup.md](design/wrapup.md)) |
+| `configuredWrapUpTime`, `configuredAreas`, `configuredQuestions`, `configuredTomorrowPrompt` | wrap-up's start, areas and journal prompts from the same file ([design/wrapup.md](design/wrapup.md)) |
+| `journalFilePath(dir, day)`, `saveJournal(path, base, edited)` | a day's journal, `journal/2026-11-28.md`; the save merges with what changed on disk since `base` (`merge3`). `journal.h` in core adds its heading and sections |
 | `deadlineFilePath(dir)` | `ddl.txt` in the todo folder, read and written with `load`, `save` and `update` like the todo file; `deadlines.h` in core reads its lines and edits them (see [design/deadlines.md](design/deadlines.md)) |
 | `timeFilePath(dir)` | `time.txt` in the todo folder, read and written the same way; `timelog.h` in core reads its sessions and edits them (see [design/timer.md](design/timer.md)) |
 | `projectsFilePath(dir)` | `projects.txt` in the todo folder, read and written the same way; `outcomes.h` in core reads the outcomes and edits them (see [design/project-page.md](design/project-page.md)) |

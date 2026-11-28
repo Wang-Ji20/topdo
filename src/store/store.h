@@ -40,6 +40,10 @@ QStringList configuredAreas(const QString &configFile);
 // The journal's questions: the `questions` key, split at "|"; three defaults if there is none.
 QStringList configuredQuestions(const QString &configFile);
 
+// The journal's heading for the one thing for tomorrow: the `tomorrow` key, or "The one thing for
+// tomorrow".
+QString configuredTomorrowPrompt(const QString &configFile);
+
 // ~/.config/topdo/token: the sync server's secret token, kept out of the config file so that it
 // can sit in a dotfiles repository.
 QString defaultTokenFile();
@@ -90,10 +94,21 @@ QString timeFilePath(const QString &dir);
 // update() as the todo file is. See docs/design/project-page.md.
 QString projectsFilePath(const QString &dir);
 
+// The journal's folder in a todo folder, and the file of one day in it: journal/2026-11-28.md.
+// See docs/design/wrapup.md, "The journal".
+QString journalDirPath(const QString &dir);
+QString journalFilePath(const QString &dir, QDate day);
+
+// Writes a journal edited from `base`, the text as the panel read it. If the file changed on disk
+// since, the two are merged line by line (merge3()), so neither side's lines are lost. Returns
+// what the file now holds.
+std::expected<Document, QString>
+saveJournal(const QString &path, const Document &base, const Document &edited);
+
 // Reads a todo file. A missing file reads as an empty document; the first save creates it.
 std::expected<Document, QString> load(const QString &path);
 
-// Writes a todo file, creating its folder if needed. Creating the file also writes manualText()
+// Writes a todo file, creating its folder if needed. Creating todo.txt also writes manualText()
 // as README.md into its folder, unless one is there. The write is atomic: after a crash the file
 // is either the old one or the new one, never half of each.
 std::expected<void, QString> save(const QString &path, const Document &document);

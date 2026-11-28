@@ -10,6 +10,8 @@ add_library(topdocore STATIC
     folds.h
     gtd.cpp
     gtd.h
+    journal.cpp
+    journal.h
     merge.cpp
     merge.h
     outcomes.cpp

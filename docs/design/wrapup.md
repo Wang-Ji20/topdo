@@ -142,10 +142,12 @@ Write the discussion section.
 ```
 
 1. **A file per day,** `journal/YYYY-MM-DD.md`. topdo creates it, with
-   the date heading, the first time you write that day.
-2. **topdo adds and never removes.** It appends a prompt's heading
-   below what is there, and writes only what you typed in the text
-   area. The file is yours to edit in any editor, at any length.
+   the date heading (`# 2026-11-28 Saturday`), the first time you write
+   that day.
+2. **topdo adds and never removes.** It appends the day's question as
+   a `## ` heading below what is there, unless the file has it, and the
+   one thing for tomorrow under its own heading. The file is yours to
+   edit in any editor, at any length.
 3. **A file that changed on disk** since the panel read it is merged
    line by line, as sync merges `todo.txt` (sync.md): both sides' lines
    are kept. Writes are atomic.
@@ -169,7 +171,7 @@ Write the discussion section.
 
 ## The config file
 
-Three new keys in `~/.config/topdo/topdo.conf`
+Four new keys in `~/.config/topdo/topdo.conf`
 ([user-manual.md](../user-manual.md#configure-topdo)):
 
 ```ini
@@ -181,6 +183,8 @@ areas=杂务 学习 人 身体 休息 漂
 # The journal's questions, one a day in turn, separated by |.
 # Default: What was the best moment today?|What surprised you?|What would you do differently?
 questions=今天哪一刻最好？|今天什么让你意外？|如果重来，你会怎么做？
+# The heading of the one thing for tomorrow. Default: The one thing for tomorrow
+tomorrow=明天最想做成的一件事
 ```
 
 - The panel has no settings dialog for them: the file is the interface,

@@ -60,6 +60,37 @@ class TestStore : public QObject {
         QCOMPARE(readFile(manual), QByteArray("mine\n"));
     }
 
+    void onlyTheTodoFileBringsTheManual() {
+        const QTemporaryDir dir;
+
+        QVERIFY(topdo::save(topdo::journalFilePath(dir.path(), QDate(2026, 11, 28)),
+                            {.lines = {"# day"}}));
+        QVERIFY(topdo::save(dir.filePath("time.txt"), {.lines = {"x"}}));
+
+        QVERIFY(!QFile::exists(dir.filePath("journal/README.md")));
+        QVERIFY(!QFile::exists(dir.filePath("README.md")));
+        QCOMPARE(readFile(dir.filePath("journal/2026-11-28.md")), QByteArray("# day\n"));
+    }
+
+    // An edit made in an editor while the panel showed the journal stays.
+    void aJournalSaveKeepsWhatChangedOnDisk() {
+        const QTemporaryDir dir;
+        const QString path = topdo::journalFilePath(dir.path(), QDate(2026, 11, 28));
+        const Document base{.lines = {"# 2026-11-28 Saturday", "", "## Best", ""}};
+        QVERIFY(topdo::save(path, base));
+        writeFile(path, "# 2026-11-28 Saturday\n\n## Best\n\nfrom the editor\n");
+
+        const Document panel{
+            .lines = {"# 2026-11-28 Saturday", "", "## Best", "", "from the panel"}};
+        const auto saved = topdo::saveJournal(path, base, panel);
+
+        QVERIFY(saved);
+        QCOMPARE(readFile(path),
+                 QByteArray("# 2026-11-28 Saturday\n\n## Best\n\nfrom the panel\nfrom the "
+                            "editor\n"));
+        QCOMPARE(render(*saved), readFile(path));
+    }
+
     void savesAndLoadsFolds() {
         const QTemporaryDir dir;
         const QString path = dir.filePath("state/topdo/folds");
@@ -246,16 +277,20 @@ class TestStore : public QObject {
         QCOMPARE(topdo::configuredWrapUpTime(configFile), QTime(22, 0));
         QCOMPARE(topdo::configuredAreas(configFile).size(), 6);
         QCOMPARE(topdo::configuredQuestions(configFile).size(), 3);
+        QCOMPARE(topdo::configuredTomorrowPrompt(configFile),
+                 QString("The one thing for tomorrow"));
 
         writeFile(configFile,
                   "wrapup=21:30\n"
                   "areas=杂务  学习 人\n"
-                  "questions=What went well, and why?|今天什么让你意外？| \n");
+                  "questions=What went well, and why?|今天什么让你意外？| \n"
+                  "tomorrow=明天最想做成的一件事\n");
 
         QCOMPARE(topdo::configuredWrapUpTime(configFile), QTime(21, 30));
         QCOMPARE(topdo::configuredAreas(configFile), (QStringList{"杂务", "学习", "人"}));
         QCOMPARE(topdo::configuredQuestions(configFile),
                  (QStringList{"What went well, and why?", "今天什么让你意外？"}));
+        QCOMPARE(topdo::configuredTomorrowPrompt(configFile), QString("明天最想做成的一件事"));
     }
 
     void aWrapUpTimeThatIsntOneIsTen() {

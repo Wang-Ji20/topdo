@@ -138,6 +138,8 @@ wrapup=22:00
 areas=杂务 学习 人 身体 休息 漂
 # The journal's questions, one a day in turn, separated by |.
 questions=今天哪一刻最好？|今天什么让你意外？|如果重来，你会怎么做？
+# The journal's heading for the one thing for tomorrow.
+tomorrow=明天最想做成的一件事
 ```
 
 The sync server's token is not in this file but in
