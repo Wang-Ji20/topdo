@@ -82,6 +82,15 @@ PlasmoidItem {
         id: wrapUpModel
     }
 
+    // The timer on the wrap-up day, which after midnight is yesterday: the today column's good
+    // night sums it.
+    TimerModel {
+        id: nightTimer
+
+        path: timerModel.path
+        day: wrapUpModel.day
+    }
+
     // The project column's project, remembered in the widget's settings.
     ProjectModel {
         id: projectModel
@@ -138,6 +147,8 @@ PlasmoidItem {
             deadlines: deadlineModel
             timer: timerModel
             day: todayModel
+            wrapUp: wrapUpModel
+            nightMinutes: nightTimer.dayMinutes
             fullHeight: Plasmoid.containment.availableScreenRect.height - Kirigami.Units.gridUnit * 2
             onCloseRequested: panel.visible = false
         }

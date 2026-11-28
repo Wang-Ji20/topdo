@@ -175,6 +175,14 @@ Item {
         day: fakeDay
     }
 
+    WrapUpModel {
+        id: wrapUpModel
+
+        configFile: Fixture.write("wrapup=22:00\n")
+        wrappedPath: Fixture.write("")
+        now: new Date(2026, 10, 21, 12, 0) // set: no clock
+    }
+
     TimerModel {
         id: timerModel
 
@@ -581,6 +589,38 @@ Item {
                 compare(column.lead, "invite");
                 compare(findChild(column, "focal").text, "no plan yet");
                 compare(findChild(column, "focusDetail").text, "1 opens the todos · Ctrl+T plans one");
+            });
+        }
+
+        // At `hour` of the real today, or of tomorrow from 24 on, so that the todo model's plans,
+        // which follow the real date, belong to the night.
+        function atNight(hour: int): date {
+            const now = new Date();
+            return new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, 30);
+        }
+
+        function test_saysGoodNight() {
+            const today = Qt.formatDate(new Date(), "yyyy-MM-dd");
+            const tomorrow = Qt.formatDate(new Date(Date.now() + 86400000), "yyyy-MM-dd");
+            withFocus(`x ${today} Write report today:${today}\nRead paper today:${today}\nDraft intro today:${tomorrow}\n`, "", () => {
+                column.wrapUp = wrapUpModel;
+                column.nightMinutes = 70;
+                wrapUpModel.now = root.at(21, 0); // a day long gone: not this night
+                wrapUpModel.now = atNight(22);
+                compare(column.lead, "night", "the open plan gives way at night");
+                compare(findChild(column, "focal").text, "good night");
+                compare(findChild(column, "focusDetail").text, "1 of 2 planned · 1 h 10 on projects");
+                compare(findChild(column, "nightNext").text, "Ctrl+U wraps up the day");
+                wrapUpModel.wrappedPath = Fixture.write(`${today}\n`);
+                compare(findChild(column, "nightNext").text, "tomorrow  Draft intro");
+                wrapUpModel.now = atNight(24 + 1);
+                compare(wrapUpModel.day, today, "01:30 still belongs to the night before");
+                compare(findChild(column, "focusDetail").text, "1 of 2 planned · 1 h 10 on projects");
+                wrapUpModel.now = atNight(12);
+                compare(column.lead, "plan", "noon: no night");
+                wrapUpModel.wrappedPath = Fixture.write("");
+                column.wrapUp = null;
+                column.nightMinutes = 0;
             });
         }
 

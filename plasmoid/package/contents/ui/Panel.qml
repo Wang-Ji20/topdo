@@ -16,6 +16,9 @@ FocusScope {
     required property TimerModel timer
     // A TodayModel, or in tests any object with its properties.
     required property var day
+    // The evening wrap-up, and the timer's minutes on its day; none in tests that don't need it.
+    property WrapUpModel wrapUp: null
+    property int nightMinutes: 0
     // The column picked in the overview, and the open column (-1: none).
     property int focusColumn: 0
     property int openColumn: -1
@@ -344,6 +347,8 @@ FocusScope {
                                 deadlines: panel.deadlines
                                 timer: panel.timer
                                 day: panel.day
+                                wrapUp: panel.wrapUp
+                                nightMinutes: panel.nightMinutes
                                 active: column.picked
                                 open: panel.openColumn === column.index
                             }

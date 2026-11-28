@@ -21,6 +21,10 @@ ColumnLayout {
     required property TimerModel timer
     // A TodayModel, or in tests a FakeDay.
     required property var day
+    // The evening wrap-up: its night and the day it belongs to; none in tests that don't need it.
+    property WrapUpModel wrapUp: null
+    // The timer's minutes on the wrap-up day.
+    property int nightMinutes: 0
     property bool active: false
     property bool open: false
 
@@ -38,6 +42,10 @@ ColumnLayout {
     // Today's plan: the todos planned for today (Ctrl+T), open and done.
     readonly property var plan: todos.todayTodos.filter(todo => todo.planned)
     readonly property var planOpen: plan.filter(todo => !todo.done)
+    readonly property bool night: wrapUp !== null && wrapUp.night
+    // The night's day looked back on, and the day after it, the next one's plan.
+    readonly property var nightPlan: night ? todos.plans[wrapUp.day] ?? [] : []
+    readonly property var nextPlan: night ? (todos.plans[nextKey(wrapUp.day)] ?? []).filter(todo => !todo.done) : []
     // Today in the done dots, whose days after today come last, as -1.
     readonly property int todayIndex: todos.doneWeeks.length - 1 - todos.doneWeeks.filter(count => count < 0).length
     // The focus at rest, the first row of docs/design/today-focus.md that applies.
@@ -45,11 +53,14 @@ ColumnLayout {
         if (near) {
             return "event";
         }
-        if (planOpen.length > 0) {
+        if (planOpen.length > 0 && !night) {
             return "plan";
         }
         if (timer.running) {
             return "timer";
+        }
+        if (night) {
+            return "night";
         }
         if (plan.length > 0) {
             return "done";
@@ -70,6 +81,12 @@ ColumnLayout {
 
     function clock(when: date): string {
         return Qt.formatTime(when, "HH:mm");
+    }
+
+    // The "yyyy-MM-dd" key of the day after `key`.
+    function nextKey(key: string): string {
+        const [year, month, date] = key.split("-").map(Number);
+        return Qt.formatDate(new Date(year, month - 1, date + 1), "yyyy-MM-dd");
     }
 
     spacing: style.unit * 0.95
@@ -143,6 +160,8 @@ ColumnLayout {
                 return today.style.clock(today.timer.runningMinutes);
             case "done":
                 return "all done";
+            case "night":
+                return "good night";
             case "invite":
                 return "no plan yet";
             }
@@ -196,6 +215,8 @@ ColumnLayout {
                     return `${"●".repeat(today.plan.length - today.planOpen.length)}${"○".repeat(today.planOpen.length)}  ${today.plan.length - today.planOpen.length} of ${today.plan.length} done`;
                 case "timer":
                     return `${today.style.duration(60 * (today.timer.projectTimes[today.timer.runningProject]?.today ?? 0))} today`;
+                case "night":
+                    return [today.nightPlan.length > 0 ? `${today.nightPlan.filter(todo => todo.done).length} of ${today.nightPlan.length} planned` : "", today.nightMinutes > 0 ? `${today.style.duration(today.nightMinutes * 60)} on projects` : ""].filter(Boolean).join(" · ");
                 case "invite":
                     return "1 opens the todos · Ctrl+T plans one";
                 case "clear":
@@ -215,6 +236,18 @@ ColumnLayout {
             visible: today.lead === "plan" && today.timer.running
             text: `▶ ${today.timer.runningProject} ${today.style.clock(today.timer.runningMinutes)}`
             color: today.timer.overdue ? today.style.late : today.style.projectColour(today.timer.hue(today.timer.runningProject))
+            font.family: today.style.mono
+            font.pixelSize: today.style.unit * 0.62
+        }
+
+        // At night: wrap-up still to do, or the first todo planned for the next day.
+        Text {
+            objectName: "nightNext"
+            Layout.fillWidth: true
+            visible: today.lead === "night" && text !== ""
+            text: !today.night || !today.wrapUp.wrappedUp ? "Ctrl+U wraps up the day" : (today.nextPlan.length > 0 ? `tomorrow  ${today.nextPlan[0].title}` : "")
+            elide: Text.ElideRight
+            color: today.wrapUp?.wrappedUp ? today.style.mid : today.style.dim
             font.family: today.style.mono
             font.pixelSize: today.style.unit * 0.62
         }

@@ -174,7 +174,8 @@ logic of their own:
   `filterTodos`), with each todo's number, title, text, done state,
   depth, section, due date, tags, whether it is planned for today, and a
   later todo's start date and repeat as roles, and what the badge and
-  the today column need as properties. `showLater` shows the later todos
+  the today column need as properties, among them `plans`, the planned
+  todos of yesterday, today and tomorrow, for the column's good night. `showLater` shows the later todos
   (`viewTodos` leaves them out otherwise). A timer refreshes the list
   and the counts just after midnight, since later todos, plans and late
   counts follow the date. Its `add`, `setDone`, `setText`, `togglePlanned` and `remove` go through the
@@ -213,7 +214,8 @@ logic of their own:
   `WrapUpModel` holds the evening wrap-up ([design/wrapup.md](design/wrapup.md)):
   whether it is night, the wrap-up day, and whether that day is wrapped
   up, from core's `wrapup.h` and the store's wrap-up file; its clock
-  moves on every 30 seconds.
+  moves on every 30 seconds. The today column's good night reads it,
+  with a second `TimerModel` on the wrap-up day for that day's sum.
   `Config` offers the config file's `theme` to the panel's `Style`.
   `Sync` runs a `SyncClient` for the widget's todo file at start, a few
   seconds after the file changes and every minute, and offers its state

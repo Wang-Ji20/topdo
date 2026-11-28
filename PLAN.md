@@ -181,6 +181,5 @@ long term.
 - [x] The day strip draws the timer's sessions.
 - [x] The open day drops an empty planned lane; the agenda leaves out
       empty days.
-- [ ] Good night from the wrap-up time to 05:00, once `WrapUpModel`
-      offers `night`, `day` and `wrappedUp`.
+- [x] Good night from the wrap-up time to 05:00, from `WrapUpModel`.
 - [ ] Check the today column in the real top bar.

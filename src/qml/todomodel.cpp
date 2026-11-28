@@ -385,6 +385,24 @@ QVariantList TodoModel::todayTodos() const {
     return todos;
 }
 
+QVariantMap TodoModel::plans() const {
+    QVariantMap plans;
+    const QDate today = QDate::currentDate();
+    for (const QDate day : {today.addDays(-1), today, today.addDays(1)}) {
+        QVariantList todos;
+        for (const Todo &item : m_list.todos) {
+            if (item.planned == day) {
+                todos.append(QVariantMap{
+                    {QStringLiteral("title"), item.title},
+                    {QStringLiteral("done"), item.done},
+                });
+            }
+        }
+        plans.insert(day.toString(Qt::ISODate), todos);
+    }
+    return plans;
+}
+
 void TodoModel::add(const QString &text) {
     const QString line = oneLine(text);
     if (line.isEmpty()) {

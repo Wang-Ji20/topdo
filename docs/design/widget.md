@@ -226,7 +226,8 @@ the todo column.
 The date and the time to the minute, small, under the column's label;
 then one focus, large: an event under way or within 3 hours with a
 countdown, else the first open todo of today's plan, else the running
-timer, else what is left of the day ([today-focus.md](today-focus.md));
+timer, else, from the wrap-up time to 05:00, good night, else what is
+left of the day ([today-focus.md](today-focus.md));
 a quiet line for an event further off, all-day events in one line, and,
 on a day with timed events or timer sessions, the day as a strip from
 00:00 to 24:00 with ticks, start times, the sessions in their projects'

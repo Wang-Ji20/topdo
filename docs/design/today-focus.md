@@ -183,7 +183,9 @@ src/calendar/day.h   near(events, now): the event under way or starting
         |            within 3 hours, or none (pure, takes now)
 src/qml/             TodayModel: `near` in place of `next` for the focal;
         |            `later` unchanged; the agenda leaves out empty days.
-        |            WrapUpModel (from wrap-up): `night`, `day`, `wrappedUp`
+        |            WrapUpModel (from wrap-up): `night`, `day`, `wrappedUp`;
+        |            TodoModel: `plans` of yesterday, today and tomorrow;
+        |            a second TimerModel on the wrap-up day, for its sum
 plasmoid/            TodayColumn.qml picks the focus row by a binding,
                      in the order of the table; the strip draws the
                      sessions; DayView drops the planned lane without
@@ -196,7 +198,6 @@ plasmoid/            TodayColumn.qml picks the focus row by a binding,
   QML, as the column's other choices are.
 - The night is wrap-up's rule, so it lives with wrap-up and the today
   column reads it from `WrapUpModel`; the badge's `☾` uses the same one.
-  Until wrap-up is built, row 4 doesn't show.
 - The badge keeps the day's next event as it is: one short segment, at
   any distance.
 

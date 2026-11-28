@@ -50,6 +50,10 @@ class TodoModel : public QAbstractListModel {
     // The day's todos for the today column (dayTodos() in query.h), each a map with its title,
     // done state, and whether it is planned for today rather than only due.
     Q_PROPERTY(QVariantList todayTodos READ todayTodos NOTIFY todosChanged)
+    // The plans of yesterday, today and tomorrow, by "yyyy-MM-dd" key: the todos planned for that
+    // day, each a map with its title and done state. A night, until 05:00, looks back on yesterday
+    // and ahead to today (docs/design/today-focus.md, "Good night").
+    Q_PROPERTY(QVariantMap plans READ plans NOTIFY todosChanged)
     // The done dots: todos done per day for 26 weeks, Monday first; see doneCounts() in query.h.
     Q_PROPERTY(QList<int> doneWeeks READ doneWeeks NOTIFY todosChanged)
     // Whether undoRemove() has a removal to undo.
@@ -115,6 +119,7 @@ class TodoModel : public QAbstractListModel {
     [[nodiscard]] QDate nextDue() const;
     [[nodiscard]] QString error() const { return m_error; }
     [[nodiscard]] QVariantList todayTodos() const;
+    [[nodiscard]] QVariantMap plans() const;
     [[nodiscard]] QList<int> doneWeeks() const;
     [[nodiscard]] bool canUndoRemove() const { return !m_removed.isEmpty(); }
     // All todos of the file, for views other than this list, such as ProjectModel.
