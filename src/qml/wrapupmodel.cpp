@@ -1,4 +1,5 @@
 #include "wrapupmodel.h"
+#include "journal.h"
 #include "store.h"
 #include "wrapup.h"
 
@@ -94,12 +95,16 @@ WrapUpModel::WrapUpModel(QObject *parent)
       m_wrapped(loadReviewDate(m_wrappedPath)),
       m_timePath(timeFilePath(configuredDir(m_configFile))),
       m_shown(m_now.date()),
-      m_areas(configuredAreas(m_configFile)) {
+      m_areas(configuredAreas(m_configFile)),
+      m_journalDir(journalDirPath(configuredDir(m_configFile))),
+      m_questions(configuredQuestions(m_configFile)),
+      m_tomorrowPrompt(configuredTomorrowPrompt(m_configFile)) {
     connect(&m_clock, &QTimer::timeout, this, &WrapUpModel::tick);
     connect(&m_watcher, &QFileSystemWatcher::fileChanged, this, &WrapUpModel::reload);
     connect(&m_watcher, &QFileSystemWatcher::directoryChanged, this, &WrapUpModel::reload);
     m_clock.start(ClockInterval);
     reload();
+    loadJournal();
 }
 
 void WrapUpModel::setNow(const QDateTime &now) {
@@ -115,7 +120,10 @@ void WrapUpModel::setConfigFile(const QString &path) {
     m_configFile = path;
     m_wrapUpTime = configuredWrapUpTime(path);
     m_areas = configuredAreas(path);
+    m_questions = configuredQuestions(path);
+    m_tomorrowPrompt = configuredTomorrowPrompt(path);
     Q_EMIT changed();
+    Q_EMIT journalChanged();
 }
 
 void WrapUpModel::setWrappedPath(const QString &path) {
@@ -172,6 +180,7 @@ void WrapUpModel::setShown(const QString &day) {
     m_cuts.clear();
     m_undo.clear();
     refresh();
+    loadJournal();
 }
 
 void WrapUpModel::setBlocks(const QVariantList &blocks) {
@@ -422,6 +431,55 @@ void WrapUpModel::split(int piece) {
 void WrapUpModel::cut(int minute) {
     m_cuts.append(minute);
     refresh();
+}
+
+void WrapUpModel::setJournalDir(const QString &dir) {
+    if (dir == m_journalDir) {
+        return;
+    }
+    m_journalDir = dir;
+    Q_EMIT changed();
+    loadJournal();
+}
+
+// A journal that can't be read shows empty; a save then merges with whatever is there.
+void WrapUpModel::loadJournal() {
+    const std::expected<Document, QString> loaded = load(journalFilePath(m_journalDir, m_shown));
+    m_journal = loaded.value_or(Document{});
+    Q_EMIT journalChanged();
+}
+
+QString WrapUpModel::question() const { return questionOf(m_shown, m_questions); }
+
+QString WrapUpModel::journal() const {
+    const Document offered =
+        question().isEmpty() ? m_journal : withSection(m_journal, m_shown, question());
+    return QString::fromUtf8(render(offered));
+}
+
+bool WrapUpModel::saveJournal(const QString &text) {
+    if (text == journal()) {
+        return true; // nothing typed: no file, nor an empty section, for a quiet evening
+    }
+    const Document edited = parse(text.toUtf8());
+    const std::expected<Document, QString> saved =
+        topdo::saveJournal(journalFilePath(m_journalDir, m_shown), m_journal, edited);
+    if (!saved) {
+        return false;
+    }
+    m_journal = *saved;
+    Q_EMIT journalChanged();
+    return true;
+}
+
+bool WrapUpModel::addTomorrow(const QString &text, const QString &journal) {
+    const QString thing = text.trimmed();
+    if (thing.isEmpty()) {
+        return false;
+    }
+    const Document edited =
+        withSection(parse(journal.toUtf8()), m_shown, m_tomorrowPrompt, {thing});
+    return saveJournal(QString::fromUtf8(render(edited)));
 }
 
 bool WrapUpModel::undo() {

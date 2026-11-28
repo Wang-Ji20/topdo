@@ -94,10 +94,10 @@ QString timeFilePath(const QString &dir);
 // update() as the todo file is. See docs/design/project-page.md.
 QString projectsFilePath(const QString &dir);
 
-// The journal's folder in a todo folder, and the file of one day in it: journal/2026-11-28.md.
-// See docs/design/wrapup.md, "The journal".
+// The journal's folder in a todo folder, journal/, and the file of one day in that folder,
+// 2026-11-28.md. See docs/design/wrapup.md, "The journal".
 QString journalDirPath(const QString &dir);
-QString journalFilePath(const QString &dir, QDate day);
+QString journalFilePath(const QString &journalDir, QDate day);
 
 // Writes a journal edited from `base`, the text as the panel read it. If the file changed on disk
 // since, the two are merged line by line (merge3()), so neither side's lines are lost. Returns

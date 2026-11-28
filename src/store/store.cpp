@@ -224,8 +224,8 @@ QString projectsFilePath(const QString &dir) { return dir + u"/projects.txt"; }
 
 QString journalDirPath(const QString &dir) { return dir + u"/journal"; }
 
-QString journalFilePath(const QString &dir, QDate day) {
-    return journalDirPath(dir) + u'/' + day.toString(Qt::ISODate) + u".md";
+QString journalFilePath(const QString &journalDir, QDate day) {
+    return journalDir + u'/' + day.toString(Qt::ISODate) + u".md";
 }
 
 std::expected<void, QString> save(const QString &path, const Document &document) {

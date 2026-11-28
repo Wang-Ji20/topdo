@@ -1,6 +1,8 @@
 #include "wrapupmodel.h"
 
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QTemporaryDir>
 #include <QTest>
 
@@ -13,6 +15,7 @@ QDateTime at(int day, int hour, int minute = 0) {
 }
 
 void writeFile(const QString &path, const QByteArray &bytes) {
+    QDir().mkpath(QFileInfo(path).absolutePath());
     QFile file(path);
     if (!file.open(QIODevice::WriteOnly)) {
         qFatal("cannot write %s", qPrintable(path));
@@ -32,7 +35,9 @@ QVariantMap block(const QString &app, const QDateTime &start, const QDateTime &e
 struct Fixture {
     explicit Fixture(const QByteArray &time = {}) {
         const QString config = dir.filePath("topdo.conf");
-        writeFile(config, "wrapup=21:30\nareas=body rest drift\n");
+        writeFile(config,
+                  "wrapup=21:30\nareas=body rest drift\nquestions=Best?|Surprise?\n"
+                  "tomorrow=Tomorrow\n");
         timePath = dir.filePath("time.txt");
         writeFile(timePath, time);
         model.setConfigFile(config);
@@ -41,6 +46,11 @@ struct Fixture {
         model.setTimePath(timePath);
         model.setShown("2026-11-28");
         model.setProjects({"AidWalk", "topdo"});
+        model.setJournalDir(dir.filePath("journal"));
+    }
+
+    [[nodiscard]] QString journalFile() const {
+        return QString::fromUtf8(readFile(dir.filePath("journal/2026-11-28.md")));
     }
 
     [[nodiscard]] QString time() const { return QString::fromUtf8(readFile(timePath)); }
@@ -200,6 +210,43 @@ class TestWrapUpModel : public QObject {
         writeFile(fixture.timePath, "2026-11-28 09:00-11:00 +topdo\n");
 
         QTRY_COMPARE(fixture.piece(0).value("tray"), QString("topdo"));
+    }
+
+    void theJournalOffersTheDaysQuestion() {
+        Fixture fixture;
+
+        // 2026-11-28 is day 20785: an odd day takes the second question.
+        QCOMPARE(fixture.model.question(), QString("Surprise?"));
+        QCOMPARE(fixture.model.journal(), QString("# 2026-11-28 Saturday\n\n## Surprise?\n\n"));
+        QVERIFY(fixture.model.saveJournal(fixture.model.journal()));
+        QVERIFY2(!QFile::exists(fixture.dir.filePath("journal/2026-11-28.md")), "nothing typed");
+    }
+
+    void writesTheJournalAndTheThingForTomorrow() {
+        Fixture fixture;
+        const QString typed = fixture.model.journal() + "The ablation ran.\n";
+
+        QVERIFY(fixture.model.saveJournal(typed));
+        QVERIFY(fixture.model.addTomorrow(" Write the discussion ", typed));
+
+        QCOMPARE(fixture.journalFile(),
+                 QString("# 2026-11-28 Saturday\n\n## Surprise?\n\nThe ablation ran.\n\n"
+                         "## Tomorrow\n\nWrite the discussion\n\n"));
+        QCOMPARE(fixture.model.journal(), fixture.journalFile());
+    }
+
+    void aJournalEditedInAnEditorMeanwhileKeepsBoth() {
+        Fixture fixture;
+        writeFile(fixture.dir.filePath("journal/2026-11-28.md"), "# mine\n");
+        fixture.model.setShown("2026-11-27");
+        fixture.model.setShown("2026-11-28"); // reads it
+        const QString typed = fixture.model.journal() + "from the panel\n";
+        writeFile(fixture.dir.filePath("journal/2026-11-28.md"), "# mine\nfrom the editor\n");
+
+        QVERIFY(fixture.model.saveJournal(typed));
+
+        QVERIFY(fixture.journalFile().contains("from the panel"));
+        QVERIFY(fixture.journalFile().contains("from the editor"));
     }
 
     void anEarlierDayLeavesTheLaterOneWrappedUp() {

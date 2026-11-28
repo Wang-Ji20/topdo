@@ -63,8 +63,9 @@ class TestStore : public QObject {
     void onlyTheTodoFileBringsTheManual() {
         const QTemporaryDir dir;
 
-        QVERIFY(topdo::save(topdo::journalFilePath(dir.path(), QDate(2026, 11, 28)),
-                            {.lines = {"# day"}}));
+        QVERIFY(topdo::save(
+            topdo::journalFilePath(topdo::journalDirPath(dir.path()), QDate(2026, 11, 28)),
+            {.lines = {"# day"}}));
         QVERIFY(topdo::save(dir.filePath("time.txt"), {.lines = {"x"}}));
 
         QVERIFY(!QFile::exists(dir.filePath("journal/README.md")));
@@ -75,7 +76,8 @@ class TestStore : public QObject {
     // An edit made in an editor while the panel showed the journal stays.
     void aJournalSaveKeepsWhatChangedOnDisk() {
         const QTemporaryDir dir;
-        const QString path = topdo::journalFilePath(dir.path(), QDate(2026, 11, 28));
+        const QString path =
+            topdo::journalFilePath(topdo::journalDirPath(dir.path()), QDate(2026, 11, 28));
         const Document base{.lines = {"# 2026-11-28 Saturday", "", "## Best", ""}};
         QVERIFY(topdo::save(path, base));
         writeFile(path, "# 2026-11-28 Saturday\n\n## Best\n\nfrom the editor\n");

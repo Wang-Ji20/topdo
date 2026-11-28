@@ -124,7 +124,7 @@ project or area. It takes `now` as an argument and never reads the clock.
 | `configuredDir(configFile)` | the todo folder from `~/.config/topdo/topdo.conf` |
 | `configuredTheme(configFile)` | the panel's theme from the same file: `plasma` or `paper` |
 | `configuredWrapUpTime`, `configuredAreas`, `configuredQuestions`, `configuredTomorrowPrompt` | wrap-up's start, areas and journal prompts from the same file ([design/wrapup.md](design/wrapup.md)) |
-| `journalFilePath(dir, day)`, `saveJournal(path, base, edited)` | a day's journal, `journal/2026-11-28.md`; the save merges with what changed on disk since `base` (`merge3`). `journal.h` in core adds its heading and sections |
+| `journalDirPath(dir)`, `journalFilePath(journalDir, day)`, `saveJournal(path, base, edited)` | a day's journal, `journal/2026-11-28.md`; the save merges with what changed on disk since `base` (`merge3`). `journal.h` in core adds its heading and sections |
 | `deadlineFilePath(dir)` | `ddl.txt` in the todo folder, read and written with `load`, `save` and `update` like the todo file; `deadlines.h` in core reads its lines and edits them (see [design/deadlines.md](design/deadlines.md)) |
 | `timeFilePath(dir)` | `time.txt` in the todo folder, read and written the same way; `timelog.h` in core reads its sessions and edits them (see [design/timer.md](design/timer.md)) |
 | `projectsFilePath(dir)` | `projects.txt` in the todo folder, read and written the same way; `outcomes.h` in core reads the outcomes and edits them (see [design/project-page.md](design/project-page.md)) |
@@ -219,7 +219,9 @@ logic of their own:
   (`TodayModel.activity`), offers the trays (the projects QML hands it,
   then the config file's areas), and `sort`, `unsort`, `split`, `cut`
   and `undo` write sessions through the store. Undo remembers lines, not
-  files, so an edit made elsewhere in between stays. The today column's good night reads it,
+  files, so an edit made elsewhere in between stays. It offers the shown
+  day's journal with its question's section, and `saveJournal` and
+  `addTomorrow` write it through the store's merging save. The today column's good night reads it,
   with a second `TimerModel` on the wrap-up day for that day's sum.
   `Config` offers the config file's `theme` to the panel's `Style`.
   `Sync` runs a `SyncClient` for the widget's todo file at start, a few

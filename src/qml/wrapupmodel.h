@@ -67,6 +67,15 @@ class WrapUpModel : public QObject {
     // The longest sorted piece of a project: a map of name and minutes, or empty.
     Q_PROPERTY(QVariantMap longest READ longest NOTIFY changed)
 
+    // The journal's folder; by default journal/ in the configured todo folder.
+    Q_PROPERTY(QString journalDir READ journalDir WRITE setJournalDir NOTIFY changed)
+    // The shown day's question (questionOf()) and the heading of the one thing for tomorrow.
+    Q_PROPERTY(QString question READ question NOTIFY changed)
+    Q_PROPERTY(QString tomorrowPrompt READ tomorrowPrompt NOTIFY changed)
+    // The shown day's journal as the pass offers it: the file, with the date heading and the
+    // question's section added if they aren't there. Nothing is written until saveJournal().
+    Q_PROPERTY(QString journal READ journal NOTIFY journalChanged)
+
   public:
     explicit WrapUpModel(QObject *parent = nullptr);
 
@@ -114,8 +123,21 @@ class WrapUpModel : public QObject {
     // Ctrl+Z: undoes the last sort or unsort of this pass.
     Q_INVOKABLE bool undo();
 
+    [[nodiscard]] QString journalDir() const { return m_journalDir; }
+    void setJournalDir(const QString &dir);
+    [[nodiscard]] QString question() const;
+    [[nodiscard]] QString tomorrowPrompt() const { return m_tomorrowPrompt; }
+    [[nodiscard]] QString journal() const;
+    // Writes the journal as edited, merged with what changed in the file since it was read
+    // (saveJournal() in store.h); the journal as offered, untouched, writes nothing. Returns
+    // whether it reached the file.
+    Q_INVOKABLE bool saveJournal(const QString &text);
+    // Writes the one thing for tomorrow under its heading, after the text as edited.
+    Q_INVOKABLE bool addTomorrow(const QString &text, const QString &journal);
+
   Q_SIGNALS:
     void changed();
+    void journalChanged();
 
   private:
     // One sort or unsort, as the line before and after; empty for a line added or removed.
@@ -128,6 +150,7 @@ class WrapUpModel : public QObject {
     void reload();
     void watch();
     void refresh();
+    void loadJournal();
     bool apply(const std::function<Document(const Document &, QList<Step> &)> &change);
     [[nodiscard]] int until() const;
 
@@ -150,6 +173,10 @@ class WrapUpModel : public QObject {
     QList<int> m_cuts;
     QList<WrapUpPiece> m_pieces;
     QList<QList<Step>> m_undo;
+    QString m_journalDir;
+    QStringList m_questions;
+    QString m_tomorrowPrompt;
+    Document m_journal; // the file as last read or written: the base of the next save
 };
 
 } // namespace topdo
