@@ -217,8 +217,8 @@ logic of their own:
   moves on every 30 seconds. For the shown day it reads and watches
   `time.txt`, cuts the day into pieces from the blocks QML hands it
   (`TodayModel.activity`), offers the trays (the projects QML hands it,
-  then the config file's areas), and `sort`, `unsort`, `split`, `cut`
-  and `undo` write sessions through the store. Undo remembers lines, not
+  then the config file's areas), and `sort`, `unsort`, `split` and
+  `undo` write sessions through the store. Undo remembers lines, not
   files, so an edit made elsewhere in between stays. It offers the shown
   day's journal with its question's section, and `saveJournal` and
   `addTomorrow` write it through the store's merging save. The today column's good night reads it,

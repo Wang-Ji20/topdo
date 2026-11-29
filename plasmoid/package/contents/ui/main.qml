@@ -17,6 +17,7 @@ PlasmoidItem {
     fullRepresentation: Badge {
         todos: todoModel
         timer: timerModel
+        wrapUp: wrapUpModel
         // Trouble with any file shows: a failure before being offline.
         syncState: [sync.state, ddlSync.state, timeSync.state, projectsSync.state].includes("failed") ? "failed" : [sync.state, ddlSync.state, timeSync.state, projectsSync.state].includes("offline") ? "offline" : sync.state
         event: {
@@ -80,6 +81,10 @@ PlasmoidItem {
     // The evening wrap-up: the night, the day it looks back on, and whether that is wrapped up.
     WrapUpModel {
         id: wrapUpModel
+
+        // The panel shows wrap-up's day in the today column too, so its blocks are that day's.
+        blocks: todayModel.activity
+        projects: projectModel.cards.map(card => card.name)
     }
 
     // The timer on the wrap-up day, which after midnight is yesterday: the today column's good

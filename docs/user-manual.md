@@ -235,6 +235,24 @@ Connect and open it there (Android asks to allow installing apps from
 KDE Connect once). On first start, the app asks for the sync server's
 address and token.
 
+## Wrap up the day
+
+From 22:00 (`wrapup=` in the config file) the badge shows `☾`. Press
+Ctrl+U in the panel; the evening pass takes it over in three steps:
+
+1. **Sort:** ↑ ↓ pick a stretch of the day, Shift+↑ ↓ several, then a
+   tray's key sorts them: 1 to 9 for your projects, A S D F … for the
+   areas in `areas=`. Each sort is a line in `time.txt`. X splits a
+   stretch, Delete unsorts it, Ctrl+Z undoes.
+2. **Look:** where the day went, beside your calendar's plan.
+3. **Write:** the day's journal, `journal/2026-11-28.md` in your todo
+   folder, and the one thing for tomorrow, which also becomes a todo
+   planned for tomorrow. Ctrl+Enter ends the day.
+
+Tab goes to the next step, Shift+Tab back, Esc leaves; nothing you
+sorted or wrote is lost. The design is in
+[design/wrapup.md](design/wrapup.md).
+
 ## Let an AI assistant use your list
 
 `topdo mcp` is an MCP server: an AI assistant starts it and calls its

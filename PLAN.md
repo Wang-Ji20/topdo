@@ -183,3 +183,25 @@ long term.
       empty days.
 - [x] Good night from the wrap-up time to 05:00, from `WrapUpModel`.
 - [ ] Check the today column in the real top bar.
+
+## Milestone 15: the project page
+
+- [x] Decide the design: [docs/design/project-page.md](docs/design/project-page.md).
+- [x] `core`: outcomes in `projects.txt`, with a property test; the store's path.
+- [x] Sync `projects.txt` through the Worker, `topdo sync` and the widget.
+- [x] The cards and an opened project's head share `ProjectSummary.qml`; Ctrl+I writes the outcome.
+- [ ] Deploy the Worker again, for `projects.txt`.
+- [ ] Check the project page in the real top bar.
+
+## Milestone 16: wrap-up
+
+- [x] Decide the design: [docs/design/wrapup.md](docs/design/wrapup.md).
+- [x] `core`: `@area` sessions in `time.txt`; `setSessionTray`.
+- [x] `core` and `store`: the night and the wrap-up day; `wrapup=`, `areas=`,
+      `questions=` and `tomorrow=` in topdo.conf; the wrapped-up date.
+- [x] `activity`: the day's pieces, with a property test.
+- [x] `store`: a Markdown journal a day, saved with a merge.
+- [x] `WrapUpModel`: the night, the pieces and trays, sorting with undo, the sums, the journal.
+- [x] The widget: Ctrl+U, the three steps, the `☾` on the badge.
+- [ ] Sync the journal: `GET /journal/` in the Worker, a sync per file.
+- [ ] Check wrap-up in the real top bar.

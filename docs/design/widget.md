@@ -24,6 +24,8 @@ large, built from circle, square and line.
 - While a timer runs, a segment after the counts: `▶ AidWalk 1:24`, the
   project and the time since the start, in the project's colour, in the
   warning colour after 4 hours ([timer.md](timer.md#the-badge)).
+- At night, while the day isn't wrapped up, a `☾`: Ctrl+U in the panel
+  wraps it up ([wrapup.md](wrapup.md)).
 - With a sync server set up ([sync.md](sync.md)), the badge says
   `offline` when the server can't be reached and `sync failed` in the
   warning colour when it refused; otherwise sync stays out of sight.
@@ -204,6 +206,7 @@ Dragging, outliner style:
 | Ctrl+M | adds or removes `@someday` ("maybe") |
 | Ctrl+S | starts the timer on the highlighted todo's project, or stops it ([timer.md](timer.md)) |
 | Ctrl+Shift+S | stops the running timer, in any column |
+| Ctrl+U | wraps up the day, in any column ([wrapup.md](wrapup.md)) |
 | Alt+↑ ↓ ← → | moves the highlighted todo; see "Moving todos" |
 | Ctrl+← → | folds or unfolds; see "Folding" |
 | Tab, Shift+Tab | opens the next or previous column |

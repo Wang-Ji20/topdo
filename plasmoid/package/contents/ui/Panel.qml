@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import io.github.wangji20.topdo
+import org.kde.kirigami as Kirigami
 
 // The panel: one glass slab with a metal edge, divided by hairlines into three columns, and a
 // line of key hints. It opens as an overview; an open column is wider and the slab grows to
@@ -24,6 +25,8 @@ FocusScope {
     property int openColumn: -1
     // The height of the slab while a column is open: the screen below the top bar.
     property real fullHeight: theme.unit * 40
+    // Whether the evening wrap-up takes the panel, in place of the columns.
+    property bool wrappingUp: false
     // Whether the open todo column is editing a todo; the hint line follows it.
     property bool todoEditing: false
     // Whether the open todo column is writing a new subtask; the hint line follows it.
@@ -41,6 +44,7 @@ FocusScope {
 
     // Opens a column, or with -1 goes back to the overview.
     function open(column: int) {
+        panel.wrappingUp = false;
         if (column >= 0) {
             panel.focusColumn = column;
         }
@@ -48,6 +52,18 @@ FocusScope {
         if (column < 0) {
             panel.forceActiveFocus(); // the overview's keys are the panel's own
         }
+    }
+
+    // Ctrl+U: wrap-up on the wrap-up day while the today column shows today, else on its day,
+    // which the today column then shows too, so its blocks are that day's.
+    function wrapUpShownDay() {
+        if (!panel.wrapUp) {
+            return;
+        }
+        const key = panel.day.shownIsToday ? panel.wrapUp.day : panel.day.shownKey;
+        panel.day.showDay(key);
+        panel.wrapUp.shown = key;
+        panel.wrappingUp = true;
     }
 
     // Steps one column left (-1) or right (+1), wrapping around.
@@ -70,7 +86,7 @@ FocusScope {
     }
 
     implicitWidth: theme.unit * 62
-    implicitHeight: openColumn < 0 ? theme.unit * 25 : fullHeight
+    implicitHeight: openColumn < 0 && !wrappingUp ? theme.unit * 25 : fullHeight
     focus: true
 
     Keys.onPressed: event => {
@@ -79,6 +95,8 @@ FocusScope {
         const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
         if (ctrl && shift && event.key === Qt.Key_S) {
             panel.timer.stop();
+        } else if (ctrl && event.key === Qt.Key_U) {
+            panel.wrapUpShownDay();
         } else if (event.key === Qt.Key_Left || event.key === Qt.Key_Backtab) {
             panel.step(-1);
         } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Tab) {
@@ -178,7 +196,7 @@ FocusScope {
             Row {
                 id: tabs
 
-                visible: panel.openColumn >= 0
+                visible: panel.openColumn >= 0 && !panel.wrappingUp
                 Layout.fillWidth: true
 
                 Repeater {
@@ -229,15 +247,47 @@ FocusScope {
             }
 
             Rectangle {
-                visible: panel.openColumn >= 0
+                visible: panel.openColumn >= 0 && !panel.wrappingUp
                 Layout.fillWidth: true
                 implicitHeight: 1
                 color: theme.hair
             }
 
+            // The evening wrap-up, in place of the columns; it fades in slowly, as the day ends.
+            Loader {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                Layout.margins: theme.unit * 1.4
+                active: panel.wrappingUp
+                visible: active
+                focus: active
+                onLoaded: {
+                    (item as Item).forceActiveFocus();
+                    calm.restart();
+                }
+
+                sourceComponent: WrapUp {
+                    style: theme
+                    model: panel.wrapUp
+                    todos: panel.todos
+                    day: panel.day
+                    onClosed: panel.open(-1)
+                }
+
+                OpacityAnimator on opacity {
+                    id: calm
+
+                    from: 0
+                    to: 1
+                    duration: Kirigami.Units.longDuration * 2
+                    easing.type: Easing.InOutQuad
+                }
+            }
+
             Row {
                 id: columns
 
+                visible: !panel.wrappingUp
                 Layout.fillWidth: true
                 Layout.fillHeight: true
 
@@ -370,6 +420,9 @@ FocusScope {
                 text: {
                     if (panel.notice !== "") {
                         return panel.notice;
+                    }
+                    if (panel.wrappingUp) {
+                        return "↑↓ pick   ⇧↑↓ more   1–9 A–L sort   X split   ⌦ unsort   ⌃Z undo   ⇥ next step   ⇧⇥ back   ⌃↵ done   esc leave";
                     }
                     if (panel.openColumn < 0) {
                         return "← →  pick     1 2 3  open     ↵  open     esc  close";

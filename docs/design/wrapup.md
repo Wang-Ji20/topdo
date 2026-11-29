@@ -57,8 +57,8 @@ project cards' times with it.
 3. A session already in `time.txt` cuts the pieces at its start and
    end. The part inside the session is sorted already and sits in its
    tray's colour.
-4. X, or a drag on a piece's edge, cuts a piece there; the cut holds
-   while the panel runs.
+4. X cuts a piece where its blocks start; the cut holds until the pass
+   shows another day.
 5. A piece shorter than 5 minutes is left out: a session written to the
    minute leaves slivers of the 15-minute slots beside it.
 
@@ -81,8 +81,8 @@ project cards' times with it.
 | Delete | unsorts it: removes its session |
 | Ctrl+Z | undoes the last sort or unsort |
 
-With the mouse, drag a piece onto a tray. A drag that starts on a
-piece's edge cuts it there, at a slot boundary.
+With the mouse, drag a piece onto a tray, or click a piece and then a
+tray.
 
 - A sort writes one line per piece: `2026-11-28 10:00-11:30 +AidWalk`
   or `2026-11-28 19:00-20:10 @body`.
@@ -100,7 +100,6 @@ piece's edge cuts it there, at a slot boundary.
 - How much of the day is sorted, as an ensō (a brush circle) that closes
   as the share grows: `6 h 40 of 8 h sorted`.
 - The longest piece sorted into one project.
-- The todos done that day, as the done dots count them.
 - **Plan and day:** two thin strips across the hours the day used, the
   calendar's events above (in the accent colour, as the planned lane),
   the sorted pieces below (in their trays' colours). They show at a

@@ -15,6 +15,8 @@ Item {
     required property TodoModel todos
     // The timer, for the running session; none in tests that don't need it.
     property TimerModel timer: null
+    // The evening wrap-up, for the moon; none in tests that don't need it.
+    property WrapUpModel wrapUp: null
     // The day's next event, as "15:00 Review"; empty for none.
     property string event: ""
     // Sync's state: "off", "syncing", "synced", "offline" or "failed". Only trouble shows.
@@ -150,6 +152,15 @@ Item {
                 visible: badge.timer?.running ?? false
                 text: badge.timer ? `▶ ${badge.timer.runningProject} ${look.clock(badge.timer.runningMinutes)}` : ""
                 color: badge.timer?.overdue ? Kirigami.Theme.negativeTextColor : look.projectColour(badge.timer?.hue(badge.timer.runningProject) ?? 0)
+                font.family: "JetBrains Mono"
+            }
+
+            // A night whose day isn't wrapped up: Ctrl+U in the panel wraps it up.
+            Text {
+                objectName: "moon"
+                visible: badge.wrapUp?.offered ?? false
+                text: "☾"
+                color: badge.withAlpha(Kirigami.Theme.textColor, 0.8)
                 font.family: "JetBrains Mono"
             }
 

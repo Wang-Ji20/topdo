@@ -44,8 +44,10 @@ class WrapUpModel : public QObject {
 
     // The timer's file; by default time.txt in the configured todo folder. It is watched.
     Q_PROPERTY(QString timePath READ timePath WRITE setTimePath NOTIFY changed)
-    // The day the pass shows, set when it opens.
+    // The day the pass shows, set when it opens, and the day after it, for the one thing for
+    // tomorrow.
     Q_PROPERTY(QString shown READ shown WRITE setShown NOTIFY changed)
+    Q_PROPERTY(QString nextDay READ nextDay NOTIFY changed)
     // The shown day's ActivityWatch blocks, as TodayModel.activity gives them: maps with app,
     // title, start and end.
     Q_PROPERTY(QVariantList blocks READ blocks WRITE setBlocks NOTIFY changed)
@@ -99,6 +101,7 @@ class WrapUpModel : public QObject {
     void setTimePath(const QString &path);
     [[nodiscard]] QString shown() const { return m_shown.toString(Qt::ISODate); }
     void setShown(const QString &day);
+    [[nodiscard]] QString nextDay() const { return m_shown.addDays(1).toString(Qt::ISODate); }
     [[nodiscard]] QVariantList blocks() const { return m_blockMaps; }
     void setBlocks(const QVariantList &blocks);
     [[nodiscard]] QStringList projects() const { return m_projects; }
@@ -118,8 +121,6 @@ class WrapUpModel : public QObject {
     Q_INVOKABLE bool unsort(int piece);
     // X: cuts a piece where its blocks start.
     Q_INVOKABLE void split(int piece);
-    // A drag on a piece's edge: cuts the shown day at a minute.
-    Q_INVOKABLE void cut(int minute);
     // Ctrl+Z: undoes the last sort or unsort of this pass.
     Q_INVOKABLE bool undo();
 

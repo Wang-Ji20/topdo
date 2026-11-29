@@ -428,11 +428,6 @@ void WrapUpModel::split(int piece) {
     refresh();
 }
 
-void WrapUpModel::cut(int minute) {
-    m_cuts.append(minute);
-    refresh();
-}
-
 void WrapUpModel::setJournalDir(const QString &dir) {
     if (dir == m_journalDir) {
         return;

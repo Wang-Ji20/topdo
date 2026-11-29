@@ -27,6 +27,14 @@ Item {
         path: "/nonexistent/topdo-test/time.txt"
     }
 
+    WrapUpModel {
+        id: wrapUpModel
+
+        configFile: "/nonexistent/topdo-test/topdo.conf"
+        wrappedPath: Fixture.write("")
+        timePath: "/nonexistent/topdo-test/time.txt"
+    }
+
     RowLayout {
         anchors.fill: parent
         spacing: 0
@@ -49,6 +57,7 @@ Item {
                 anchors.fill: parent
                 todos: todoModel
                 timer: timerModel
+                wrapUp: wrapUpModel
             }
         }
 
@@ -95,6 +104,16 @@ Item {
             compare(timer.color, Kirigami.Theme.negativeTextColor);
             timerModel.path = "/nonexistent/topdo-test/time.txt";
             verify(!timer.visible);
+        }
+
+        function test_aMoonInvitesTheWrapUpAtNight() {
+            const moon = findChild(badge, "moon");
+            wrapUpModel.now = new Date(2026, 10, 28, 21, 59);
+            verify(!moon.visible);
+            wrapUpModel.now = new Date(2026, 10, 29, 1, 0);
+            verify(moon.visible, "after midnight, for the evening before");
+            wrapUpModel.markWrappedUp("2026-11-28");
+            verify(!moon.visible);
         }
 
         function test_showsOnlySyncTrouble() {
