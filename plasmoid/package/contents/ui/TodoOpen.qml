@@ -15,6 +15,9 @@ FocusScope {
     required property Style style
     required property TodoModel todos
     required property TimerModel timer
+    // The phone: a tap on the circle ticks, a tap on the text edits, holding a row asks for the
+    // menu (held), and rows don't drag, so the list scrolls. See docs/design/phone.md, "Touch".
+    property bool touch: false
     // The highlighted row: a todo of the list, or, one past them, the add row.
     property int highlight: 0
     // The number of the todo being edited in the input line, or -1.
@@ -48,9 +51,19 @@ FocusScope {
 
     // A message for the panel's hint line.
     signal told(string message)
+    // Touch: a row was held; the highlight is on it, and the app shows its menu.
+    signal held
 
     function roleAt(row: int, role: int): var {
         return column.todos.data(column.todos.index(row, 0), role);
+    }
+
+    // Back to the input line after a click, so the keys go on working. Not on the phone, where the
+    // soft keyboard would open after every tap.
+    function refocus() {
+        if (!column.touch) {
+            input.forceActiveFocus();
+        }
     }
 
     function move(by: int) {
@@ -271,6 +284,8 @@ FocusScope {
                 TextInput {
                     id: input
 
+                    objectName: "input"
+
                     Layout.fillWidth: true
                     focus: true
                     clip: true
@@ -292,7 +307,7 @@ FocusScope {
                         if (column.editing >= 0) {
                             if (enter) {
                                 column.stopEditing(true);
-                            } else if (event.key === Qt.Key_Escape) {
+                            } else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) {
                                 column.stopEditing(false);
                             } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
                                 // no switching columns in the middle of an edit
@@ -302,7 +317,7 @@ FocusScope {
                         } else if (column.subtaskOf >= 0) {
                             if (enter) {
                                 column.stopSubtask(true);
-                            } else if (event.key === Qt.Key_Escape) {
+                            } else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) {
                                 column.stopSubtask(false);
                             } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
                                 // no switching columns in the middle of a new subtask
@@ -428,7 +443,7 @@ FocusScope {
                     anchors.fill: parent
                     onClicked: {
                         column.todos.setGroupFolded(heading.section, !heading.folded);
-                        input.forceActiveFocus();
+                        column.refocus();
                     }
                 }
             }
@@ -541,6 +556,10 @@ FocusScope {
                     }
 
                     Rectangle {
+                        id: circle
+
+                        objectName: "circle"
+
                         visible: !row.groupLine
                         implicitWidth: column.style.unit * 0.55
                         implicitHeight: implicitWidth
@@ -551,6 +570,8 @@ FocusScope {
                     }
 
                     Text {
+                        objectName: "title"
+
                         Layout.fillWidth: true
                         textFormat: Text.StyledText
                         text: row.groupLine ? `${row.hidden} todos` : column.marked(row.title)
@@ -615,14 +636,14 @@ FocusScope {
                     }
                 }
 
-                // A click ticks; a press and a move drags.
+                // A click ticks; a press and a move drags. With touch, see column.touch.
                 MouseArea {
                     property point pressedAt
                     property bool dragged: false
 
                     anchors.fill: parent
                     hoverEnabled: true
-                    preventStealing: true
+                    preventStealing: !column.touch
                     onEntered: {
                         if (column.dragNumber < 0) {
                             column.highlight = row.index;
@@ -638,7 +659,7 @@ FocusScope {
                         }
                         column.pointer = mapToItem(list, mouse.x, mouse.y);
                         const moved = Math.hypot(mouse.x - pressedAt.x, mouse.y - pressedAt.y);
-                        if (!dragged && !row.groupLine && column.typed === "" && moved >= column.style.unit * 0.5) {
+                        if (!column.touch && !dragged && !row.groupLine && column.typed === "" && moved >= column.style.unit * 0.5) {
                             dragged = true;
                             column.highlight = row.index;
                             const start = mapToItem(list.contentItem, pressedAt.x, pressedAt.y);
@@ -653,6 +674,16 @@ FocusScope {
                             column.endDrag(true);
                         }
                     }
+                    onPressAndHold: mouse => {
+                        if (!column.touch) {
+                            mouse.accepted = false; // a slow click still ticks
+                            return;
+                        }
+                        if (!row.groupLine) {
+                            column.highlight = row.index;
+                            column.held();
+                        }
+                    }
                     onClicked: mouse => {
                         if (dragged) {
                             return; // the end of a drag, or one Esc cancelled
@@ -661,11 +692,16 @@ FocusScope {
                         const onChevron = mapToItem(chevron, mouse.x, mouse.y);
                         if (row.foldable && chevron.contains(onChevron)) {
                             row.folded ? column.todos.unfold(row.index) : column.todos.fold(row.index);
-                            input.forceActiveFocus();
+                            column.refocus();
+                            return;
+                        }
+                        if (column.touch && !row.groupLine && !circle.contains(mapToItem(circle, mouse.x, mouse.y))) {
+                            column.startEditing();
+                            input.forceActiveFocus(); // opens the soft keyboard
                             return;
                         }
                         column.activate();
-                        input.forceActiveFocus();
+                        column.refocus();
                     }
                 }
             }
@@ -707,7 +743,7 @@ FocusScope {
                         anchors.fill: parent
                         onClicked: {
                             column.add();
-                            input.forceActiveFocus();
+                            column.refocus();
                         }
                     }
                 }
@@ -727,7 +763,7 @@ FocusScope {
                         anchors.fill: parent
                         onClicked: {
                             column.todos.showLater = !column.todos.showLater;
-                            input.forceActiveFocus();
+                            column.refocus();
                         }
                     }
                 }
@@ -745,7 +781,7 @@ FocusScope {
                         anchors.fill: parent
                         onClicked: {
                             column.todos.showDone = !column.todos.showDone;
-                            input.forceActiveFocus();
+                            column.refocus();
                         }
                     }
                 }
