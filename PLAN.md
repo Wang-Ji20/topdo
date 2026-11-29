@@ -83,7 +83,7 @@ long term.
       list, add, tick, sync).
 - [x] On the phone, against the deployed Worker: atomic save in the app's
       storage works, edits meet the desktop's.
-- [ ] `Style.qml` without Kirigami: colours and unit as properties.
+- [x] `Style.qml` without Kirigami: colours and unit as properties.
 - [ ] The app: the three columns as tabs, the paper theme, sync.
 - [ ] Today on the phone: Android's calendar; ActivityWatch if its
       Android app serves the query API.
