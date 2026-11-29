@@ -42,11 +42,20 @@ with the list kept in sync through Cloudflare ([sync.md](sync.md)).
     minutes: the today column asks for one day about fifty times.
   - The app asks for the calendar permission on first start. Without it
     the today column shows no events.
-- **The home-screen widget** (the badge on the phone) is a small Kotlin
-  `AppWidget`. Android draws home-screen widgets itself and can't show
-  QML. The app writes the badge's line (next todo, open count, next
-  event) into a small file that the widget reads, so the widget doesn't
-  parse todo.txt.
+- **The home-screen widget** (the badge on the phone) is a small Java
+  `AppWidgetProvider`, `BadgeWidget`. Android draws home-screen widgets
+  itself and can't show QML.
+  - The app hands it two lines whenever they change: the next todo (or
+    "all done"), and the open and late counts with the next event. The
+    widget keeps them in its `SharedPreferences`, Android's small
+    key-value file, so it never parses todo.txt.
+  - The lines are as fresh as the app's last run: the app has no
+    background service. A tap on the widget opens the app, which syncs
+    and refreshes them.
+  - Java, not Kotlin: Qt's Gradle build already compiles Java, and
+    Kotlin needs a plugin of its own.
+  - The widget needs a `<receiver>` in the manifest, so `android/package`
+    holds Qt's manifest template with that one addition.
 - **The build** is a CMake project of its own, `android/`, that adds
   `src/core`, `src/store`, `src/activity`, `src/calendar`, `src/sync` and
   `src/qml` as subdirectories. On Android, `src/qml` builds a static
