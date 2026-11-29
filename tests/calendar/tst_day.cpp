@@ -2,6 +2,7 @@
 
 #include <QRandomGenerator>
 #include <QTest>
+#include <QTimeZone>
 
 using topdo::Busy;
 using topdo::Event;
@@ -233,6 +234,45 @@ class TestDay : public QObject {
         const Busy busy = topdo::busyOn(at(22).addDays(-1), at(1, 30), QDate(2026, 11, 21));
         QCOMPARE(busy.from, 0.0);
         QCOMPARE(busy.to, 1.5);
+    }
+
+    // The phone's calendar (CalendarReader.java): a line per event, fields split by tabs.
+    void readsTheRowsOfAndroidsCalendar() {
+        const QDateTime start(QDate(2026, 12, 3), QTime(10, 0));
+        const QDateTime end(QDate(2026, 12, 3), QTime(11, 30));
+        const QString rows = QStringLiteral("Dentist\t%1\t%2\t0\tMain St 4\tPersonal\t#3366cc\n")
+                                 .arg(start.toMSecsSinceEpoch())
+                                 .arg(end.toMSecsSinceEpoch());
+        const QList<Event> events = topdo::calendarRows(rows);
+        QCOMPARE(events.size(), 1);
+        QCOMPARE(events.first(),
+                 (Event{.title = "Dentist",
+                        .start = start,
+                        .end = end,
+                        .allDay = false,
+                        .location = "Main St 4",
+                        .calendar = "Personal",
+                        .colour = "#3366cc"}));
+    }
+
+    // Android keeps an all-day event at UTC midnights; it is the same dates in any time zone.
+    void readsAllDayEventsAsDates() {
+        const QDateTime begin(QDate(2026, 12, 24), QTime(0, 0), QTimeZone::UTC);
+        const QDateTime end(QDate(2026, 12, 25), QTime(0, 0), QTimeZone::UTC);
+        const QString rows = QStringLiteral("Christmas Eve\t%1\t%2\t1\t\tHolidays\t\n")
+                                 .arg(begin.toMSecsSinceEpoch())
+                                 .arg(end.toMSecsSinceEpoch());
+        const Event event = topdo::calendarRows(rows).value(0);
+        QVERIFY(event.allDay);
+        QCOMPARE(event.start, QDateTime(QDate(2026, 12, 24), QTime(0, 0)));
+        QCOMPARE(event.end, QDateTime(QDate(2026, 12, 25), QTime(0, 0)));
+        QCOMPARE(event.location, QString());
+        QCOMPARE(event.colour, QString());
+    }
+
+    void skipsRowsItCannotRead() {
+        QCOMPARE(topdo::calendarRows(QStringLiteral("\nonly a title\nA\tx\ty\t0\t\t\t\n")).size(),
+                 0);
     }
 };
 

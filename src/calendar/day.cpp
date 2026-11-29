@@ -1,5 +1,7 @@
 #include "day.h"
 
+#include <QTimeZone>
+
 #include <algorithm>
 #include <cmath>
 
@@ -56,6 +58,56 @@ void extend(QList<Stretch> &stretches, int from, int to, bool free) {
 }
 
 } // namespace
+
+namespace {
+
+// A time of a calendar row: local, or for an all-day event the UTC date's local midnight.
+std::optional<QDateTime> rowTime(const QString &field, bool allDay) {
+    bool ok = false;
+    const qint64 milliseconds = field.toLongLong(&ok);
+    if (!ok) {
+        return std::nullopt;
+    }
+    if (!allDay) {
+        return QDateTime::fromMSecsSinceEpoch(milliseconds);
+    }
+    const QDateTime utc = QDateTime::fromMSecsSinceEpoch(milliseconds, QTimeZone::UTC);
+    return QDateTime(utc.date(), QTime(0, 0));
+}
+
+std::optional<Event> calendarRow(const QString &line) {
+    const QStringList fields = line.split(u'\t');
+    if (fields.size() != 7) {
+        return std::nullopt;
+    }
+    const bool allDay = fields.at(3) == u"1";
+    const std::optional<QDateTime> start = rowTime(fields.at(1), allDay);
+    const std::optional<QDateTime> end = rowTime(fields.at(2), allDay);
+    if (!start || !end) {
+        return std::nullopt;
+    }
+    return Event{
+        .title = fields.at(0),
+        .start = *start,
+        .end = *end,
+        .allDay = allDay,
+        .location = fields.at(4),
+        .calendar = fields.at(5),
+        .colour = fields.at(6),
+    };
+}
+
+} // namespace
+
+QList<Event> calendarRows(const QString &rows) {
+    QList<Event> events;
+    for (const QString &line : rows.split(u'\n', Qt::SkipEmptyParts)) {
+        if (const std::optional<Event> event = calendarRow(line)) {
+            events.append(*event);
+        }
+    }
+    return events;
+}
 
 bool happensOn(const Event &event, QDate day) {
     if (event.allDay) {

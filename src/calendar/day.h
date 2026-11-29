@@ -26,6 +26,13 @@ struct Event {
 // day it starts.
 bool happensOn(const Event &event, QDate day);
 
+// The events in Android's calendar rows (android/package/.../CalendarReader.java): a line per
+// event, its fields split by tabs: title, start and end in milliseconds since 1970, 1 for an
+// all-day event, location, calendar, colour. An all-day event's times are UTC midnights, which
+// become the same dates here. Lines without the seven fields, or with times that aren't numbers,
+// are skipped.
+QList<Event> calendarRows(const QString &rows);
+
 // The events in the order the column lists them: all-day events first, then by start, then by
 // end; equal ones keep their order.
 QList<Event> sortedDay(QList<Event> events);
