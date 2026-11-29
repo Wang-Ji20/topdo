@@ -46,6 +46,27 @@ with the list kept in sync through Cloudflare ([sync.md](sync.md)).
 - **Install** by sideloading the APK (the Android app package) with `adb`
   or KDE Connect; no app store.
 
+## Touch
+
+The columns are made for a keyboard; a phone has a finger and a soft
+keyboard. `TodoOpen` takes `touch: true` on the phone and then reads
+taps differently. The desktop keeps its clicks and keys unchanged.
+
+| To | On the desktop | On the phone |
+|---|---|---|
+| Tick a todo | click the row, or Enter | tap the circle |
+| Edit a todo | Ctrl+E | tap its text; Enter saves, Back cancels |
+| Subtask, for today, timer, waiting, someday, remove | keys | hold the row: a menu |
+| Move a todo | drag, or Alt+arrows | the menu: up, down, in, out |
+| Change column | Tab, ← → | the tabs at the bottom, or a swipe |
+
+- **Moving by drag** stays on the desktop. On a touch screen a drag and
+  a scroll start the same way, so the menu moves todos instead.
+- **The soft keyboard** opens only when you tap the input line or start
+  an edit, not after every tap on a row.
+- **The tabs** are Todo, Project and Today. Until the phone reads its
+  calendar, Today shows the deadlines and the timer.
+
 ## Tools
 
 The maintainer approved installing these (2026-11-22):
@@ -70,6 +91,8 @@ alone.
 | A web app served by the Worker | The format rules would move into JavaScript, a second home for the contract; no home-screen badge |
 | A native Kotlin app | Same problem: todo.txt parsing and editing written twice |
 | A todo.txt app (Markor, Simpletask) with sync | Fine as a stopgap; no project or today column, no topdo look |
+| Drag to move todos on the phone | A drag and a scroll start alike; holding a row for a menu is unambiguous |
+| Phone-only copies of the columns | Two versions of every column to keep alike; `touch: true` changes only how taps read |
 
 ## Open questions
 
