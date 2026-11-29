@@ -52,7 +52,7 @@ Item {
     Window.onWidthChanged: centre()
 
     // The bar follows the Plasma theme, whatever the panel's theme.
-    Style {
+    PlasmaStyle {
         id: look
 
         theme: "plasma"

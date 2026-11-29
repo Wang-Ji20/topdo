@@ -16,7 +16,7 @@ Item {
     width: 600
     height: 800
 
-    Style {
+    PlasmaStyle {
         id: style
     }
 

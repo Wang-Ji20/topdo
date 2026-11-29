@@ -326,8 +326,9 @@ The `theme` key of `~/.config/topdo/topdo.conf` picks the panel's look
   hint line and handles the keys; each column is its own file
   (`TodoOverview.qml` and, when open, `TodoOpen.qml`; `ProjectColumn.qml`,
   `TodayColumn.qml`, with `DeadlineList.qml` for its deadlines), and
-  `Style.qml` holds the colours (from the Plasma theme), typefaces, sizes
-  and the due-date label. The open todo column binds the model's filter
+  `Style.qml` holds the colours, typefaces, sizes and the due-date label.
+  `Style` knows nothing of Plasma; `PlasmaStyle.qml` gives it the Plasma
+  theme's colours and grid unit. The open todo column binds the model's filter
   to what is typed (not while editing) and clears it when it closes, so
   the overview always sees the whole list. Keys it doesn't use go on to
   the panel: Tab always, Esc and ← → only with an empty input.

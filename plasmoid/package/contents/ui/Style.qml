@@ -1,30 +1,38 @@
 import QtQuick
-import org.kde.kirigami as Kirigami
 import io.github.wangji20.topdo
 
-// Colours, typefaces and sizes of the panel: the Plasma theme's, or paper and ink. See
-// docs/design/widget.md, "Look" and "Themes".
+// Colours, typefaces and sizes of the panel: the platform theme's, or paper and ink. See
+// docs/design/widget.md, "Look" and "Themes". It needs neither Plasma nor Kirigami, so the phone
+// app uses it too (docs/design/phone.md); PlasmaStyle fills in the platform values from Plasma.
 QtObject {
     id: style
 
-    // "plasma" or "paper", from topdo.conf; tests set it.
+    // "plasma" (the platform theme) or "paper", from topdo.conf; tests set it.
     property string theme: Config.theme
     readonly property bool paper: theme === "paper"
-    // Paper and ink have no equivalent in the Plasma theme, so the paper theme fixes its colours.
+    // The platform theme's colours, used when the theme isn't paper. They default to paper and ink.
+    property color platformText: "#1c2944"
+    property color platformAccent: "#2d55a6"
+    property color platformLate: "#a3372b"
+    property color platformSoon: "#9c6b14"
+    property color platformPositive: "#3b6e2e"
+    property color platformBackground: paperColour
+    // The grid unit, in pixels: the platform's, so sizes follow the display scale.
+    required property real unit
+    // Paper and ink have no equivalent in a platform theme, so the paper theme fixes its colours.
     readonly property color paperColour: "#f4ebcf"
-    readonly property color text: paper ? "#1c2944" : Kirigami.Theme.textColor
+    readonly property color text: paper ? "#1c2944" : platformText
     readonly property color mid: withAlpha(text, 0.8)
     readonly property color dim: withAlpha(text, 0.6)
     readonly property color hair: withAlpha(text, 0.14)
-    readonly property color accent: paper ? "#2d55a6" : Kirigami.Theme.highlightColor
-    readonly property color late: paper ? "#a3372b" : Kirigami.Theme.negativeTextColor
-    readonly property color soon: paper ? "#9c6b14" : Kirigami.Theme.neutralTextColor
-    readonly property color positive: paper ? "#3b6e2e" : Kirigami.Theme.positiveTextColor
+    readonly property color accent: paper ? "#2d55a6" : platformAccent
+    readonly property color late: paper ? "#a3372b" : platformLate
+    readonly property color soon: paper ? "#9c6b14" : platformSoon
+    readonly property color positive: paper ? "#3b6e2e" : platformPositive
     // Graphite glass: the theme's background, a little lighter, mostly opaque. Paper is opaque.
-    readonly property color glass: paper ? paperColour : withAlpha(Qt.lighter(Kirigami.Theme.backgroundColor, 1.3), 0.88)
+    readonly property color glass: paper ? paperColour : withAlpha(Qt.lighter(platformBackground, 1.3), 0.88)
     readonly property string geometric: "Poppins"
     readonly property string mono: "JetBrains Mono"
-    readonly property real unit: Kirigami.Units.gridUnit
     readonly property real radius: unit
 
     // The colour of the app at place `index` in the day (TodayModel's colour), or a grey for -1.

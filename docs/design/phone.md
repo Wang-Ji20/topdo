@@ -23,9 +23,10 @@ with the list kept in sync through Cloudflare ([sync.md](sync.md)).
 - **The file** lives in the app's private storage, where Qt's atomic save
   works as on the desktop. Sync replaces Syncthing, so the app needs no
   storage permission.
-- **The panel's QML** depends on Plasma only in `Style.qml`, which takes
-  colours and the grid unit from Kirigami. `Style` gets those values from
-  a property instead, so the columns run without Kirigami or Plasma.
+- **The panel's QML** takes its colours and grid unit from a `Style`,
+  which has them as properties. On the desktop `PlasmaStyle` fills them
+  in from Kirigami; the phone sets them itself, so the columns run
+  without Kirigami or Plasma.
 - **The calendar** comes from Android's own calendar provider, which
   already syncs Google. A small Java class reads today's events and hands
   them to a `TodayModel` with the same properties as the desktop's.

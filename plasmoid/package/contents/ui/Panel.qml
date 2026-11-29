@@ -117,7 +117,7 @@ FocusScope {
         event.accepted = true;
     }
 
-    Style {
+    PlasmaStyle {
         id: theme
     }
 
