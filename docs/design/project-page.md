@@ -58,7 +58,7 @@ from turning into a document.
 - The header answers three questions: what is this for (the outcome),
   am I on track (progress, deadline, pace), am I moving (done todos per
   week, time spent). Nothing more: the column is small.
-- It takes at most a quarter of the column's height; the list gets the
+- It takes at most a third of the column's height; the list gets the
   rest.
 - Its lines are the card's (gtd.md, timer.md): the same `ProjectModel`
   row, drawn by the same QML, so the card and the header never disagree.
@@ -103,7 +103,7 @@ plasmoid/              ProjectSummary.qml, shared by the cards and the header
 | Decision | Rejected |
 |---|---|
 | One outcome line per project in `projects.txt` | A special line in todo.txt: other apps list it |
-| A header above the project's list, at most a quarter of the height | A view of its own: out of sight while working |
+| A header above the project's list, at most a third of the height | A view of its own: out of sight while working |
 
 ## Open questions
 

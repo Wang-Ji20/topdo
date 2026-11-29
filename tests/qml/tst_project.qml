@@ -199,6 +199,7 @@ Item {
             const head = findChild(panel, "projectHead");
             verify(head !== null);
             compare(findChild(head, "outcome").text, "Paper accepted at CVPR");
+            verify(head.parent.height <= column().height / 3, "a third of the column at most");
             keyClick(Qt.Key_I, Qt.ControlModifier);
             const input = findChild(panel, "outcomeInput");
             verify(input.activeFocus);

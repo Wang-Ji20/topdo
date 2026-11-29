@@ -355,8 +355,11 @@ FocusScope {
             font.pixelSize: column.style.unit * 1.6
         }
 
+        // At most a third of the column, so the list keeps the rest.
         Loader {
             Layout.fillWidth: true
+            Layout.maximumHeight: column.height / 3
+            clip: true
             active: column.openedCard !== null
             visible: active && !column.editingOutcome
 
