@@ -317,6 +317,14 @@ ApplicationWindow {
             Menu {
                 id: menu
 
+                // Paper behind the items: Material's own menu background left the list showing through.
+                background: Rectangle {
+                    implicitWidth: style.unit * 14
+                    color: style.paperColour
+                    border.color: style.hair
+                    radius: style.unit * 0.3
+                }
+
                 MenuItem {
                     text: "Add a subtask"
                     onTriggered: app.menuList.startSubtask()

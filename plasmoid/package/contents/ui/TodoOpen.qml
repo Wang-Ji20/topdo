@@ -408,8 +408,11 @@ FocusScope {
                     }
                 }
 
+                // What the input line holds. With touch an edit happens in its row, not here.
                 Text {
-                    visible: column.busy
+                    objectName: "inputMode"
+
+                    visible: column.subtaskOf >= 0 || (column.editing >= 0 && !column.touch)
                     text: column.editing >= 0 ? `EDITING ${column.editing}` : `SUBTASK OF ${column.subtaskOf}`
                     color: column.style.dim
                     font.family: column.style.mono

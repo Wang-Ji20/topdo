@@ -99,6 +99,7 @@ Item {
             compare(editor.text, "Call the bank");
             verify(editor.activeFocus); // the keyboard opens for the edit
             compare(input().text, "");
+            verify(!findChild(column, "inputMode").visible, "the input line isn't the one editing");
             keyClick(Qt.Key_End);
             for (const character of " @phone")
                 keyClick(character);
