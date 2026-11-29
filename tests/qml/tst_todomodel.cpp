@@ -2,6 +2,7 @@
 #include "todomodel.h"
 
 #include <QAbstractItemModelTester>
+#include <QDir>
 #include <QFile>
 #include <QSaveFile>
 #include <QSignalSpy>
@@ -304,6 +305,19 @@ class TestTodoModel : public QObject {
 
         writeFile(fixture.path, "and again\n");
         QTRY_COMPARE(titles(fixture.model), QStringList{"and again"});
+    }
+
+    // On a phone's first start, sync writes the todo file into a folder that didn't exist when the
+    // model started; the list still shows it.
+    void followsAFileInAFolderMadeLater() {
+        const QTemporaryDir dir;
+        const QString path = dir.filePath("todo/todo.txt");
+        TodoModel model;
+        model.setPath(path);
+
+        QDir().mkpath(dir.filePath("todo"));
+        writeFile(path, "from the server\n");
+        QTRY_COMPARE(titles(model), QStringList{"from the server"});
     }
 
     void makesProjectCards() {

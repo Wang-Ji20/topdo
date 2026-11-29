@@ -4,6 +4,7 @@
 #include "store.h"
 
 #include <QDateTime>
+#include <QDir>
 #include <QFileInfo>
 
 #include <algorithm>
@@ -693,7 +694,10 @@ void TodoModel::showRows(const Document &document, const TodoList &list) {
 
 void TodoModel::watch() {
     const QString dir = QFileInfo(m_path).absolutePath();
-    if (!m_watcher.directories().contains(dir) && QFileInfo::exists(dir)) {
+    // A folder that doesn't exist can't be watched, and the file that sync or the CLI writes into
+    // it later would go unseen (a phone's first start). Making the empty folder costs nothing.
+    QDir().mkpath(dir);
+    if (!m_watcher.directories().contains(dir)) {
         m_watcher.addPath(dir);
     }
     if (!m_watcher.files().contains(m_path) && QFileInfo::exists(m_path)) {
