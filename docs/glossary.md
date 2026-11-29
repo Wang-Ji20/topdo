@@ -107,6 +107,10 @@ step of its current milestone), or a sorted single task. See
 morning. It belongs to the day it began on: at 01:00 on Sunday,
 wrap-up looks back on Saturday. See [design/wrapup.md](design/wrapup.md#the-pass).
 
+**OpenSSL.** The library that encrypts HTTPS connections. Qt uses it on
+Android, where apps must bring their own copy; see
+[user-manual.md](user-manual.md).
+
 **Outcome.** One line in `projects.txt` that says what a project looks
 like when done. See [design/project-page.md](design/project-page.md).
 

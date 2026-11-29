@@ -213,6 +213,11 @@ folder:
 | Android SDK: platform 36, build-tools 36.0.0, platform-tools | `~/Android/Sdk` |
 | Android NDK r27c (27.2.12479018), the one Qt 6.12 was built with | `~/Android/Sdk/ndk/` |
 | Qt 6.12.0 for Android arm64 and for the desktop host, from `aqtinstall` | `~/Qt/6.12.0/` |
+| OpenSSL 3 for Android, prebuilt by KDAB: `git clone https://github.com/KDAB/android_openssl` | `~/Android/android_openssl` |
+
+Qt syncs over HTTPS through OpenSSL, which Android doesn't give apps; the
+build copies KDAB's libraries into the APK. Another folder goes in with
+`-DANDROID_OPENSSL_DIR=...`.
 
 Build, sign with a local debug key, and install:
 

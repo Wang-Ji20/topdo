@@ -11,6 +11,7 @@ add_compile_options(-Wall -Wextra -Wpedantic)
 
 find_package(Qt6 6.5 REQUIRED COMPONENTS Core Network Quick QuickControls2)
 qt_standard_project_setup(REQUIRES 6.5)
+qt_policy(SET QTP0002 NEW)
 set(QT_QML_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml)
 
 add_subdirectory(../src/core core)
@@ -33,3 +34,9 @@ set_target_properties(topdoapp PROPERTIES
     QT_ANDROID_VERSION_NAME ${PROJECT_VERSION}
     QT_ANDROID_TARGET_SDK_VERSION 36
 )
+
+# Qt talks HTTPS through OpenSSL, which Android doesn't offer to apps and Qt doesn't ship. KDAB's
+# prebuilt libraries, cloned outside the repo, go into the APK; see docs/user-manual.md.
+set(ANDROID_OPENSSL_DIR "$ENV{HOME}/Android/android_openssl" CACHE PATH "KDAB's android_openssl")
+include(${ANDROID_OPENSSL_DIR}/android_openssl.cmake)
+add_android_openssl_libraries(topdoapp)
