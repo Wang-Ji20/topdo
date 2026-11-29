@@ -141,10 +141,12 @@ FocusScope {
                 }
 
                 Text {
+                    objectName: "cardsPlaceholder"
                     anchors.fill: parent
                     visible: input.text === ""
                     verticalAlignment: Text.AlignVCenter
-                    text: cards.mode === "deadline" ? `12-08 CVPR submission   (for +${cards.current ? cards.current.name : ""})` : cards.mode === "outcome" ? "what done looks like, in one line" : "a new project's name, or ↵ to open the highlighted one"
+                    elide: Text.ElideRight
+                    text: cards.mode === "deadline" ? `12-08 CVPR submission   (for +${cards.current ? cards.current.name : ""})` : cards.mode === "outcome" ? "what done looks like, in one line" : cards.touch ? "a new project's name" : "a new project's name, or ↵ to open the highlighted one"
                     color: cards.style.dim
                     font: input.font
                 }

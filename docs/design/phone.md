@@ -84,6 +84,8 @@ taps differently. The desktop keeps its clicks and keys unchanged.
   the month, the agenda and the rest, in one scroll. ‹ and › beside the
   shown day step it, and *today* comes back. Its hints speak of taps
   ("hold a todo to plan it"), not keys; wrap-up stays on the desktop.
+- **The project column** wraps its views onto a second line, and a tap
+  on a card opens the project; its hints leave out the keys.
 - **The look** is the paper theme's throughout: the tab bar, buttons and
   menu take `Style`'s paper, ink and accent, not Android's colours.
 

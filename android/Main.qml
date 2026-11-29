@@ -254,18 +254,25 @@ ApplicationWindow {
                         onHeld: app.showMenu(todoList)
                     }
 
-                    ProjectColumn {
+                    // A margin at the sides, as the other pages have.
+                    Item {
                         clip: true
-                        touch: true
-                        active: true
-                        open: true
-                        style: style
-                        todos: todoModel
-                        project: projectModel
-                        deadlines: deadlineModel
-                        timer: timerModel
-                        onTold: message => app.tell(message)
-                        onHeld: list => app.showMenu(list)
+
+                        ProjectColumn {
+                            anchors.fill: parent
+                            anchors.leftMargin: style.unit * 0.75
+                            anchors.rightMargin: style.unit * 0.75
+                            touch: true
+                            active: true
+                            open: true
+                            style: style
+                            todos: todoModel
+                            project: projectModel
+                            deadlines: deadlineModel
+                            timer: timerModel
+                            onTold: message => app.tell(message)
+                            onHeld: list => app.showMenu(list)
+                        }
                     }
 
                     // The today column is one long page on the phone, and the page scrolls.

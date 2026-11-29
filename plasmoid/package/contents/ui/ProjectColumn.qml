@@ -320,8 +320,10 @@ FocusScope {
         visible: column.open
         spacing: column.style.unit * 0.8
 
-        Row {
+        // The views; on a phone's narrow column they wrap onto a second line.
+        Flow {
             objectName: "viewTabs"
+            Layout.fillWidth: true
             spacing: column.style.unit * 1.2
 
             Repeater {
@@ -379,7 +381,7 @@ FocusScope {
                     timer: column.timer
                     card: column.openedCard
                     showsName: false
-                    hint: "⌃I outcome · esc projects"
+                    hint: column.touch ? "" : "⌃I outcome · esc projects"
                 }
 
                 // The timer's weeks and last sessions, for a project that has any.
