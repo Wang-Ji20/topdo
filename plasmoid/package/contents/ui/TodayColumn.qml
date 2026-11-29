@@ -368,9 +368,13 @@ ColumnLayout {
                 Layout.fillWidth: true
                 spacing: today.style.unit * 0.6
 
+                // It gives way with an ellipsis, so the row never widens a narrow column.
                 Text {
                     objectName: "shownDay"
-                    text: today.day.shownStart.toLocaleDateString(Qt.locale(), "dddd d MMMM")
+                    Layout.fillWidth: today.touch
+                    Layout.minimumWidth: 0
+                    elide: Text.ElideRight
+                    text: today.day.shownStart.toLocaleDateString(Qt.locale(), today.touch ? "ddd d MMMM" : "dddd d MMMM")
                     color: today.day.shownIsToday ? today.style.accent : today.style.text
                     font.family: today.style.geometric
                     font.pixelSize: today.style.unit * 0.85

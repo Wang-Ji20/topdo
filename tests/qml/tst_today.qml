@@ -615,6 +615,22 @@ Item {
             column.open = false;
         }
 
+        // On a phone's width the shown day's row never widens the column, on another day either.
+        function test_touchKeepsTheDayWithinAPhonesWidth() {
+            const width = root.width;
+            root.width = style.unit * 12; // narrower than any phone, whose fonts may be wider
+            column.open = true;
+            column.touch = true;
+            fakeDay.stepDay(1);
+            waitForRendering(column);
+            const dayView = findChild(column, "dayView");
+            verify(dayView.mapToItem(column, dayView.width, 0).x <= column.width + 1, `day view ${dayView.width} wide in ${column.width}`);
+            fakeDay.showToday();
+            column.touch = false;
+            column.open = false;
+            root.width = width;
+        }
+
         function test_touchStepsTheShownDay() {
             column.open = true;
             column.touch = true;
