@@ -55,17 +55,22 @@ taps differently. The desktop keeps its clicks and keys unchanged.
 | To | On the desktop | On the phone |
 |---|---|---|
 | Tick a todo | click the row, or Enter | tap the circle |
-| Edit a todo | Ctrl+E | tap its text; Enter saves, Back cancels |
+| Edit a todo | Ctrl+E, in the input line | tap its text: the row becomes a box with the whole line, wrapped; Enter saves, Back cancels |
 | Subtask, for today, timer, waiting, someday, remove | keys | hold the row: a menu |
 | Move a todo | drag, or Alt+arrows | the menu: up, down, in, out |
 | Change column | Tab, ← → | the tabs at the bottom, or a swipe |
 
 - **Moving by drag** stays on the desktop. On a touch screen a drag and
   a scroll start the same way, so the menu moves todos instead.
+- **Editing in place:** on a narrow screen a long todo doesn't fit the
+  one-line input, and the edit would happen away from the todo. The box
+  holds the todo's whole line, `due:` and tags included.
 - **The soft keyboard** opens only when you tap the input line or start
   an edit, not after every tap on a row.
 - **The tabs** are Todo, Project and Today. Until the phone reads its
   calendar, Today shows the deadlines and the timer.
+- **The look** is the paper theme's throughout: the tab bar, buttons and
+  menu take `Style`'s paper, ink and accent, not Android's colours.
 
 ## Tools
 
