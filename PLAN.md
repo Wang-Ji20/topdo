@@ -85,8 +85,8 @@ long term.
       storage works, edits meet the desktop's.
 - [x] `Style.qml` without Kirigami: colours and unit as properties.
 - [x] The app: the three columns as tabs, the paper theme, sync; touch as phone.md decides.
-- [ ] Today on the phone: Android's calendar; ActivityWatch if its
-      Android app serves the query API.
+- [x] Today on the phone: Android's calendar, the today column read with touch.
+- [ ] ActivityWatch on the phone, if its Android app serves the query API.
 - [ ] The home-screen badge (Kotlin `AppWidget`).
 - [ ] Install on the phone and use it for a week.
 
