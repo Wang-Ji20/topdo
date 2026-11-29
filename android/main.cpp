@@ -3,12 +3,16 @@
 #include <QFontDatabase>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QStandardPaths>
 #include <QtQml/qqmlextensionplugin.h>
 
 Q_IMPORT_QML_PLUGIN(io_github_wangji20_topdoPlugin)
 
 int main(int argc, char *argv[]) {
     const QGuiApplication app(argc, argv);
+    // The todo folder is ~/Documents/todo, so ~ must be the app's own storage. Qt usually sets HOME
+    // to it, but not on every device (an emulator had HOME=/), which made the folder unwritable.
+    qputenv("HOME", QStandardPaths::writableLocation(QStandardPaths::HomeLocation).toUtf8());
     // The panel's typefaces aren't on a phone: Android's own fonts stand in.
     QFont::insertSubstitution(QStringLiteral("Poppins"), QStringLiteral("Roboto"));
     QFont::insertSubstitution(QStringLiteral("JetBrains Mono"), QStringLiteral("Droid Sans Mono"));

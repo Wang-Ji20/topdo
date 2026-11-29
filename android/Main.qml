@@ -285,8 +285,9 @@ ApplicationWindow {
                 Label {
                     Layout.fillWidth: true
                     Layout.margins: style.unit * 0.5
-                    visible: app.notice !== ""
-                    text: app.notice
+                    // A file that can't be read or written shows until it can.
+                    visible: text !== ""
+                    text: [todoModel.error, deadlineModel.error, timerModel.error, app.notice].filter(line => line !== "").join("\n")
                     wrapMode: Text.WordWrap
                     color: style.mid
                 }
