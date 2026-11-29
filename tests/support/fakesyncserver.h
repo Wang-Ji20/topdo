@@ -26,6 +26,10 @@ class FakeSyncServer : public QObject {
     // other paths answer 404.
     QByteArray path = "/todo.txt";
     QList<QByteArray> alsoServes{"/ddl.txt", "/time.txt", "/projects.txt"};
+    // Whether it also keeps the journal's days, /journal/2026-11-28.md, and lists them at
+    // /journal/, as the Worker does since wrap-up; off, as an older Worker, it answers 404.
+    bool servesJournal = true;
+    int lists = 0;
     // The file, or nothing before the first write.
     std::optional<QByteArray> content;
     // Called before a write is checked, as if another device wrote just then.

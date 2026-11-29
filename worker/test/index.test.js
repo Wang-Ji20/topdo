@@ -19,6 +19,34 @@ describe("the sync server", () => {
     await env.BUCKET.delete("ddl.txt");
     await env.BUCKET.delete("time.txt");
     await env.BUCKET.delete("projects.txt");
+    const journal = await env.BUCKET.list({ prefix: "journal/" });
+    for (const file of journal.objects) {
+      await env.BUCKET.delete(file.key);
+    }
+  });
+
+  it("keeps the journal's days and lists them with their versions", async () => {
+    const day = "https://topdo.test/journal/2026-11-28.md";
+    const written = await SELF.fetch(day, {
+      method: "PUT",
+      body: "# 2026-11-28 Saturday\n",
+      headers: { ...Auth, "If-None-Match": "*" },
+    });
+    expect(written.status).toBe(200);
+    const list = await SELF.fetch("https://topdo.test/journal/", { headers: Auth });
+    expect(list.status).toBe(200);
+    expect(await list.text()).toBe(`2026-11-28.md ${written.headers.get("ETag")}\n`);
+    const read = await SELF.fetch(day, { headers: Auth });
+    expect(read.headers.get("ETag")).toBe(written.headers.get("ETag"));
+  });
+
+  it("refuses other names under journal/", async () => {
+    for (const name of ["journal/notes.md", "journal/2026-11-28.txt", "journal/a/2026-11-28.md"]) {
+      const answer = await SELF.fetch(`https://topdo.test/${name}`, { headers: Auth });
+      expect(answer.status).toBe(404);
+    }
+    const unauthorised = await SELF.fetch("https://topdo.test/journal/");
+    expect(unauthorised.status).toBe(401);
   });
 
   it("keeps projects.txt too", async () => {

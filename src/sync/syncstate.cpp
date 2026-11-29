@@ -4,6 +4,7 @@
 
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QSaveFile>
 #include <QStandardPaths>
 
@@ -48,8 +49,10 @@ std::expected<SyncBase, QString> loadBase(const QString &stateDir, const QString
 
 std::expected<void, QString>
 saveBase(const QString &stateDir, const QString &name, const SyncBase &base) {
-    if (!QDir().mkpath(stateDir)) {
-        return std::unexpected(QStringLiteral("cannot create %1").arg(stateDir));
+    // A journal's base sits in a folder of its own: journal/2026-11-28-base.txt.
+    const QString folder = QFileInfo(baseFile(stateDir, name)).absolutePath();
+    if (!QDir().mkpath(folder)) {
+        return std::unexpected(QStringLiteral("cannot create %1").arg(folder));
     }
     // The text first: a version without its text would merge from the wrong base.
     const std::expected<void, QString> text =

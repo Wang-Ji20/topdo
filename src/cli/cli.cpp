@@ -1,5 +1,6 @@
 #include "cli.h"
 #include "edits.h"
+#include "journalsync.h"
 #include "query.h"
 #include "store.h"
 #include "syncclient.h"
@@ -64,11 +65,13 @@ int editCommand(const Request &request, const Edit &edit, QTextStream &err) {
 }
 
 // Syncs one file and waits until it is done.
-SyncResult syncFile(const SyncSettings &settings) {
-    SyncClient client(settings);
+// Runs a SyncClient or a JournalSync to its end.
+template <typename Client, typename Settings>
+SyncResult syncBlocking(const Settings &settings) {
+    Client client(settings);
     SyncResult result;
     QEventLoop loop;
-    QObject::connect(&client, &SyncClient::finished, &loop, [&](const SyncResult &finished) {
+    QObject::connect(&client, &Client::finished, &loop, [&](const SyncResult &finished) {
         result = finished;
         loop.quit();
     });
@@ -77,9 +80,22 @@ SyncResult syncFile(const SyncSettings &settings) {
     return result;
 }
 
-// Syncs the todo file, the deadlines file, the timer's file and the projects' outcomes beside it
-// with the server in topdo.conf; see docs/design/sync.md. Stops at the first file that doesn't
-// sync.
+// The exit status of a sync that didn't reach Synced, after saying why; nothing if it did.
+std::optional<int> failure(const SyncResult &result, const QString &server, QTextStream &err) {
+    switch (result.outcome) {
+    case SyncOutcome::Synced:
+        return std::nullopt;
+    case SyncOutcome::Offline:
+        return fail(err, QStringLiteral("cannot reach %1: %2").arg(server, result.message));
+    case SyncOutcome::Failed:
+        return fail(err, result.message);
+    }
+    return std::nullopt;
+}
+
+// Syncs the todo file, the deadlines file, the timer's file and the projects' outcomes beside it,
+// then the journal, with the server in topdo.conf; see docs/design/sync.md. Stops at the first
+// file that doesn't sync.
 int syncCommand(const Request &request, QTextStream &err) {
     const QString server = configuredSyncServer(defaultConfigFile());
     if (server.isEmpty()) {
@@ -93,22 +109,23 @@ int syncCommand(const Request &request, QTextStream &err) {
     const QString dir = QFileInfo(request.path).absolutePath();
     for (const QString &file :
          {request.path, deadlineFilePath(dir), timeFilePath(dir), projectsFilePath(dir)}) {
-        const SyncResult result = syncFile({
+        const SyncResult result = syncBlocking<SyncClient>(SyncSettings{
             .server = QUrl(server),
             .token = *token,
             .file = file,
             .stateDir = defaultStateDir(),
         });
-        switch (result.outcome) {
-        case SyncOutcome::Synced:
-            continue;
-        case SyncOutcome::Offline:
-            return fail(err, QStringLiteral("cannot reach %1: %2").arg(server, result.message));
-        case SyncOutcome::Failed:
-            return fail(err, result.message);
+        if (const std::optional<int> status = failure(result, server, err)) {
+            return *status;
         }
     }
-    return 0;
+    const SyncResult journal = syncBlocking<JournalSync>(JournalSyncSettings{
+        .server = QUrl(server),
+        .token = *token,
+        .journalDir = journalDirPath(dir),
+        .stateDir = defaultStateDir(),
+    });
+    return failure(journal, server, err).value_or(0);
 }
 
 // The todo numbers given as arguments; anything that isn't a number fails like a missing todo.

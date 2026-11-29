@@ -20,6 +20,8 @@ struct SyncSettings {
     QString token;
     QString file;
     QString stateDir;
+    // The file's name on the server, if not its own: "journal/2026-11-28.md" for a journal.
+    QString name = {};
 };
 
 enum class SyncOutcome {

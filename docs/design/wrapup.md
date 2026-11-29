@@ -209,7 +209,10 @@ The journal syncs, as `todo.txt` does (sync.md), one file at a time:
   local text both equal its base is skipped, so a year of journals
   costs one request, not 365.
 - Each file keeps its base in `~/.local/state/topdo/journal/`: its text
-  as `2026-11-28.md` and its version as `2026-11-28.version`.
+  as `2026-11-28-base.txt` and its version as `2026-11-28-version`.
+- `topdo sync` syncs the journal after the other files.
+- A Worker deployed before wrap-up answers 404 for `/journal/`; the sync
+  says to deploy it again.
 - The Worker has to be deployed again.
 
 ## The look

@@ -19,7 +19,8 @@ struct SyncBase {
 
 // Each synced file has its own base in `stateDir`: base.txt and version for todo.txt, as before
 // deadlines came, and <name>-base.txt and <name>-version for another, such as ddl-base.txt for
-// ddl.txt. `name` is the file's name, as the server knows it.
+// ddl.txt, or journal/2026-11-28-base.txt for journal/2026-11-28.md. `name` is the file's name,
+// as the server knows it.
 
 // Reads the base of a file; before its first sync, an empty document and no version.
 std::expected<SyncBase, QString> loadBase(const QString &stateDir, const QString &name);

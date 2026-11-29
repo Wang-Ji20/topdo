@@ -36,7 +36,10 @@ QUrl fileUrl(QUrl server, const QString &name) {
     return server;
 }
 
-QString nameOf(const QString &file) { return QFileInfo(file).fileName(); }
+// The file's name on the server.
+QString nameOf(const SyncSettings &settings) {
+    return settings.name.isEmpty() ? QFileInfo(settings.file).fileName() : settings.name;
+}
 
 QString refusal(QNetworkReply *reply) {
     const QString body = QString::fromUtf8(reply->readAll()).trimmed();
@@ -58,7 +61,7 @@ void SyncClient::sync() {
 }
 
 QNetworkRequest SyncClient::request() const {
-    QNetworkRequest request(fileUrl(m_settings.server, nameOf(m_settings.file)));
+    QNetworkRequest request(fileUrl(m_settings.server, nameOf(m_settings)));
     request.setRawHeader("Authorization", "Bearer " + m_settings.token.toUtf8());
     request.setTransferTimeout(Timeout);
     return request;
@@ -91,7 +94,7 @@ void SyncClient::received(QNetworkReply *reply) {
 
 void SyncClient::merge(const Document &remote, const std::optional<QByteArray> &version) {
     const std::expected<SyncBase, QString> base =
-        loadBase(m_settings.stateDir, nameOf(m_settings.file));
+        loadBase(m_settings.stateDir, nameOf(m_settings));
     if (!base) {
         finish(SyncOutcome::Failed, base.error());
         return;
@@ -107,7 +110,7 @@ void SyncClient::merge(const Document &remote, const std::optional<QByteArray> &
     }
     if (version && *merged == remote) {
         const std::expected<void, QString> saved = saveBase(
-            m_settings.stateDir, nameOf(m_settings.file), {.document = remote, .version = version});
+            m_settings.stateDir, nameOf(m_settings), {.document = remote, .version = version});
         saved ? finish(SyncOutcome::Synced) : finish(SyncOutcome::Failed, saved.error());
         return;
     }
@@ -143,7 +146,7 @@ void SyncClient::sent(QNetworkReply *reply, const Document &merged) {
     }
     const QByteArray version = reply->rawHeader("ETag");
     const std::expected<void, QString> saved = saveBase(
-        m_settings.stateDir, nameOf(m_settings.file), {.document = merged, .version = version});
+        m_settings.stateDir, nameOf(m_settings), {.document = merged, .version = version});
     saved ? finish(SyncOutcome::Synced) : finish(SyncOutcome::Failed, saved.error());
 }
 

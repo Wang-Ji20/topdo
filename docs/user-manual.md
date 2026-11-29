@@ -190,8 +190,8 @@ topdo sync
 ```
 
 `topdo sync` and the widget sync `todo.txt`, `ddl.txt` (your deadlines),
-`time.txt` (your timer) and `projects.txt` (your projects' outcomes)
-alike. A Worker deployed before them knows
+`time.txt` (your timer), `projects.txt` (your projects' outcomes) and
+the journal alike. A Worker deployed before them knows
 only the files of its time; deploy it again from `worker/`
 (`npx wrangler deploy`) to sync them all.
 

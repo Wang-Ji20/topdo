@@ -1,5 +1,6 @@
 #include "fakesyncserver.h"
 
+#include <QRegularExpression>
 #include <QTcpSocket>
 
 namespace topdo::test {
@@ -37,6 +38,11 @@ std::optional<QByteArray> complete(const QByteArray &buffer) {
         return std::nullopt;
     }
     return buffer.left(end + 4 + length);
+}
+
+bool isJournalDay(const QByteArray &target) {
+    static const QRegularExpression day(QStringLiteral(R"(^/journal/\d{4}-\d{2}-\d{2}\.md$)"));
+    return day.match(QString::fromUtf8(target)).hasMatch();
 }
 
 } // namespace
@@ -107,7 +113,16 @@ void FakeSyncServer::answer(QTcpSocket *socket, const QByteArray &request) {
         reply = response(401, "wrong or missing token");
     } else if (target == path) {
         reply = answerFile(lines, method, body, content, m_version);
-    } else if (alsoServes.contains(target)) {
+    } else if (servesJournal && target == "/journal/" && method == "GET") {
+        ++lists;
+        QByteArray list;
+        for (auto file = m_others.cbegin(); file != m_others.cend(); ++file) {
+            if (isJournalDay(file.key()) && file->content) {
+                list += file.key().mid(9) + " \"" + QByteArray::number(file->version) + "\"\n";
+            }
+        }
+        reply = response(200, list);
+    } else if (alsoServes.contains(target) || (servesJournal && isJournalDay(target))) {
         Other &other = m_others[target];
         reply = answerFile(lines, method, body, other.content, other.version);
     } else {

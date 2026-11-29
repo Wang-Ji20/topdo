@@ -84,7 +84,8 @@ with property tests:
 
 - The widget: at start, a few seconds after each edit, and every minute.
 - `topdo sync`: once, from the command line or a script, `todo.txt`,
-  then `ddl.txt`, `time.txt` and `projects.txt`.
+  then `ddl.txt`, `time.txt` and `projects.txt`, then the journal
+  ([wrapup.md](wrapup.md#sync)).
 - The CLI's other commands and `topdo mcp` don't sync themselves; the
   widget picks up their edits from the file.
 

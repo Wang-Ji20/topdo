@@ -45,6 +45,10 @@ add_executable(tst_sync sync/tst_sync.cpp)
 target_link_libraries(tst_sync PRIVATE topdosync topdotestsupport Qt6::Test)
 add_test(NAME tst_sync COMMAND tst_sync)
 
+add_executable(tst_journalsync sync/tst_journalsync.cpp)
+target_link_libraries(tst_journalsync PRIVATE topdosync topdotestsupport Qt6::Test)
+add_test(NAME tst_journalsync COMMAND tst_journalsync)
+
 add_executable(tst_activity activity/tst_activity.cpp)
 target_link_libraries(tst_activity PRIVATE topdoactivity Qt6::Test)
 add_test(NAME tst_activity COMMAND tst_activity)

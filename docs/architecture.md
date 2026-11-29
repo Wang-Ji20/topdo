@@ -163,6 +163,9 @@ calendar, only the QML plugin uses it.
 merges it with core's `merge3()` and the last agreed version, saves the
 result through the store's `update()`, and sends it back over the version
 it fetched, starting again if another device wrote in between.
+`JournalSync` asks the server for its list of journal days and runs a
+`SyncClient` for every day that changed on either side
+([design/wrapup.md](design/wrapup.md#sync)).
 `syncstate.h` keeps the last agreed version in `~/.local/state/topdo/`
 and reads the token file. The CLI and the QML plugin use this layer.
 

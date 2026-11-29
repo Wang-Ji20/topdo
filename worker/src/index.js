@@ -1,10 +1,12 @@
-// topdo's sync server: todo.txt, ddl.txt, time.txt and projects.txt in an R2 bucket, behind a secret token,
-// each written only over the version the writer last saw. The merge happens on the devices. See
-// docs/design/sync.md, docs/design/deadlines.md, docs/design/timer.md and
-// docs/design/project-page.md.
+// topdo's sync server: todo.txt, ddl.txt, time.txt, projects.txt and the journal's files in an R2
+// bucket, behind a secret token, each written only over the version the writer last saw. The
+// merge happens on the devices. See docs/design/sync.md, docs/design/deadlines.md,
+// docs/design/timer.md, docs/design/project-page.md and docs/design/wrapup.md, "Sync".
 
 // The files it keeps, each under its own name.
 const Keys = ["todo.txt", "ddl.txt", "time.txt", "projects.txt"];
+// A day's journal: journal/2026-11-28.md.
+const JournalKey = /^journal\/\d{4}-\d{2}-\d{2}\.md$/;
 // A todo list is a few kilobytes; anything near this is not one.
 const MaxBytes = 1024 * 1024;
 
@@ -66,6 +68,24 @@ async function write(request, env, key) {
   return answer(200, "saved", { ETag: written.httpEtag });
 }
 
+// The journal's files, one "2026-11-28.md <version>" line each, the version as a GET's ETag.
+async function listJournal(env) {
+  const lines = [];
+  let cursor;
+  do {
+    const page = await env.BUCKET.list({ prefix: "journal/", cursor });
+    for (const file of page.objects) {
+      if (JournalKey.test(file.key)) {
+        lines.push(`${file.key.slice("journal/".length)} ${file.httpEtag}`);
+      }
+    }
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
+  return new Response(lines.map((line) => line + "\n").join(""), {
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+}
+
 export default {
   async fetch(request, env) {
     if (!authorized(request, env)) {
@@ -73,7 +93,12 @@ export default {
     }
     const url = new URL(request.url);
     const key = url.pathname.slice(1);
-    if (!Keys.includes(key)) {
+    if (key === "journal/") {
+      return request.method === "GET"
+        ? listJournal(env)
+        : answer(405, "GET", { Allow: "GET" });
+    }
+    if (!Keys.includes(key) && !JournalKey.test(key)) {
       return answer(404, `the files here are ${Keys.map((each) => `/${each}`).join(", ")}`);
     }
     if (request.method === "GET") {
