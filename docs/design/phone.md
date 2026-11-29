@@ -28,8 +28,20 @@ with the list kept in sync through Cloudflare ([sync.md](sync.md)).
   in from Kirigami; the phone sets them itself, so the columns run
   without Kirigami or Plasma.
 - **The calendar** comes from Android's own calendar provider, which
-  already syncs Google. A small Java class reads today's events and hands
-  them to a `TodayModel` with the same properties as the desktop's.
+  already syncs Google. `src/calendar/calendar.h` declares one `Calendar`
+  with two implementations: `akonadicalendar.cpp` on the desktop,
+  `androidcalendar.cpp` on the phone. So `TodayModel` and the today
+  column are the desktop's.
+  - A small Java class, `CalendarReader`, reads the visible calendars'
+    event instances (recurrences expanded) for a range of days, one
+    event per line, fields split by tabs. `calendarRows()` in
+    `src/calendar` turns the lines into `Event`s, so the desktop's tests
+    cover it.
+  - The phone reads from six weeks back to seven weeks ahead at once,
+    enough for the month grid and the agenda, and again every five
+    minutes: the today column asks for one day about fifty times.
+  - The app asks for the calendar permission on first start. Without it
+    the today column shows no events.
 - **The home-screen widget** (the badge on the phone) is a small Kotlin
   `AppWidget`. Android draws home-screen widgets itself and can't show
   QML. The app writes the badge's line (next todo, open count, next
@@ -67,8 +79,7 @@ taps differently. The desktop keeps its clicks and keys unchanged.
   holds the todo's whole line, `due:` and tags included.
 - **The soft keyboard** opens only when you tap the input line or start
   an edit, not after every tap on a row.
-- **The tabs** are Todo, Project and Today. Until the phone reads its
-  calendar, Today shows the deadlines and the timer.
+- **The tabs** are Todo, Project and Today, the desktop's today column.
 - **The look** is the paper theme's throughout: the tab bar, buttons and
   menu take `Style`'s paper, ink and accent, not Android's colours.
 
