@@ -68,7 +68,7 @@ long term.
       end-to-end encryption for now.
 - [x] `core`: `merge3()` with its property tests.
 - [x] `worker/`: the Worker and its tests.
-- [ ] Deploy the Worker with `wrangler` to the maintainer's account; an R2
+- [x] Deploy the Worker with `wrangler` to the maintainer's account; an R2
       bucket and the token as a Worker secret.
 - [x] `src/sync/`: the client and the base file; `topdo sync`.
 - [x] The widget syncs at start, after edits and every minute; the badge
@@ -115,7 +115,7 @@ long term.
 - [ ] The input line: date shorthands (`due:fri`, `due:12-08`, `due:+3d`)
       expanded on Enter in `core`; completion of `+projects` and
       `@contexts`; a preview of how the line will be read.
-- [ ] Deploy the Worker again (`npx wrangler deploy` in `worker/`), so that
+- [x] Deploy the Worker again (`npx wrangler deploy` in `worker/`), so that
       ddl.txt syncs.
 - [ ] Check the today column, folding and deadlines in the real top bar.
 - [ ] `?` on an empty input shows every key, grouped (plain, Ctrl, Alt,
@@ -152,7 +152,7 @@ long term.
       with property tests.
 - [x] `store`: `time.txt` in the todo folder; `topdo timer`.
 - [x] Sync `time.txt`; the Worker learns the third file.
-- [ ] Deploy the Worker again (`npx wrangler deploy` in `worker/`), so that
+- [x] Deploy the Worker again (`npx wrangler deploy` in `worker/`), so that
       time.txt syncs.
 - [x] `TimerModel`; the badge shows the running timer.
 - [x] The project column: Ctrl+S on cards and todos; the time on the cards.
@@ -190,7 +190,7 @@ long term.
 - [x] `core`: outcomes in `projects.txt`, with a property test; the store's path.
 - [x] Sync `projects.txt` through the Worker, `topdo sync` and the widget.
 - [x] The cards and an opened project's head share `ProjectSummary.qml`; Ctrl+I writes the outcome.
-- [ ] Deploy the Worker again, for `projects.txt`.
+- [x] Deploy the Worker again, for `projects.txt`.
 - [ ] Check the project page in the real top bar.
 
 ## Milestone 16: wrap-up
@@ -204,5 +204,5 @@ long term.
 - [x] `WrapUpModel`: the night, the pieces and trays, sorting with undo, the sums, the journal.
 - [x] The widget: Ctrl+U, the three steps, the `☾` on the badge.
 - [x] Sync the journal: `GET /journal/` in the Worker, a sync per file, in `topdo sync` and the widget.
-- [ ] Deploy the Worker again, for `journal/`.
+- [x] Deploy the Worker again, for `journal/`.
 - [ ] Check wrap-up in the real top bar.
