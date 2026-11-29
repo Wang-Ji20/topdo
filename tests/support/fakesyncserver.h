@@ -38,6 +38,8 @@ class FakeSyncServer : public QObject {
 
     // Stores `text` as a new version, as a write from another device would.
     void store(const QByteArray &text);
+    // A file at one of the other paths, such as "/journal/2026-11-28.md", or nothing.
+    [[nodiscard]] std::optional<QByteArray> fileAt(const QByteArray &path) const;
 
   private:
     void answer(QTcpSocket *socket, const QByteArray &request);

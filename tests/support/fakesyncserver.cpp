@@ -69,6 +69,11 @@ QUrl FakeSyncServer::url() const {
     return {QStringLiteral("http://127.0.0.1:%1").arg(m_server.serverPort())};
 }
 
+std::optional<QByteArray> FakeSyncServer::fileAt(const QByteArray &path) const {
+    const auto found = m_others.constFind(path);
+    return found == m_others.cend() ? std::nullopt : found->content;
+}
+
 void FakeSyncServer::store(const QByteArray &text) {
     content = text;
     ++m_version;

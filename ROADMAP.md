@@ -41,7 +41,7 @@ Each milestone ends in something usable. Bigger scope changes go here first.
    `projects.txt`, and a header with the outcome and the card's numbers
    above the project's todos. See
    [docs/design/project-page.md](docs/design/project-page.md).
-11. **Wrap-up** (2026-11-28). An evening pass: sort the day's pieces into
+11. ~~**Wrap-up**~~ (2026-11-28). Done. An evening pass: sort the day's pieces into
    projects and areas, look at where it went, write the day's journal.
    See [docs/design/wrapup.md](docs/design/wrapup.md).
 12. **Today's focus** (2026-11-28). The today column shows an event only

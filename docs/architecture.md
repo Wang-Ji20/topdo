@@ -227,7 +227,8 @@ logic of their own:
   `addTomorrow` write it through the store's merging save. The today column's good night reads it,
   with a second `TimerModel` on the wrap-up day for that day's sum.
   `Config` offers the config file's `theme` to the panel's `Style`.
-  `Sync` runs a `SyncClient` for the widget's todo file at start, a few
+  `Sync` runs a `SyncClient` for one of the widget's files, or with
+  `journal` a `JournalSync` for the journal's folder, at start, a few
   seconds after the file changes and every minute, and offers its state
   to the badge.
   `WindowEffects` asks KWin to blur behind the panel.

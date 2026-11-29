@@ -203,5 +203,6 @@ long term.
 - [x] `store`: a Markdown journal a day, saved with a merge.
 - [x] `WrapUpModel`: the night, the pieces and trays, sorting with undo, the sums, the journal.
 - [x] The widget: Ctrl+U, the three steps, the `☾` on the badge.
-- [ ] Sync the journal: `GET /journal/` in the Worker, a sync per file.
+- [x] Sync the journal: `GET /journal/` in the Worker, a sync per file, in `topdo sync` and the widget.
+- [ ] Deploy the Worker again, for `journal/`.
 - [ ] Check wrap-up in the real top bar.

@@ -64,6 +64,27 @@ class TestSyncObject : public QObject {
             QTest::qWaitFor([&] { return server.content == "Buy milk\nCall the bank\n"; }, 10000));
     }
 
+    void syncsTheJournalFolderAtStartAndAfterAnEdit() {
+        FakeSyncServer server("secret");
+        writeFile(m_home.filePath("config/topdo/topdo.conf"),
+                  "sync=" + server.url().toEncoded() + "\n");
+        writeFile(m_home.filePath("config/topdo/token"), "secret\n");
+        const QString journal = m_home.filePath("todo/journal");
+        QDir().mkpath(journal);
+        writeFile(journal + "/2026-11-27.md", "# 27\n");
+
+        Sync sync;
+        sync.setJournal(true);
+        sync.setPath(journal);
+        QVERIFY(reaches(sync, "synced"));
+        QCOMPARE(server.fileAt("/journal/2026-11-27.md"), QByteArray("# 27\n"));
+
+        writeFile(journal + "/2026-11-28.md", "# 28\n");
+        QVERIFY(QTest::qWaitFor(
+            [&] { return server.fileAt("/journal/2026-11-28.md") == QByteArray("# 28\n"); },
+            10000));
+    }
+
     void reportsAnUnreachableServer() {
         writeFile(m_home.filePath("config/topdo/topdo.conf"), "sync=http://127.0.0.1:1\n");
         writeFile(m_home.filePath("config/topdo/token"), "secret\n");

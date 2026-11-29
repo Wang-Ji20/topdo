@@ -1,5 +1,6 @@
 #pragma once
 
+#include "journalsync.h"
 #include "syncclient.h"
 
 #include <QFileSystemWatcher>
@@ -11,15 +12,18 @@
 
 namespace topdo {
 
-// Keeps the widget's todo file in sync with the server in topdo.conf: at start, a few seconds
-// after the file changes, and every minute. Without `sync=` in topdo.conf it does nothing. See
-// docs/design/sync.md, "When a device syncs".
+// Keeps one of the widget's files in sync with the server in topdo.conf, or with `journal` the
+// journal's folder: at start, a few seconds after a file changes, and every minute. Without
+// `sync=` in topdo.conf it does nothing. See docs/design/sync.md, "When a device syncs", and
+// docs/design/wrapup.md, "Sync".
 class Sync : public QObject {
     Q_OBJECT
     QML_ELEMENT
 
-    // The todo file to sync; the widget binds it to its TodoModel's.
+    // The file to sync, or with `journal` the journal's folder; the widget binds it to its models'.
     Q_PROPERTY(QString path READ path WRITE setPath NOTIFY changed)
+    // Whether `path` is the journal's folder, synced a file a day (JournalSync).
+    Q_PROPERTY(bool journal READ journal WRITE setJournal NOTIFY changed)
     // "off" (no server configured), "syncing", "synced", "offline" or "failed".
     Q_PROPERTY(QString state READ state NOTIFY changed)
     // Why the last sync was offline or failed.
@@ -30,6 +34,8 @@ class Sync : public QObject {
 
     [[nodiscard]] QString path() const { return m_path; }
     void setPath(const QString &path);
+    [[nodiscard]] bool journal() const { return m_journal; }
+    void setJournal(bool journal);
     [[nodiscard]] QString state() const { return m_state; }
     [[nodiscard]] QString message() const { return m_message; }
 
@@ -39,6 +45,8 @@ class Sync : public QObject {
     void changed();
 
   private:
+    void start();
+    [[nodiscard]] bool running() const;
     void finished(const SyncResult &result);
     void watch();
     void fileChanged();
@@ -49,7 +57,9 @@ class Sync : public QObject {
     QString m_path;
     QString m_state = QStringLiteral("off");
     QString m_message;
+    bool m_journal = false;
     std::unique_ptr<SyncClient> m_client;
+    std::unique_ptr<JournalSync> m_journalClient;
     QFileSystemWatcher m_watcher;
     QTimer m_settle;
     QTimer m_every;

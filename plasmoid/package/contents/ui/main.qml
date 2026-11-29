@@ -19,7 +19,7 @@ PlasmoidItem {
         timer: timerModel
         wrapUp: wrapUpModel
         // Trouble with any file shows: a failure before being offline.
-        syncState: [sync.state, ddlSync.state, timeSync.state, projectsSync.state].includes("failed") ? "failed" : [sync.state, ddlSync.state, timeSync.state, projectsSync.state].includes("offline") ? "offline" : sync.state
+        syncState: [sync.state, ddlSync.state, timeSync.state, projectsSync.state, journalSync.state].includes("failed") ? "failed" : [sync.state, ddlSync.state, timeSync.state, projectsSync.state, journalSync.state].includes("offline") ? "offline" : sync.state
         event: {
             const next = todayModel.next >= 0 ? todayModel.events[todayModel.next] : null;
             return next ? `${Qt.formatTime(next.start, "HH:mm")} ${next.title}` : "";
@@ -45,8 +45,8 @@ PlasmoidItem {
         activity: todayModel.tracked && todayModel.shownIsToday ? todayModel.activity : null
     }
 
-    // Keeps the todo file, the deadlines, the timer and the outcomes in sync with the server in
-    // topdo.conf, if there is one.
+    // Keeps the todo file, the deadlines, the timer, the outcomes and the journal in sync with the
+    // server in topdo.conf, if there is one.
     Sync {
         id: sync
 
@@ -69,6 +69,13 @@ PlasmoidItem {
         id: projectsSync
 
         path: projectModel.outcomesPath
+    }
+
+    Sync {
+        id: journalSync
+
+        journal: true
+        path: wrapUpModel.journalDir
     }
 
     // Today's events from the KDE calendar, for the today column and the badge.
