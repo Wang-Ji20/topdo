@@ -87,7 +87,7 @@ long term.
 - [x] The app: the three columns as tabs, the paper theme, sync; touch as phone.md decides.
 - [x] Today on the phone: Android's calendar, the today column read with touch.
 - [ ] ActivityWatch on the phone, if its Android app serves the query API.
-- [ ] The home-screen badge (a Java `AppWidgetProvider`).
+- [x] The home-screen badge (a Java `AppWidgetProvider`).
 - [ ] Install on the phone and use it for a week.
 
 ## Milestone 9: friendlier todo and today columns
