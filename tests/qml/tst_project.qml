@@ -279,7 +279,7 @@ Item {
         function test_touchReachesAProjectsList() {
             keyClick(Qt.Key_2);
             column().touch = true;
-            keyClick(Qt.Key_Return); // opens AidWalk
+            column().openProject("AidWalk"); // as a tap on its card
             verify(shownList().touch);
             const spy = signalSpy.createObject(root, {
                 target: column(),
@@ -288,6 +288,16 @@ Item {
             shownList().held();
             compare(spy.count, 1);
             compare(spy.signalArguments[0][0], shownList());
+            column().touch = false;
+        }
+
+        // On the phone the column is a tab, open from the start: the keyboard stays closed.
+        function test_touchLeavesTheKeyboardClosed() {
+            keyClick(Qt.Key_2);
+            column().touch = true;
+            panel.open(-1);
+            panel.open(1);
+            verify(!findChild(panel, "cardsInput").activeFocus);
             column().touch = false;
         }
 

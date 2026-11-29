@@ -74,6 +74,12 @@ Item {
             return findChild(column, "input");
         }
 
+        // The app opens on the list, not on the keyboard.
+        function test_focusLeavesTheKeyboardClosed() {
+            column.forceActiveFocus();
+            verify(!input().activeFocus);
+        }
+
         function test_aTapOnTheCircleTicks() {
             mouseClick(findChild(rowItem(0), "circle"));
             compare(Fixture.read(root.path), "x " + Qt.formatDate(new Date(), "yyyy-MM-dd") + " Buy milk\nCall the bank\n");
@@ -94,6 +100,7 @@ Item {
                 keyClick(character);
             keyClick(Qt.Key_Return);
             compare(Fixture.read(root.path), "Buy milk\nCall the bank @phone\n");
+            verify(!input().activeFocus); // and closes after it
         }
 
         function test_backCancelsAnEdit() {

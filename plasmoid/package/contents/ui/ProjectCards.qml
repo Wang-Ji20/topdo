@@ -18,6 +18,8 @@ FocusScope {
     required property ProjectModel project
     required property DeadlineModel deadlines
     required property TimerModel timer
+    // The phone: the input line waits for a tap, so the soft keyboard stays closed.
+    property bool touch: false
     property int highlight: 0
     // What the input line does: "new" (open a project of that name), "rename", "deadline" or
     // "outcome".
@@ -101,7 +103,7 @@ FocusScope {
                 anchors.leftMargin: cards.style.unit * 0.6
                 anchors.rightMargin: cards.style.unit * 0.6
                 verticalAlignment: TextInput.AlignVCenter
-                focus: true
+                focus: !cards.touch
                 clip: true
                 color: cards.style.text
                 selectionColor: cards.style.accent

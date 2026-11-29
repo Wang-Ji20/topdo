@@ -66,6 +66,13 @@ FocusScope {
         }
     }
 
+    // On the phone, the soft keyboard closes once an edit or a subtask is done.
+    function closeKeyboard() {
+        if (column.touch) {
+            input.focus = false;
+        }
+    }
+
     function move(by: int) {
         column.highlight = Math.max(0, Math.min(column.highlight + by, column.rowCount - 1));
         list.positionViewAtIndex(Math.min(column.highlight, list.count - 1), ListView.Contain);
@@ -116,6 +123,7 @@ FocusScope {
         }
         column.editing = -1;
         input.clear();
+        column.closeKeyboard();
     }
 
     function startSubtask() {
@@ -135,6 +143,7 @@ FocusScope {
         }
         column.subtaskOf = -1;
         input.clear();
+        column.closeKeyboard();
     }
 
     // Alt+arrows: moves the highlighted todo, and the highlight with it.
@@ -290,7 +299,7 @@ FocusScope {
                     objectName: "input"
 
                     Layout.fillWidth: true
-                    focus: true
+                    focus: !column.touch // on the phone, a tap opens the keyboard
                     clip: true
                     color: column.style.text
                     selectionColor: column.style.accent

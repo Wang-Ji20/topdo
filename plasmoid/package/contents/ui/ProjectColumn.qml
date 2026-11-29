@@ -464,6 +464,7 @@ FocusScope {
 
         ProjectCards {
             focus: true
+            touch: column.touch
             style: column.style
             project: column.project
             deadlines: column.deadlines
