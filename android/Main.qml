@@ -6,18 +6,28 @@ import QtQuick.Layouts
 import io.github.wangji20.topdo
 import topdo.app
 
-// The phone app, first version: set up sync once, then the open todos with an input line, synced
-// like the desktop widget. Paper and ink, as the paper theme. See docs/design/phone.md.
+// The phone app: set up sync once, then the widget's columns as tabs, read with touch, synced like
+// the desktop widget. Paper and ink, as the paper theme. See docs/design/phone.md.
 ApplicationWindow {
     id: window
 
-    readonly property color paper: "#f4ebcf"
-    readonly property color ink: "#1c2944"
-    readonly property color accent: "#2d55a6"
+    readonly property color ink: style.text
 
     visible: true
     title: "topdo"
-    color: paper
+    color: style.paperColour
+
+    // The grid unit follows the system font, as Kirigami's does on the desktop.
+    FontMetrics {
+        id: fontMetrics
+    }
+
+    Style {
+        id: style
+
+        theme: "paper"
+        unit: fontMetrics.height
+    }
 
     PhoneSetup {
         id: setup
@@ -69,7 +79,7 @@ ApplicationWindow {
                 Layout.fillWidth: true
                 Layout.leftMargin: 24
                 wrapMode: Text.WordWrap
-                color: "#a3372b"
+                color: style.late
             }
 
             Button {
@@ -87,81 +97,262 @@ ApplicationWindow {
     Component {
         id: list
 
-        ColumnLayout {
-            spacing: 0
+        Item {
+            id: app
 
-            TodoModel {
-                id: todos
+            // The list whose row was held: the menu acts on its highlighted todo.
+            property TodoOpen menuList
+            property string notice
+
+            function showMenu(list: TodoOpen) {
+                app.menuList = list;
+                menu.popup();
             }
 
+            function tell(message: string) {
+                app.notice = message;
+                noticeTimer.restart();
+            }
+
+            TodoModel {
+                id: todoModel
+            }
+
+            // Deadlines: ddl.txt beside todo.txt.
+            DeadlineModel {
+                id: deadlineModel
+            }
+
+            // The timer: time.txt beside todo.txt.
+            TimerModel {
+                id: timerModel
+            }
+
+            // No ActivityWatch on the phone, so no time per project from it.
+            ProjectModel {
+                id: projectModel
+
+                todos: todoModel
+                deadlines: deadlineModel
+            }
+
+            // The same files the widget syncs, but the journal: wrap-up is the desktop's.
             Sync {
                 id: sync
 
-                path: todos.path
+                path: todoModel.path
             }
 
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.margins: 16
+            Sync {
+                id: ddlSync
+
+                path: deadlineModel.path
+            }
+
+            Sync {
+                id: timeSync
+
+                path: timerModel.path
+            }
+
+            Sync {
+                id: projectsSync
+
+                path: projectModel.outcomesPath
+            }
+
+            Timer {
+                id: noticeTimer
+
+                interval: 4000
+                onTriggered: app.notice = ""
+            }
+
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 0
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.margins: style.unit * 0.5
+
+                    Label {
+                        Layout.fillWidth: true
+                        text: timerModel.running ? `▶ +${timerModel.runningProject}  ${style.clock(timerModel.runningMinutes)}` : ""
+                        color: style.accent
+                        font.family: style.mono
+                    }
+
+                    Label {
+                        readonly property list<string> states: [sync.state, ddlSync.state, timeSync.state, projectsSync.state]
+
+                        text: states.includes("failed") ? "sync failed" : states.includes("offline") ? "offline" : sync.state
+                        color: states.includes("failed") ? style.late : style.dim
+                        font.family: style.mono
+                    }
+
+                    ToolButton {
+                        text: "sync"
+                        onClicked: {
+                            sync.syncNow();
+                            ddlSync.syncNow();
+                            timeSync.syncNow();
+                            projectsSync.syncNow();
+                        }
+                    }
+                }
+
+                SwipeView {
+                    id: pages
+
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    currentIndex: tabs.currentIndex
+                    clip: true
+
+                    TodoOpen {
+                        id: todoList
+
+                        touch: true
+                        style: style
+                        todos: todoModel
+                        timer: timerModel
+                        onTold: message => app.tell(message)
+                        onHeld: app.showMenu(todoList)
+                    }
+
+                    ProjectColumn {
+                        touch: true
+                        active: true
+                        open: true
+                        style: style
+                        todos: todoModel
+                        project: projectModel
+                        deadlines: deadlineModel
+                        timer: timerModel
+                        onTold: message => app.tell(message)
+                        onHeld: list => app.showMenu(list)
+                    }
+
+                    // Until the phone reads its calendar: the timer's day and the deadlines.
+                    Flickable {
+                        contentHeight: today.implicitHeight
+                        clip: true
+
+                        ColumnLayout {
+                            id: today
+
+                            width: parent.width
+                            spacing: style.unit * 0.5
+
+                            Label {
+                                Layout.margins: style.unit * 0.5
+                                text: timerModel.dayMinutes > 0 ? `${style.clock(timerModel.dayMinutes)} timed today` : "nothing timed today"
+                                color: style.mid
+                                font.family: style.mono
+                            }
+
+                            Button {
+                                Layout.leftMargin: style.unit * 0.5
+                                visible: timerModel.running
+                                text: `stop +${timerModel.runningProject}`
+                                onClicked: timerModel.stop()
+                            }
+
+                            DeadlineList {
+                                Layout.fillWidth: true
+                                style: style
+                                deadlines: deadlineModel
+                            }
+                        }
+                    }
+                }
 
                 Label {
                     Layout.fillWidth: true
-                    text: `${todos.openCount} open`
-                    color: window.ink
-                    font.pixelSize: 28
+                    Layout.margins: style.unit * 0.5
+                    visible: app.notice !== ""
+                    text: app.notice
+                    wrapMode: Text.WordWrap
+                    color: style.mid
                 }
 
-                Label {
-                    text: sync.state === "failed" ? "sync failed" : sync.state
-                    color: sync.state === "failed" ? "#a3372b" : window.ink
-                    opacity: 0.7
-                }
+                TabBar {
+                    id: tabs
 
-                Button {
-                    text: "Sync"
-                    onClicked: sync.syncNow()
-                }
-            }
+                    Layout.fillWidth: true
+                    currentIndex: pages.currentIndex
 
-            TextField {
-                Layout.fillWidth: true
-                Layout.leftMargin: 16
-                Layout.rightMargin: 16
-                placeholderText: "Add a todo"
-                onAccepted: {
-                    if (text.trim() !== "") {
-                        todos.add(text.trim());
-                        text = "";
+                    TabButton {
+                        text: `Todo ${todoModel.openCount}`
+                    }
+
+                    TabButton {
+                        text: "Project"
+                    }
+
+                    TabButton {
+                        text: "Today"
                     }
                 }
             }
 
-            ListView {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.topMargin: 8
-                clip: true
-                model: todos
+            // What the desktop does with keys, for the held todo. See docs/design/phone.md, "Touch".
+            Menu {
+                id: menu
 
-                delegate: ItemDelegate {
-                    id: row
+                MenuItem {
+                    text: "Add a subtask"
+                    onTriggered: app.menuList.startSubtask()
+                }
 
-                    required property int number
-                    required property string title
-                    required property bool done
-                    required property int depth
+                MenuItem {
+                    text: "For today"
+                    onTriggered: app.menuList.togglePlanned()
+                }
 
-                    width: ListView.view.width
-                    leftPadding: 16 + row.depth * 24
-                    onClicked: todos.setDone(row.number, !row.done)
+                MenuItem {
+                    text: "Start or stop the timer"
+                    onTriggered: app.menuList.toggleTimer()
+                }
 
-                    contentItem: Label {
-                        text: (row.done ? "●  " : "○  ") + row.title
-                        color: window.ink
-                        opacity: row.done ? 0.5 : 1
-                        elide: Text.ElideRight
-                        font.pixelSize: 18
-                    }
+                MenuItem {
+                    text: "Waiting for"
+                    onTriggered: app.menuList.toggleWaiting()
+                }
+
+                MenuItem {
+                    text: "Someday"
+                    onTriggered: app.menuList.toggleSomeday()
+                }
+
+                MenuSeparator {}
+
+                MenuItem {
+                    text: "Move up"
+                    onTriggered: app.menuList.nudge(TodoModel.Direction.Up)
+                }
+
+                MenuItem {
+                    text: "Move down"
+                    onTriggered: app.menuList.nudge(TodoModel.Direction.Down)
+                }
+
+                MenuItem {
+                    text: "Make a subtask"
+                    onTriggered: app.menuList.nudge(TodoModel.Direction.In)
+                }
+
+                MenuItem {
+                    text: "Out of its parent"
+                    onTriggered: app.menuList.nudge(TodoModel.Direction.Out)
+                }
+
+                MenuSeparator {}
+
+                MenuItem {
+                    text: "Remove"
+                    onTriggered: app.menuList.remove()
                 }
             }
         }

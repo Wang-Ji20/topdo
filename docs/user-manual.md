@@ -240,6 +240,15 @@ Connect and open it there (Android asks to allow installing apps from
 KDE Connect once). On first start, the app asks for the sync server's
 address and token.
 
+Then it shows the panel's columns as tabs: Todo, Project and Today.
+
+- Tap a todo's circle to tick it; tap its text to edit it.
+- Hold a todo for the rest: a subtask, for today, the timer, waiting,
+  someday, moving it, removing it.
+- Back cancels an edit and closes an opened project.
+- Today shows the time you timed and your deadlines, until the app reads
+  the phone's calendar.
+
 ## Wrap up the day
 
 From 22:00 (`wrapup=` in the config file) the badge shows `☾`. Press

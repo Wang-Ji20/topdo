@@ -20,11 +20,21 @@ add_subdirectory(../src/activity activity)
 add_subdirectory(../src/sync sync)
 add_subdirectory(../src/qml qml)
 
+# The columns the phone shares with the Plasma widget (docs/design/phone.md), compiled into the
+# app under their own names, so they find each other as on the desktop.
+set(SHARED_UI ${CMAKE_CURRENT_SOURCE_DIR}/../plasmoid/package/contents/ui)
+set(SHARED_QML_FILES)
+foreach(name IN ITEMS Style TodoOpen ProjectColumn ProjectCards ProjectSummary ProjectTime
+                      ReviewView ColumnLabel DeadlineList)
+    set_source_files_properties(${SHARED_UI}/${name}.qml PROPERTIES QT_RESOURCE_ALIAS ${name}.qml)
+    list(APPEND SHARED_QML_FILES ${SHARED_UI}/${name}.qml)
+endforeach()
+
 qt_add_executable(topdoapp main.cpp)
 qt_add_qml_module(topdoapp
     URI topdo.app
     VERSION 1.0
-    QML_FILES Main.qml
+    QML_FILES Main.qml ${SHARED_QML_FILES}
     SOURCES phonesetup.cpp phonesetup.h
 )
 target_link_libraries(topdoapp PRIVATE topdoqmlplugin topdostore Qt6::Quick Qt6::QuickControls2)
