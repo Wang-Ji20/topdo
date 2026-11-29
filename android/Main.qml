@@ -192,6 +192,15 @@ ApplicationWindow {
                 path: projectModel.outcomesPath
             }
 
+            // The badge on the home screen: the desktop badge's next todo, counts and next event.
+            HomeBadge {
+                title: todoModel.nextTitle || "all done"
+                detail: {
+                    const next = todayModel.next >= 0 ? todayModel.events[todayModel.next] : null;
+                    return [`${todoModel.openCount} open`, todoModel.lateCount > 0 ? `${todoModel.lateCount} late` : "", next ? `${Qt.formatTime(next.start, "HH:mm")} ${next.title}` : ""].filter(part => part !== "").join(" · ");
+                }
+            }
+
             Timer {
                 id: noticeTimer
 

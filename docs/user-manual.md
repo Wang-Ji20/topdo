@@ -249,6 +249,9 @@ Then it shows the panel's columns as tabs: Todo, Project and Today.
 - Back cancels an edit and closes an opened project.
 - Today is the desktop's today column, with the phone's calendars. The
   app asks for calendar access on first start.
+- The badge for the home screen: long-press the home screen, choose
+  Widgets, then topdo. It shows the next todo, the counts and the next
+  event as of the app's last run; a tap opens the app.
 
 ## Wrap up the day
 
