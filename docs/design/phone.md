@@ -109,6 +109,7 @@ The maintainer approved installing these (2026-11-22):
 | JDK 17 (through SDKMAN) | Android's Gradle build; the installed JDK 25 is too new for it |
 | Qt 6.12.0 for Android arm64, through `aqtinstall` | Qt built for Android, same version as the desktop's Qt |
 | Node.js (installed) and `wrangler` (npm) | building, testing and deploying the Worker |
+| Android emulator and the `android-35;google_apis;x86_64` system image (approved 2026-11-29) | trying the app with taps and screenshots; it runs the arm64 APK through ARM translation |
 
 They install under the home folder (`~/Android`, `~/Qt`), not into the
 system, and nothing is vendored into the repository. The repository's
