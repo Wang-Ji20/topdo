@@ -48,11 +48,10 @@ with the list kept in sync through Cloudflare ([sync.md](sync.md)).
   event) into a small file that the widget reads, so the widget doesn't
   parse todo.txt.
 - **The build** is a CMake project of its own, `android/`, that adds
-  `src/core`, `src/store`, `src/activity`, `src/sync` and `src/qml` as
-  subdirectories. On Android, `src/qml` builds a static module without
-  `TodayModel`, `WrapUpModel` and `WindowEffects`, which need KDE's
-  desktop libraries. It keeps the ActivityWatch client, which
-  `ProjectModel` asks for time per project.
+  `src/core`, `src/store`, `src/activity`, `src/calendar`, `src/sync` and
+  `src/qml` as subdirectories. On Android, `src/qml` builds a static
+  module without `WindowEffects`, KWin's blur, and `src/calendar` builds
+  `androidcalendar.cpp` instead of the Akonadi one.
 - **Setup:** the phone has no `topdo.conf` to edit, so the first screen
   asks for the server and token and writes both through the store.
 - **Install** by sideloading the APK (the Android app package) with `adb`

@@ -20,8 +20,9 @@ src/store/              read and write the file on disk, read the config
 plasmoid/               the badge and popup in the top bar (QML)
 ```
 
-`android/` builds the phone app from the same `core`, `store`, `sync`
-and `qml` (without the KDE-only parts); see [design/phone.md](design/phone.md).
+`android/` builds the phone app from the same `core`, `store`,
+`activity`, `calendar` (reading Android's calendar), `sync` and `qml`
+(without KWin's blur); see [design/phone.md](design/phone.md).
 
 Apart from the layers, `worker/` holds the sync server: a Cloudflare
 Worker in JavaScript that stores one `todo.txt` in R2 and writes it only

@@ -21,20 +21,27 @@ std::pair<QString, QString> calendarOf(const Akonadi::ETMCalendar &calendar,
 
 } // namespace
 
+struct Calendar::Source {
+    Akonadi::ETMCalendar *calendar;
+};
+
 Calendar::Calendar(QObject *parent)
     : QObject(parent),
-      m_calendar(new Akonadi::ETMCalendar({KCalendarCore::Event::eventMimeType()}, this)) {
+      m_source(std::make_unique<Source>(
+          new Akonadi::ETMCalendar({KCalendarCore::Event::eventMimeType()}, this))) {
     // Otherwise the calendar holds only the collections ticked in its own selection, which is
     // empty: no events at all. topdo shows every calendar.
-    m_calendar->setCollectionFilteringEnabled(false);
-    connect(m_calendar, &Akonadi::ETMCalendar::calendarChanged, this, &Calendar::changed);
+    m_source->calendar->setCollectionFilteringEnabled(false);
+    connect(m_source->calendar, &Akonadi::ETMCalendar::calendarChanged, this, &Calendar::changed);
 }
+
+Calendar::~Calendar() = default;
 
 QList<Event> Calendar::eventsOn(QDate day) const {
     const QDateTime start(day, QTime(0, 0));
     const QDateTime end = start.addDays(1).addMSecs(-1);
     QList<Event> events;
-    KCalendarCore::OccurrenceIterator occurrences(*m_calendar, start, end);
+    KCalendarCore::OccurrenceIterator occurrences(*m_source->calendar, start, end);
     while (occurrences.hasNext()) {
         occurrences.next();
         const KCalendarCore::Incidence::Ptr incidence = occurrences.incidence();
@@ -42,7 +49,7 @@ QList<Event> Calendar::eventsOn(QDate day) const {
             continue;
         }
         const QDateTime from = occurrences.occurrenceStartDate().toLocalTime();
-        const auto [calendar, colour] = calendarOf(*m_calendar, incidence);
+        const auto [calendar, colour] = calendarOf(*m_source->calendar, incidence);
         const Event event{
             .title = incidence->summary(),
             .start = from,

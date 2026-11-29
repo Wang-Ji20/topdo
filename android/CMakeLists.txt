@@ -17,6 +17,7 @@ set(QT_QML_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml)
 add_subdirectory(../src/core core)
 add_subdirectory(../src/store store)
 add_subdirectory(../src/activity activity)
+add_subdirectory(../src/calendar calendar)
 add_subdirectory(../src/sync sync)
 add_subdirectory(../src/qml qml)
 
@@ -25,7 +26,8 @@ add_subdirectory(../src/qml qml)
 set(SHARED_UI ${CMAKE_CURRENT_SOURCE_DIR}/../plasmoid/package/contents/ui)
 set(SHARED_QML_FILES)
 foreach(name IN ITEMS Style TodoOpen ProjectColumn ProjectCards ProjectSummary ProjectTime
-                      ReviewView ColumnLabel DeadlineList)
+                      ReviewView ColumnLabel DeadlineList TodayColumn DayView MonthGrid Agenda
+                      SessionList)
     set_source_files_properties(${SHARED_UI}/${name}.qml PROPERTIES QT_RESOURCE_ALIAS ${name}.qml)
     list(APPEND SHARED_QML_FILES ${SHARED_UI}/${name}.qml)
 endforeach()
@@ -42,6 +44,10 @@ qt_add_qml_module(topdoapp
 set(DEJAVU_SANS "/usr/share/fonts/truetype/DejaVuSans.ttf" CACHE FILEPATH "DejaVu Sans, for symbols")
 set_source_files_properties(${DEJAVU_SANS} PROPERTIES QT_RESOURCE_ALIAS DejaVuSans.ttf)
 qt_add_resources(topdoapp fonts PREFIX /fonts FILES ${DEJAVU_SANS})
+
+# Today's events from Android's calendar (src/calendar/androidcalendar.cpp, CalendarReader.java).
+qt_add_android_permission(topdoapp NAME android.permission.READ_CALENDAR)
+set_property(TARGET topdoapp PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/package)
 
 target_link_libraries(topdoapp PRIVATE topdoqmlplugin topdostore Qt6::Quick Qt6::QuickControls2)
 set_target_properties(topdoapp PROPERTIES

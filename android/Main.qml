@@ -130,9 +130,33 @@ ApplicationWindow {
                 id: deadlineModel
             }
 
-            // The timer: time.txt beside todo.txt.
+            // The timer: time.txt beside todo.txt; its day is the today column's.
             TimerModel {
                 id: timerModel
+
+                day: todayModel.shownKey
+            }
+
+            // Today's events from Android's calendar, for the today column.
+            TodayModel {
+                id: todayModel
+
+                sessions: timerModel.busy
+            }
+
+            // Only for the today column's good night: the evening pass itself is the desktop's.
+            WrapUpModel {
+                id: wrapUpModel
+
+                projects: projectModel.cards.map(card => card.name)
+            }
+
+            // The timer on the wrap-up day, for the good night's sum.
+            TimerModel {
+                id: nightTimer
+
+                path: timerModel.path
+                day: wrapUpModel.day
             }
 
             // No ActivityWatch on the phone, so no time per project from it.
@@ -244,37 +268,17 @@ ApplicationWindow {
                         onHeld: list => app.showMenu(list)
                     }
 
-                    // Until the phone reads its calendar: the timer's day and the deadlines.
-                    Flickable {
-                        contentHeight: today.implicitHeight
+                    TodayColumn {
                         clip: true
-
-                        ColumnLayout {
-                            id: today
-
-                            width: parent.width
-                            spacing: style.unit * 0.5
-
-                            Label {
-                                Layout.margins: style.unit * 0.5
-                                text: timerModel.dayMinutes > 0 ? `${style.clock(timerModel.dayMinutes)} timed today` : "nothing timed today"
-                                color: style.mid
-                                font.family: style.mono
-                            }
-
-                            Button {
-                                Layout.leftMargin: style.unit * 0.5
-                                visible: timerModel.running
-                                text: `stop +${timerModel.runningProject}`
-                                onClicked: timerModel.stop()
-                            }
-
-                            DeadlineList {
-                                Layout.fillWidth: true
-                                style: style
-                                deadlines: deadlineModel
-                            }
-                        }
+                        style: style
+                        todos: todoModel
+                        deadlines: deadlineModel
+                        timer: timerModel
+                        day: todayModel
+                        wrapUp: wrapUpModel
+                        nightMinutes: nightTimer.dayMinutes
+                        active: true
+                        open: true
                     }
                 }
 

@@ -1,7 +1,6 @@
 # The QML module the plasmoid and the phone app import: io.github.wangji20.topdo. See
 # docs/architecture.md. The phone app (android/, docs/design/phone.md) builds it static and
-# without the parts that need KDE's desktop: the KDE calendar, wrap-up and KWin's blur. It keeps
-# the ActivityWatch client, which the project column asks for time per project.
+# without WindowEffects, KWin's blur.
 set(TOPDO_QML_SOURCES
     config.cpp
     config.h
@@ -13,16 +12,22 @@ set(TOPDO_QML_SOURCES
     sync.h
     timermodel.cpp
     timermodel.h
+    todaymodel.cpp
+    todaymodel.h
     todomodel.cpp
     todomodel.h
+    wrapupmodel.cpp
+    wrapupmodel.h
 )
+set(TOPDO_QML_LIBRARIES
+    topdostore topdocalendar topdoactivitywatch topdowrapuppieces topdosync Qt6::Quick)
 if(ANDROID)
     qt_add_qml_module(topdoqml STATIC
         URI io.github.wangji20.topdo
         VERSION 1.0
         SOURCES ${TOPDO_QML_SOURCES}
     )
-    target_link_libraries(topdoqml PUBLIC topdostore topdoactivitywatch topdosync Qt6::Quick)
+    target_link_libraries(topdoqml PUBLIC ${TOPDO_QML_LIBRARIES})
     target_include_directories(topdoqml PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
     return()
 endif()
@@ -32,14 +37,10 @@ qt_add_qml_module(topdoqml
     VERSION 1.0
     SOURCES
         ${TOPDO_QML_SOURCES}
-        todaymodel.cpp
-        todaymodel.h
         windoweffects.cpp
         windoweffects.h
-        wrapupmodel.cpp
-        wrapupmodel.h
 )
-target_link_libraries(topdoqml PUBLIC topdostore topdocalendar topdoactivitywatch topdowrapuppieces topdosync Qt6::Quick PRIVATE KF6::WindowSystem)
+target_link_libraries(topdoqml PUBLIC ${TOPDO_QML_LIBRARIES} PRIVATE KF6::WindowSystem)
 target_include_directories(topdoqml PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
 # Installed in the layout of Qt's own modules: <prefix>/lib64/qt6/qml/io/github/wangji20/topdo/.

@@ -247,8 +247,8 @@ Then it shows the panel's columns as tabs: Todo, Project and Today.
 - Hold a todo for the rest: a subtask, for today, the timer, waiting,
   someday, moving it, removing it.
 - Back cancels an edit and closes an opened project.
-- Today shows the time you timed and your deadlines, until the app reads
-  the phone's calendar.
+- Today is the desktop's today column, with the phone's calendars. The
+  app asks for calendar access on first start.
 
 ## Wrap up the day
 
