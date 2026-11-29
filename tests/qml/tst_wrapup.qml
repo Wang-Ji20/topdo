@@ -131,6 +131,9 @@ Item {
             verify(wrapUp() !== null);
             compare(wrapUpModel.pieces.length, 4, "9-11, away to 12, 12-12:30, away to 23");
             keyClick(Qt.Key_1); // the first piece into AidWalk
+            const aidWalk = findChild(panel, "tray-AidWalk");
+            compare(aidWalk.minutes, 120);
+            compare(aidWalk.fill, 120 / (14 * 60), "two hours of the day's fourteen");
             keyClick(Qt.Key_Down, Qt.ShiftModifier); // the next two pieces
             keyClick(Qt.Key_A); // into the first area
             compare(Fixture.read(wrapUpModel.timePath), "2026-11-28 09:00-11:00 +AidWalk\n2026-11-28 11:00-12:00 @chores\n2026-11-28 12:00-12:30 @chores\n");

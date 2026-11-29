@@ -280,35 +280,29 @@ FocusScope {
                 }
             }
 
+            // The buckets: the projects, then the areas, each filled with its share of the day.
             Flow {
                 objectName: "trays"
                 Layout.fillWidth: true
-                spacing: wrap.style.unit * 0.5
+                spacing: wrap.style.unit * 0.9
 
                 Repeater {
                     model: wrap.trays
 
-                    Rectangle {
+                    Bucket {
                         id: tray
 
                         required property int index
                         required property var modelData
 
                         objectName: "tray-" + modelData.name
-                        width: trayLabel.implicitWidth + wrap.style.unit * 1.2
-                        height: wrap.style.unit * 1.5
-                        radius: wrap.style.unit * 0.3
-                        color: drop.containsDrag ? wrap.style.withAlpha(wrap.style.projectColour(modelData.hue), 0.35) : wrap.style.withAlpha(wrap.style.projectColour(modelData.hue), 0.12)
-
-                        Text {
-                            id: trayLabel
-
-                            anchors.centerIn: parent
-                            text: `${tray.modelData.key}  ${tray.modelData.name}`
-                            color: wrap.style.text
-                            font.family: wrap.style.mono
-                            font.pixelSize: wrap.style.unit * 0.6
-                        }
+                        style: wrap.style
+                        name: (modelData.area ? "@" : "") + modelData.name
+                        key: modelData.key
+                        hue: modelData.hue
+                        fill: modelData.fill
+                        minutes: modelData.minutes
+                        open: drop.containsDrag
 
                         DropArea {
                             id: drop

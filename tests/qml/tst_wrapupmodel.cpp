@@ -140,6 +140,10 @@ class TestWrapUpModel : public QObject {
         QCOMPARE(fixture.model.sortedMinutes(), 180);
         QCOMPARE(fixture.model.dayMinutes(), 14 * 60);
         QCOMPARE(fixture.model.longest().value("name"), QString("AidWalk"));
+        const QVariantMap aidWalk = fixture.model.trays().at(0).toMap();
+        QCOMPARE(aidWalk.value("minutes"), 120);
+        QCOMPARE(aidWalk.value("fill").toDouble(), 120.0 / (14 * 60));
+        QCOMPARE(fixture.model.trays().at(1).toMap().value("fill").toDouble(), 0.0);
     }
 
     void shiftSortsSeveralPiecesAtOnce() {

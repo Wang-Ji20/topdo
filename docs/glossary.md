@@ -173,7 +173,8 @@ the todos. Its format is defined in [design/format.md](design/format.md).
 apps: <https://github.com/todotxt/todo.txt>.
 
 **Tray.** A target in wrap-up that pieces are sorted into: a project
-or an area.
+or an area, drawn as a bucket that fills with the day's share. (Not
+ActivityWatch's bucket, hence the other name.)
 
 **Weekly review.** GTD's weekly pass over the lists: empty the inbox,
 give each project a next action, follow up what you wait for, look

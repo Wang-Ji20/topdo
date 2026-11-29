@@ -54,7 +54,8 @@ class WrapUpModel : public QObject {
     // The active projects in the order of the project cards: the first trays.
     Q_PROPERTY(QStringList projects READ projects WRITE setProjects NOTIFY changed)
     // The trays: one map per project, then per area of the config file: name, area, key ("1" to
-    // "9" for projects, "A" to "L" along the home row for areas, or empty) and hue.
+    // "9" for projects, "A" to "L" along the home row for areas, or empty), hue, minutes (sorted
+    // into it on the shown day) and fill (those minutes' share of dayMinutes, 0 to 1).
     Q_PROPERTY(QVariantList trays READ trays NOTIFY changed)
     // The shown day's pieces (wrapUpPieces()), by start: start and end (minutes since midnight),
     // kind ("active", "away" or "session"), apps, title, and for a session its tray: tray, area

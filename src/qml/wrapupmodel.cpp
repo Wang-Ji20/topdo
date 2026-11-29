@@ -241,22 +241,30 @@ void WrapUpModel::refresh() {
 
 QVariantList WrapUpModel::trays() const {
     const QString homeRow = QStringLiteral("ASDFGHJKL");
+    const QList<ProjectTime> times = timePerProject(m_sessions, m_sessionPieces, m_shown, m_shown);
+    const int day = std::max(1, dayMinutes());
+    const auto trayOf = [&](const QString &name, bool area, const QString &key) {
+        const auto same = [&](const ProjectTime &time) {
+            return time.project == name && time.area == area;
+        };
+        const auto found = std::ranges::find_if(times, same);
+        const int minutes = found == times.end() ? 0 : found->minutes;
+        return QVariantMap{
+            {QStringLiteral("name"), name},
+            {QStringLiteral("area"), area},
+            {QStringLiteral("key"), key},
+            {QStringLiteral("hue"), projectHue(name)},
+            {QStringLiteral("minutes"), minutes},
+            {QStringLiteral("fill"), std::min(1.0, static_cast<double>(minutes) / day)},
+        };
+    };
     QVariantList trays;
     for (qsizetype i = 0; i < m_projects.size(); ++i) {
-        trays.append(QVariantMap{
-            {QStringLiteral("name"), m_projects.at(i)},
-            {QStringLiteral("area"), false},
-            {QStringLiteral("key"), i < MaxKeys ? QString::number(i + 1) : QString()},
-            {QStringLiteral("hue"), projectHue(m_projects.at(i))},
-        });
+        trays.append(
+            trayOf(m_projects.at(i), false, i < MaxKeys ? QString::number(i + 1) : QString()));
     }
     for (qsizetype i = 0; i < m_areas.size(); ++i) {
-        trays.append(QVariantMap{
-            {QStringLiteral("name"), m_areas.at(i)},
-            {QStringLiteral("area"), true},
-            {QStringLiteral("key"), i < MaxKeys ? QString(homeRow.at(i)) : QString()},
-            {QStringLiteral("hue"), projectHue(m_areas.at(i))},
-        });
+        trays.append(trayOf(m_areas.at(i), true, i < MaxKeys ? QString(homeRow.at(i)) : QString()));
     }
     return trays;
 }

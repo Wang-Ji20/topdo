@@ -34,19 +34,27 @@ Esc leaves; what was sorted or written stays.
 │ ┄ 12:00–13:30 away ┄  │      │ people  ██ 1 h 20│    │ _                │
 │ 14 ▌Okular            │      │ drift   █   40 m │    │                  │
 ├───────────────────────┤      │ longest  1 h 50  │    │ The one thing for│
-│ 1 AidWalk   2 topdo   │      │ done 5  ·····    │    │ tomorrow?        │
-│ A chores  S learning  │      └──────────────────┘    │ _                │
-│ D people  F body      │                              └──────────────────┘
-│ G rest    H drift     │
+│  ╭1╮  ╭2╮  ╭A╮  ╭S╮   │      └──────────────────┘    │ tomorrow?        │
+│ ━━━━ ━━━━ ━━━━ ━━━━   │                              │ _                │
+│ \  / \  / \  / \  /   │                              └──────────────────┘
+│ \▓▓/ \░░/ \  / \▒▒/   │
+│ Aid  topdo body rest  │
+│ 3 h  40m   —    1 h   │
 └───────────────────────┘
 ```
 
 ### ① Sort
 
 The day is cut into **pieces**; below them sit the **trays**, one per
-active project and one per area. Sorting a piece into a tray writes a
-session to `time.txt`, so the record of the day becomes true and the
-project cards' times with it.
+active project and one per area, drawn as **buckets**: a tapered pail
+with a lip, a hoop and a handle, its key under the handle. Sorting a
+piece into a bucket writes a session to `time.txt`, so the record of
+the day becomes true and the project cards' times with it.
+
+A bucket fills with its colour to its share of the day: the minutes
+sorted into it out of all the pieces' minutes. The level rises slowly,
+as water settles. Under the bucket stand its name and its time. A
+dragged piece over a bucket lights its outline.
 
 **Pieces** come from the day's 15-minute slots (activity.md):
 
