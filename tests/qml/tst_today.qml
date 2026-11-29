@@ -592,6 +592,49 @@ Item {
             });
         }
 
+        // The phone: the hints speak of taps, not keys. See docs/design/phone.md, "Touch".
+        function test_touchHintsSpeakOfTaps() {
+            column.touch = true;
+            withFocus("Buy milk\n", "", () => {
+                compare(findChild(column, "focusDetail").text, "hold a todo to plan it for today");
+            });
+            column.touch = false;
+        }
+
+        // On a narrow screen the open column stacks the day and the summary, in one scroll.
+        function test_touchStacksTheOpenColumn() {
+            column.open = true;
+            column.touch = true;
+            waitForRendering(column);
+            const dayView = findChild(column, "dayView");
+            const summaryView = findChild(column, "summaryView");
+            verify(summaryView.mapToItem(column, 0, 0).y >= dayView.mapToItem(column, 0, dayView.height).y, "below the day");
+            verify(summaryView.width > column.width * 0.9, "as wide as the column");
+            verify(!summaryView.interactive, "the page scrolls, not the summary");
+            column.touch = false;
+            column.open = false;
+        }
+
+        function test_touchStepsTheShownDay() {
+            column.open = true;
+            column.touch = true;
+            waitForRendering(column);
+            const today = fakeDay.shownKey;
+            const start = fakeDay.shownStart;
+            const key = days => Qt.formatDate(new Date(start.getFullYear(), start.getMonth(), start.getDate() + days), "yyyy-MM-dd");
+            mouseClick(findChild(column, "nextDay"));
+            compare(fakeDay.shownKey, key(1));
+            const next = findChild(column, "nextDay");
+            verify(next.mapToItem(column, next.width, 0).x <= column.width + 1, "› stays on the screen beside today");
+            mouseClick(findChild(column, "previousDay"));
+            mouseClick(findChild(column, "previousDay"));
+            compare(fakeDay.shownKey, key(-1));
+            mouseClick(findChild(column, "backToToday"));
+            compare(fakeDay.shownKey, today);
+            column.touch = false;
+            column.open = false;
+        }
+
         // At `hour` of the real today, or of tomorrow from 24 on, so that the todo model's plans,
         // which follow the real date, belong to the night.
         function atNight(hour: int): date {

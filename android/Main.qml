@@ -268,17 +268,28 @@ ApplicationWindow {
                         onHeld: list => app.showMenu(list)
                     }
 
-                    TodayColumn {
+                    // The today column is one long page on the phone, and the page scrolls.
+                    Flickable {
                         clip: true
-                        style: style
-                        todos: todoModel
-                        deadlines: deadlineModel
-                        timer: timerModel
-                        day: todayModel
-                        wrapUp: wrapUpModel
-                        nightMinutes: nightTimer.dayMinutes
-                        active: true
-                        open: true
+                        contentHeight: todayColumn.implicitHeight
+                        boundsBehavior: Flickable.StopAtBounds
+
+                        TodayColumn {
+                            id: todayColumn
+
+                            x: style.unit * 0.75
+                            width: parent.width - 2 * x
+                            touch: true
+                            style: style
+                            todos: todoModel
+                            deadlines: deadlineModel
+                            timer: timerModel
+                            day: todayModel
+                            wrapUp: wrapUpModel
+                            nightMinutes: nightTimer.dayMinutes
+                            active: true
+                            open: true
+                        }
                     }
                 }
 

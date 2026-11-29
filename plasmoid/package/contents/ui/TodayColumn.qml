@@ -27,6 +27,9 @@ ColumnLayout {
     property int nightMinutes: 0
     property bool active: false
     property bool open: false
+    // The phone: one column that a page scrolls, taps instead of keys. See docs/design/phone.md,
+    // "Touch".
+    property bool touch: false
 
     readonly property var timed: day.events.filter(event => !event.allDay)
     readonly property var allDay: day.events.filter(event => event.allDay)
@@ -218,7 +221,7 @@ ColumnLayout {
                 case "night":
                     return [today.nightPlan.length > 0 ? `${today.nightPlan.filter(todo => todo.done).length} of ${today.nightPlan.length} planned` : "", today.nightMinutes > 0 ? `${today.style.duration(today.nightMinutes * 60)} on projects` : ""].filter(Boolean).join(" · ");
                 case "invite":
-                    return "1 opens the todos · Ctrl+T plans one";
+                    return today.touch ? "hold a todo to plan it for today" : "1 opens the todos · Ctrl+T plans one";
                 case "clear":
                     return today.todos.doneWeeks[today.todayIndex] > 0 ? `${today.todos.doneWeeks[today.todayIndex]} done today` : "";
                 }
@@ -245,7 +248,7 @@ ColumnLayout {
             objectName: "nightNext"
             Layout.fillWidth: true
             visible: today.lead === "night" && text !== ""
-            text: !today.night || !today.wrapUp.wrappedUp ? "Ctrl+U wraps up the day" : (today.nextPlan.length > 0 ? `tomorrow  ${today.nextPlan[0].title}` : "")
+            text: !today.night || !today.wrapUp.wrappedUp ? (today.touch ? "wrap-up waits on the desktop" : "Ctrl+U wraps up the day") : (today.nextPlan.length > 0 ? `tomorrow  ${today.nextPlan[0].title}` : "")
             elide: Text.ElideRight
             color: today.wrapUp?.wrappedUp ? today.style.mid : today.style.dim
             font.family: today.style.mono
@@ -270,7 +273,7 @@ ColumnLayout {
 
         Text {
             visible: today.lead === "done"
-            text: (today.plan.length > 5 ? `+ ${today.plan.length - 5} more   ` : "") + "Ctrl+T plans another"
+            text: (today.plan.length > 5 ? `+ ${today.plan.length - 5} more   ` : "") + (today.touch ? "hold a todo to plan another" : "Ctrl+T plans another")
             color: today.style.dim
             font.family: today.style.mono
             font.pixelSize: today.style.unit * 0.62
@@ -346,16 +349,18 @@ ColumnLayout {
         visible: !today.open
     }
 
-    // Open: the day as planned and as it happened, and a summary beside it.
-    RowLayout {
+    // Open: the day as planned and as it happened, and a summary beside it; with touch, below it.
+    GridLayout {
         Layout.fillWidth: true
-        Layout.fillHeight: true
+        Layout.fillHeight: !today.touch
         visible: today.open
-        spacing: today.style.unit * 1.6
+        columns: today.touch ? 1 : 2
+        columnSpacing: today.style.unit * 1.6
+        rowSpacing: today.style.unit * 1.2
 
         ColumnLayout {
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            Layout.fillHeight: !today.touch
             spacing: today.style.unit * 0.3
 
             // The shown day, and the keys that step it.
@@ -373,6 +378,11 @@ ColumnLayout {
 
                 Text {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    // With touch, the "today" tap takes its place on another day: a phone's row is
+                    // too narrow for both.
+                    visible: !today.touch || today.day.shownIsToday
+                    elide: Text.ElideRight
                     text: today.day.agenda.length > 0 ? today.day.agenda[0].relative : ""
                     color: today.style.mid
                     font.family: today.style.mono
@@ -380,10 +390,51 @@ ColumnLayout {
                 }
 
                 Text {
+                    visible: !today.touch
                     text: today.day.shownIsToday ? "pgup pgdn  day" : "pgup pgdn  day   esc  today"
                     color: today.style.dim
                     font.family: today.style.mono
                     font.pixelSize: today.style.unit * 0.5
+                }
+
+                // Touch: the taps that step the day, in place of Page Up, Page Down and Esc.
+                Repeater {
+                    model: today.touch ? [
+                        {
+                            "name": "backToToday",
+                            "label": "today",
+                            "step": 0
+                        },
+                        {
+                            "name": "previousDay",
+                            "label": "‹",
+                            "step": -1
+                        },
+                        {
+                            "name": "nextDay",
+                            "label": "›",
+                            "step": 1
+                        }
+                    ] : []
+
+                    Text {
+                        required property var modelData
+
+                        objectName: modelData.name
+                        visible: modelData.step !== 0 || !today.day.shownIsToday
+                        leftPadding: today.style.unit * 0.4
+                        rightPadding: today.style.unit * 0.4
+                        text: modelData.label
+                        color: modelData.step === 0 ? today.style.accent : today.style.mid
+                        font.family: today.style.mono
+                        font.pixelSize: modelData.step === 0 ? today.style.unit * 0.6 : today.style.unit * 1.1
+
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.margins: -today.style.unit * 0.3 // a finger's worth
+                            onClicked: parent.modelData.step === 0 ? today.day.showToday() : today.day.stepDay(parent.modelData.step)
+                        }
+                    }
                 }
             }
 
@@ -414,7 +465,8 @@ ColumnLayout {
 
                 objectName: "dayView"
                 Layout.fillWidth: true
-                Layout.fillHeight: true
+                Layout.fillHeight: !today.touch
+                Layout.preferredHeight: today.touch ? today.style.unit * 22 : -1 // the page scrolls
                 style: today.style
                 day: today.day
                 timed: today.shownTimed
@@ -429,9 +481,11 @@ ColumnLayout {
             id: summaryView
 
             objectName: "summaryView"
-            Layout.fillWidth: false
-            Layout.preferredWidth: today.width * 0.42
-            Layout.fillHeight: true
+            Layout.fillWidth: today.touch
+            Layout.preferredWidth: today.touch ? today.width : today.width * 0.42
+            Layout.fillHeight: !today.touch
+            Layout.preferredHeight: today.touch ? summary.implicitHeight : -1
+            interactive: !today.touch
             contentHeight: summary.implicitHeight
             clip: true
             boundsBehavior: Flickable.StopAtBounds

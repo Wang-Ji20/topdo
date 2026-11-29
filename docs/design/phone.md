@@ -79,6 +79,11 @@ taps differently. The desktop keeps its clicks and keys unchanged.
 - **The soft keyboard** opens only when you tap the input line or start
   an edit, not after every tap on a row.
 - **The tabs** are Todo, Project and Today, the desktop's today column.
+- **The today column** takes `touch: true` too. It stacks what the
+  desktop shows side by side: the day's focus, the day's hours, then
+  the month, the agenda and the rest, in one scroll. ‹ and › beside the
+  shown day step it, and *today* comes back. Its hints speak of taps
+  ("hold a todo to plan it"), not keys; wrap-up stays on the desktop.
 - **The look** is the paper theme's throughout: the tab bar, buttons and
   menu take `Style`'s paper, ink and accent, not Android's colours.
 
