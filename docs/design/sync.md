@@ -69,6 +69,10 @@ lines does what a user expects:
 
 - A line changed or removed on one side only takes that side's change.
 - A line added on either side is kept, in its place.
+- A line changed on one side, next to lines added on the other, takes
+  both: the change, and the added lines before or after it. Ticking the
+  last todo on the phone while the desktop appends one gives
+  `x 2026-11-29 T`, then `N`, not a second `T`.
 - A line changed differently on both sides keeps **both** versions, next
   to each other. The user sees a duplicate and deletes one; nothing is
   lost silently.

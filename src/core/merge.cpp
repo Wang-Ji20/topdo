@@ -60,6 +60,34 @@ SyncPoint nextSyncPoint(const QList<std::optional<qsizetype>> &toLocal,
     return end;
 }
 
+// The lines of `lines` that `other` doesn't hold.
+QStringList notIn(const QStringList &lines, const QStringList &other) {
+    QStringList missing;
+    for (const QString &line : lines) {
+        if (!other.contains(line)) {
+            missing.append(line);
+        }
+    }
+    return missing;
+}
+
+// If `added` is `base` with lines only before or after it, `other` with those lines around it.
+std::optional<QStringList>
+aroundBase(const QStringList &base, const QStringList &added, const QStringList &other) {
+    if (base.isEmpty()) {
+        return std::nullopt; // lines added on both sides: mergeStretch() keeps them all
+    }
+    for (qsizetype at = 0; at + base.size() <= added.size(); ++at) {
+        if (added.mid(at, base.size()) != base) {
+            continue;
+        }
+        const QStringList before = added.first(at);
+        const QStringList after = added.sliced(at + base.size());
+        return notIn(before, other) + other + notIn(after, other);
+    }
+    return std::nullopt;
+}
+
 // One stretch between sync points, merged as merge3() describes.
 QStringList
 mergeStretch(const QStringList &base, const QStringList &local, const QStringList &remote) {
@@ -69,13 +97,13 @@ mergeStretch(const QStringList &base, const QStringList &local, const QStringLis
     if (remote == base || remote == local) {
         return local;
     }
-    QStringList both = local;
-    for (const QString &line : remote) {
-        if (!local.contains(line)) {
-            both.append(line);
-        }
+    if (const std::optional<QStringList> merged = aroundBase(base, remote, local)) {
+        return *merged;
     }
-    return both;
+    if (const std::optional<QStringList> merged = aroundBase(base, local, remote)) {
+        return *merged;
+    }
+    return local + notIn(remote, local);
 }
 
 } // namespace

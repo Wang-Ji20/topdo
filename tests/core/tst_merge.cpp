@@ -87,6 +87,24 @@ class TestMerge : public QObject {
                  lines({"Buy oat milk", "Buy milk +Shop", "Call the bank"}));
     }
 
+    // The phone ticks the last todo while the desktop appends one: no second, open copy.
+    void takesAChangeNextToLinesAddedAfterIt() {
+        const Document base = lines({"Buy milk", "Call the bank"});
+        const Document phone = lines({"Buy milk", "x 2026-11-29 Call the bank"});
+        const Document desktop = lines({"Buy milk", "Call the bank", "Write report"});
+        const Document expected = lines({"Buy milk", "x 2026-11-29 Call the bank", "Write report"});
+        QCOMPARE(merge3(base, phone, desktop), expected);
+        QCOMPARE(merge3(base, desktop, phone), expected);
+    }
+
+    void takesAChangeNextToLinesAddedBeforeIt() {
+        const Document base = lines({"Buy milk", "Call the bank"});
+        const Document local = lines({"x 2026-11-29 Buy milk", "Call the bank"});
+        const Document remote = lines({"Write report", "Buy milk", "Call the bank"});
+        const Document expected = lines({"Write report", "x 2026-11-29 Buy milk", "Call the bank"});
+        QCOMPARE(merge3(base, local, remote), expected);
+    }
+
     void keepsAChangeOverARemoval() {
         const Document base = lines({"Buy milk", "Call the bank"});
         const Document local = lines({"Call the bank"});
@@ -127,6 +145,23 @@ class TestMerge : public QObject {
             for (const QString &line : newLines(base, local) + newLines(base, remote)) {
                 QVERIFY2(merged.lines.contains(line), where + " lost: " + line.toUtf8());
             }
+        }
+    }
+
+    // `topdo add` appends; whatever the other side did, the merge is that side's file with the
+    // appended lines at its end.
+    void appendsWhatTheOtherSideAppended() {
+        const quint32 seed = propertySeed();
+        qInfo("seed %u (replay with TOPDO_SEED=%u)", seed, seed);
+        QRandomGenerator random(seed);
+        for (int i = 0; i < 300; ++i) {
+            const Document base = topdo::parse(topdo::test::randomTodoFile(random));
+            const Document local = randomEdit(base, random);
+            const QStringList appended{QStringLiteral("added %1").arg(random.generate())};
+            const Document remote = lines(base.lines + appended);
+            const QByteArray where = QStringLiteral("seed %1, file %2").arg(seed).arg(i).toUtf8();
+
+            QVERIFY2(merge3(base, local, remote) == lines(local.lines + appended), where);
         }
     }
 };
