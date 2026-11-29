@@ -84,7 +84,7 @@ long term.
 - [x] On the phone, against the deployed Worker: atomic save in the app's
       storage works, edits meet the desktop's.
 - [x] `Style.qml` without Kirigami: colours and unit as properties.
-- [ ] The app: the three columns as tabs, the paper theme, sync.
+- [x] The app: the three columns as tabs, the paper theme, sync; touch as phone.md decides.
 - [ ] Today on the phone: Android's calendar; ActivityWatch if its
       Android app serves the query API.
 - [ ] The home-screen badge (Kotlin `AppWidget`).
