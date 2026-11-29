@@ -231,8 +231,11 @@ The time line of a card (gtd.md) now shows the timer's sessions:
 
 ### A project's view
 
-The open project shows its card's summary above its todos, the time
-line included: see [project-page.md](project-page.md#the-header).
+The open project shows its card's summary above its todos, then its
+time per week for the last 8 weeks, one bar each in the project's
+colour, and its last 3 sessions with their notes, latest first: see
+[project-page.md](project-page.md#the-header). An `@area` of the same
+name doesn't count.
 Sessions are edited in the today column's TIME section.
 
 ## Where the logic lives

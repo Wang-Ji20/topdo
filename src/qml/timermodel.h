@@ -51,7 +51,7 @@ class TimerModel : public QAbstractListModel {
     Q_PROPERTY(QVariantList dayProjects READ dayProjects NOTIFY changed)
     Q_PROPERTY(int dayMinutes READ dayMinutes NOTIFY changed)
     // The time of every project with a session, by name: a map with today, week (from Monday),
-    // all, weeks (the minutes of the last 8 weeks, this one last) and recent (its last 5 sessions,
+    // all, weeks (the minutes of the last 8 weeks, this one last) and recent (its last 3 sessions,
     // the latest first, each a map: day ("Fri 27"), start, end ("09:30", "11:05" or empty while it
     // runs), minutes and note). A project without a session isn't in it: its card keeps the
     // ActivityWatch guess.

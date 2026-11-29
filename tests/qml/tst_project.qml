@@ -212,6 +212,18 @@ Item {
             compare(shownList().todos.rowCount(), 3, "the list keeps its keys");
         }
 
+        function test_theHeadShowsTheWeeksAndTheLastThreeSessions() {
+            timerModel.path = Fixture.write("2026-11-24 09:00-10:00 +AidWalk one\n2026-11-25 09:00-10:00 +AidWalk two\n2026-11-26 09:00-10:00 +AidWalk three\n2026-11-27 09:00-10:00 +AidWalk four\n");
+            keyClick(Qt.Key_2);
+            keyClick(Qt.Key_Return); // opens AidWalk
+            const time = findChild(panel, "projectTime");
+            verify(time !== null && time.visible);
+            const sessions = time.children.filter(child => child.objectName === "recentSession");
+            compare(sessions.length, 3);
+            const head = time.parent;
+            verify(head.implicitHeight <= column().height / 3, `${head.implicitHeight} fits in ${column().height / 3}, unclipped`);
+        }
+
         function test_renameTakesTheOutcomeAlong() {
             keyClick(Qt.Key_2);
             keyClick(Qt.Key_E, Qt.ControlModifier);

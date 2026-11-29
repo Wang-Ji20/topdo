@@ -142,6 +142,20 @@ class TestTimerModel : public QObject {
         QVERIFY(!fixture.model.projectTimes().contains("Other"));
     }
 
+    // Regression: an area that shares a project's name counted among its sessions.
+    void anAreaOfTheSameNameIsNotTheProjects() {
+        const Fixture fixture("2026-11-25 10:00-11:00 +rest\n2026-11-26 10:00-11:00 +rest\n"
+                              "2026-11-27 10:00-11:00 +rest\n2026-11-28 09:00-09:30 +rest\n"
+                              "2026-11-28 13:00-14:00 @rest nap\n");
+
+        const QVariantMap rest = fixture.model.projectTimes().value("rest").toMap();
+
+        QCOMPARE(rest.value("today").toInt(), 30);
+        const QVariantList recent = rest.value("recent").toList();
+        QCOMPARE(recent.size(), 3);
+        QCOMPARE(recent.at(0).toMap().value("start").toString(), QString("09:00"));
+    }
+
     void startsAndStops() {
         Fixture fixture(example());
 

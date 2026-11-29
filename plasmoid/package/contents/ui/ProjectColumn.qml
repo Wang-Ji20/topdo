@@ -72,6 +72,8 @@ FocusScope {
     readonly property var focalDeadline: focal && focal.deadline.title !== undefined ? focal.deadline : null
     // The timer's time on the focal project and on the opened one, or null without a session.
     readonly property var focalTimes: focal ? timer.projectTimes[focal.name] ?? null : null
+    // The timer's time on the opened project, or null without a session.
+    readonly property var openedTimes: timer.projectTimes[opened] ?? null
     // The opened project's card, or null for one without open todos.
     readonly property var openedCard: project.cards.find(card => card.name === opened) ?? null
     // Whether Ctrl+I is editing the opened project's outcome.
@@ -363,13 +365,27 @@ FocusScope {
             active: column.openedCard !== null
             visible: active && !column.editingOutcome
 
-            sourceComponent: ProjectSummary {
-                objectName: "projectHead"
-                style: column.style
-                timer: column.timer
-                card: column.openedCard
-                showsName: false
-                hint: "⌃I outcome · esc projects"
+            sourceComponent: ColumnLayout {
+                spacing: column.style.unit * 0.5
+
+                ProjectSummary {
+                    objectName: "projectHead"
+                    Layout.fillWidth: true
+                    style: column.style
+                    timer: column.timer
+                    card: column.openedCard
+                    showsName: false
+                    hint: "⌃I outcome · esc projects"
+                }
+
+                // The timer's weeks and last sessions, for a project that has any.
+                ProjectTime {
+                    Layout.fillWidth: true
+                    visible: column.openedTimes !== null
+                    style: column.style
+                    times: column.openedTimes
+                    hue: column.timer.hue(column.opened)
+                }
             }
         }
 

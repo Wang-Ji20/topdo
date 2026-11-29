@@ -1,8 +1,7 @@
 # The project page: an outcome and a header
 
-Status: Decided, 2026-11-28. Extends [gtd.md](gtd.md#the-open-column),
-and replaces the time bars and sessions the project's view showed
-before (timer.md).
+Status: Decided, 2026-11-28. Extends [gtd.md](gtd.md#the-open-column)
+and [timer.md](timer.md#a-projects-view).
 
 Enter on a project card opens the project's view: a todo list. The card
 showed why the project matters and how it is going; the view drops all
@@ -46,6 +45,9 @@ from turning into a document.
 │ Paper accepted at CVPR 2027, code public         │  <- the outcome
 │ ▕██████████░░░░░▏ 23/31     8 left · 0.7 a day   │  <- progress, pace
 │ ▁▂▅▃▇▆▄█ 2 days ago            4 h 10 this week  │  <- 8 weeks, time
+│ ▂▅▃▇▆▄█▅ time per week                           │  <- the timer's weeks
+│ Fri 27  09:30–11:05  1 h 35  reading group       │  <- its last 3
+│ Thu 26  14:10–15:00    50 min                    │     sessions
 ├──────────────────────────────────────────────────┤
 │ > _                                              │  <- the input line
 │ Paper                                            │
@@ -57,7 +59,8 @@ from turning into a document.
 
 - The header answers three questions: what is this for (the outcome),
   am I on track (progress, deadline, pace), am I moving (done todos per
-  week, time spent). Nothing more: the column is small.
+  week, time spent, and for a project with sessions the timer's minutes
+  per week for 8 weeks and its last 3 sessions with their notes).
 - It takes at most a third of the column's height; the list gets the
   rest.
 - Its lines are the card's (gtd.md, timer.md): the same `ProjectModel`

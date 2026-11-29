@@ -75,10 +75,10 @@ QString clockOf(int minute) {
 // A project's last sessions, the latest first, for its view in the project column.
 QVariantList
 recentOf(const QList<Session> &sessions, const QList<Piece> &pieces, const QString &project) {
-    constexpr qsizetype Recent = 5;
+    constexpr qsizetype Recent = 3;
     QList<qsizetype> found;
     for (qsizetype i = 0; i < sessions.size(); ++i) {
-        if (sessions.at(i).project == project) {
+        if (!sessions.at(i).area && sessions.at(i).project == project) {
             found.append(i);
         }
     }
