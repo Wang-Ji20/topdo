@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Controls.Material
 import QtQuick.Layouts
 import io.github.wangji20.topdo
 import topdo.app
@@ -16,6 +17,12 @@ ApplicationWindow {
     visible: true
     title: "topdo"
     color: style.paperColour
+    // Qt's controls (tabs, buttons, the menu) in the paper theme's colours, not Android's.
+    Material.theme: Material.Light
+    Material.background: style.paperColour
+    Material.foreground: style.text
+    Material.accent: style.accent
+    Material.primary: style.accent
 
     // The grid unit follows the system font, as Kirigami's does on the desktop.
     FontMetrics {
@@ -210,9 +217,11 @@ ApplicationWindow {
                     currentIndex: tabs.currentIndex
                     clip: true
 
+                    // Each page clips itself: the swipe view keeps its neighbours beside it.
                     TodoOpen {
                         id: todoList
 
+                        clip: true
                         touch: true
                         style: style
                         todos: todoModel
@@ -222,6 +231,7 @@ ApplicationWindow {
                     }
 
                     ProjectColumn {
+                        clip: true
                         touch: true
                         active: true
                         open: true
@@ -281,6 +291,7 @@ ApplicationWindow {
                     id: tabs
 
                     Layout.fillWidth: true
+                    Material.background: style.paperColour
                     currentIndex: pages.currentIndex
 
                     TabButton {
