@@ -1,5 +1,6 @@
 // The phone app: the window in Main.qml over the same QML module as the desktop widget.
 #include <QFont>
+#include <QFontDatabase>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QtQml/qqmlextensionplugin.h>
@@ -11,6 +12,11 @@ int main(int argc, char *argv[]) {
     // The panel's typefaces aren't on a phone: Android's own fonts stand in.
     QFont::insertSubstitution(QStringLiteral("Poppins"), QStringLiteral("Roboto"));
     QFont::insertSubstitution(QStringLiteral("JetBrains Mono"), QStringLiteral("Droid Sans Mono"));
+    // Android's fonts lack the panel's ▾ ▸ ↻ ☾: DejaVu Sans, in the app, has them.
+    const int symbols = QFontDatabase::addApplicationFont(QStringLiteral(":/fonts/DejaVuSans.ttf"));
+    for (const QString &family : QFontDatabase::applicationFontFamilies(symbols)) {
+        QFontDatabase::addApplicationFallbackFontFamily(QChar::Script_Common, family);
+    }
     QQmlApplicationEngine engine;
     QObject::connect(
         &engine,

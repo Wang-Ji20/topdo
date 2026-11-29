@@ -37,6 +37,12 @@ qt_add_qml_module(topdoapp
     QML_FILES Main.qml ${SHARED_QML_FILES}
     SOURCES phonesetup.cpp phonesetup.h
 )
+# Android's fonts lack the panel's ▾ ▸ ↻ ☾, and Qt can't use Android's own symbol font, so the app
+# brings DejaVu Sans from the build machine's fonts (openSUSE: dejavu-fonts); see the user manual.
+set(DEJAVU_SANS "/usr/share/fonts/truetype/DejaVuSans.ttf" CACHE FILEPATH "DejaVu Sans, for symbols")
+set_source_files_properties(${DEJAVU_SANS} PROPERTIES QT_RESOURCE_ALIAS DejaVuSans.ttf)
+qt_add_resources(topdoapp fonts PREFIX /fonts FILES ${DEJAVU_SANS})
+
 target_link_libraries(topdoapp PRIVATE topdoqmlplugin topdostore Qt6::Quick Qt6::QuickControls2)
 set_target_properties(topdoapp PROPERTIES
     QT_ANDROID_PACKAGE_NAME io.github.wangji20.topdo

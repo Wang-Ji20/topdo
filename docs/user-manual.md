@@ -214,6 +214,7 @@ folder:
 | Android NDK r27c (27.2.12479018), the one Qt 6.12 was built with | `~/Android/Sdk/ndk/` |
 | Qt 6.12.0 for Android arm64 and for the desktop host, from `aqtinstall` | `~/Qt/6.12.0/` |
 | OpenSSL 3 for Android, prebuilt by KDAB: `git clone https://github.com/KDAB/android_openssl` | `~/Android/android_openssl` |
+| DejaVu Sans, for the panel's symbols, which Android's fonts lack (openSUSE: `dejavu-fonts`) | `/usr/share/fonts/truetype/DejaVuSans.ttf`; another with `-DDEJAVU_SANS=...` |
 
 Qt syncs over HTTPS through OpenSSL, which Android doesn't give apps; the
 build copies KDAB's libraries into the APK. Another folder goes in with
