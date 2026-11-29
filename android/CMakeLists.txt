@@ -15,6 +15,7 @@ set(QT_QML_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/qml)
 
 add_subdirectory(../src/core core)
 add_subdirectory(../src/store store)
+add_subdirectory(../src/activity activity)
 add_subdirectory(../src/sync sync)
 add_subdirectory(../src/qml qml)
 

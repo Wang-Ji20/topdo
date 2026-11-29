@@ -1,7 +1,7 @@
 # The QML module the plasmoid and the phone app import: io.github.wangji20.topdo. See
 # docs/architecture.md. The phone app (android/, docs/design/phone.md) builds it static and
-# without the parts that need KDE's desktop: the KDE calendar, ActivityWatch (and wrap-up, which
-# sorts its blocks) and KWin's blur.
+# without the parts that need KDE's desktop: the KDE calendar, wrap-up and KWin's blur. It keeps
+# the ActivityWatch client, which the project column asks for time per project.
 set(TOPDO_QML_SOURCES
     config.cpp
     config.h
@@ -22,7 +22,7 @@ if(ANDROID)
         VERSION 1.0
         SOURCES ${TOPDO_QML_SOURCES}
     )
-    target_link_libraries(topdoqml PUBLIC topdostore topdosync Qt6::Quick)
+    target_link_libraries(topdoqml PUBLIC topdostore topdoactivitywatch topdosync Qt6::Quick)
     target_include_directories(topdoqml PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
     return()
 endif()
