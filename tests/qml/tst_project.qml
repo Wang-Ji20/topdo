@@ -59,6 +59,12 @@ Item {
         fullHeight: 800
     }
 
+    Component {
+        id: signalSpy
+
+        SignalSpy {}
+    }
+
     TestCase {
         function init() {
             root.path = Fixture.write(root.file);
@@ -260,6 +266,29 @@ Item {
             keyClick(Qt.Key_Return, Qt.ControlModifier);
             compare(projectModel.reviewDays, 0);
             compare(Fixture.read(projectModel.reviewPath), Qt.formatDate(new Date(), "yyyy-MM-dd") + "\n");
+        }
+
+        // The phone's Back key steps back as Esc does. See docs/design/phone.md, "Touch".
+        function test_backClosesAProject() {
+            keyClick(Qt.Key_2);
+            keyClick(Qt.Key_Return); // opens AidWalk
+            keyClick(Qt.Key_Back);
+            compare(column().opened, "");
+        }
+
+        function test_touchReachesAProjectsList() {
+            keyClick(Qt.Key_2);
+            column().touch = true;
+            keyClick(Qt.Key_Return); // opens AidWalk
+            verify(shownList().touch);
+            const spy = signalSpy.createObject(root, {
+                target: column(),
+                signalName: "held"
+            });
+            shownList().held();
+            compare(spy.count, 1);
+            compare(spy.signalArguments[0][0], shownList());
+            column().touch = false;
         }
 
         function test_escapeGoesBack() {

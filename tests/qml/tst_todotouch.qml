@@ -114,6 +114,16 @@ Item {
             compare(Fixture.read(root.path), root.example); // a hold doesn't tick
         }
 
+        // From the menu: the keyboard opens for the new subtask, and Back drops it.
+        function test_aSubtaskFromTheMenuOpensTheKeyboard() {
+            column.highlight = 0;
+            column.startSubtask();
+            verify(input().activeFocus);
+            keyClick(Qt.Key_Back);
+            compare(column.subtaskOf, -1);
+            compare(Fixture.read(root.path), root.example);
+        }
+
         function test_aSwipeOverARowDoesNotDrag() {
             const row = rowItem(0);
             mousePress(row, row.width / 2, row.height / 2);

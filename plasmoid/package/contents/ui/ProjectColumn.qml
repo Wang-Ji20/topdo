@@ -22,6 +22,8 @@ FocusScope {
     required property TimerModel timer
     property bool active: false
     property bool open: false
+    // The phone: the views' lists read touch, see TodoOpen.touch.
+    property bool touch: false
     // The open view: an index into `views`, and the project opened from the cards, or empty.
     property int view: 0
     property string opened: ""
@@ -81,6 +83,8 @@ FocusScope {
 
     // A message for the panel's hint line.
     signal told(string message)
+    // Touch (the phone): a row of a view's list was held; the app shows its menu for that list.
+    signal held(TodoOpen list)
 
     function stepView(by: int) {
         column.show((column.view + by + column.views.length) % column.views.length);
@@ -131,9 +135,9 @@ FocusScope {
             column.stepView(-1);
         } else if (event.key === Qt.Key_I && (event.modifiers & Qt.ControlModifier) && column.opened !== "") {
             column.editOutcome();
-        } else if (event.key === Qt.Key_Escape && column.opened !== "") {
+        } else if ((event.key === Qt.Key_Escape || event.key === Qt.Key_Back) && column.opened !== "") {
             column.opened = ""; // back to the cards, before the panel's step back
-        } else if (event.key === Qt.Key_Escape && column.returnTo >= 0) {
+        } else if ((event.key === Qt.Key_Escape || event.key === Qt.Key_Back) && column.returnTo >= 0) {
             column.show(column.returnTo); // back to the review
             column.returnTo = -1;
         } else {
@@ -415,7 +419,7 @@ FocusScope {
                     if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                         column.project.setOutcome(column.opened, outcomeInput.text);
                         column.endOutcome();
-                    } else if (event.key === Qt.Key_Escape) {
+                    } else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) {
                         column.endOutcome();
                     } else {
                         return;
@@ -488,11 +492,15 @@ FocusScope {
         id: listOfView
 
         TodoOpen {
+            id: viewList
+
             focus: true
+            touch: column.touch
             style: column.style
             todos: viewTodos
             timer: column.timer
             onTold: message => column.told(message)
+            onHeld: column.held(viewList)
         }
     }
 }

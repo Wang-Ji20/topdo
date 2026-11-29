@@ -124,6 +124,9 @@ FocusScope {
         }
         column.subtaskOf = column.roleAt(column.highlight, TodoModel.NumberRole);
         input.clear();
+        if (column.touch) {
+            input.forceActiveFocus(); // from the menu: opens the soft keyboard
+        }
     }
 
     function stopSubtask(add: bool) {
