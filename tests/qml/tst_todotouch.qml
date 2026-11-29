@@ -90,17 +90,36 @@ Item {
             verify(!input().activeFocus);
         }
 
-        function test_aTapOnTheTextEditsAndEnterSaves() {
+        // The row turns into a box with the whole line, in place; the input line stays empty.
+        function test_aTapOnTheTextEditsInPlaceAndEnterSaves() {
             mouseClick(findChild(rowItem(1), "title"));
             compare(column.editing, 2);
-            compare(input().text, "Call the bank");
-            verify(input().activeFocus); // the keyboard opens for the edit
+            const editor = findChild(rowItem(1), "editor");
+            verify(editor.visible);
+            compare(editor.text, "Call the bank");
+            verify(editor.activeFocus); // the keyboard opens for the edit
+            compare(input().text, "");
             keyClick(Qt.Key_End);
             for (const character of " @phone")
                 keyClick(character);
             keyClick(Qt.Key_Return);
             compare(Fixture.read(root.path), "Buy milk\nCall the bank @phone\n");
-            verify(!input().activeFocus); // and closes after it
+            compare(column.editing, -1);
+            // and closes after it: the saved row is a new delegate, so ask the window
+            const focused = root.Window.window.activeFocusItem;
+            verify(!focused || (focused.objectName !== "editor" && focused.objectName !== "input"), String(focused));
+        }
+
+        // The box shows the line as the file has it, tags and dates too, wrapped to the row.
+        function test_theBoxHoldsTheWholeLine() {
+            const long = "Read the two papers on world models before the group meeting +Research due:2026-12-08";
+            root.path = Fixture.write(long + "\n");
+            todoModel.path = root.path;
+            waitForRendering(column);
+            mouseClick(findChild(rowItem(0), "title"));
+            const editor = findChild(rowItem(0), "editor");
+            compare(editor.text, long);
+            verify(editor.lineCount > 1, "wrapped, not cut");
         }
 
         function test_backCancelsAnEdit() {

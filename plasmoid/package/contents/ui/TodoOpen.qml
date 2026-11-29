@@ -114,7 +114,15 @@ FocusScope {
         }
         const text = column.roleAt(column.highlight, TodoModel.TextRole);
         column.editing = column.roleAt(column.highlight, TodoModel.NumberRole);
-        input.text = text;
+        if (!column.touch) {
+            input.text = text; // on the phone the row itself turns into the box
+        }
+    }
+
+    // Touch: the box in the row is done; the edit saves its text, which is one line.
+    function saveInPlace(text: string) {
+        column.todos.setText(column.editing, text.replace(/\n/g, " "));
+        column.editing = -1;
     }
 
     function stopEditing(save: bool) {
@@ -512,9 +520,11 @@ FocusScope {
                 required property int hidden
                 readonly property bool highlighted: index === column.highlight
                 readonly property var dueLabel: column.style.dueLabel(due)
+                // Touch: the row is the box that edits its todo.
+                readonly property bool editingHere: column.touch && column.editing === number
 
                 width: ListView.view.width
-                height: cells.implicitHeight + column.style.unit * 0.75
+                height: (editingHere ? editor.implicitHeight : cells.implicitHeight) + column.style.unit * 0.75
                 opacity: column.dragNumber === number ? 0.4 : 1
 
                 Rectangle {
@@ -526,6 +536,7 @@ FocusScope {
                 RowLayout {
                     id: cells
 
+                    visible: !row.editingHere
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
@@ -648,12 +659,63 @@ FocusScope {
                     }
                 }
 
+                // Touch: the todo's whole line, wrapped, edited where it stands. Enter saves, Back or
+                // Esc cancels. See docs/design/phone.md, "Touch".
+                Rectangle {
+                    anchors.fill: editor
+                    anchors.margins: -column.style.unit * 0.3
+                    visible: row.editingHere
+                    radius: column.style.unit * 0.3
+                    color: column.style.withAlpha(column.style.accent, 0.08)
+                    border.width: 1
+                    border.color: column.style.withAlpha(column.style.accent, 0.5)
+                }
+
+                TextEdit {
+                    id: editor
+
+                    objectName: "editor"
+
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.leftMargin: column.style.unit * 0.75
+                    anchors.rightMargin: column.style.unit * 0.75
+                    visible: row.editingHere
+                    wrapMode: TextEdit.Wrap
+                    color: column.style.text
+                    selectionColor: column.style.accent
+                    font.family: column.style.geometric
+                    font.pixelSize: column.style.unit * 0.85
+                    onVisibleChanged: {
+                        if (visible) {
+                            text = column.roleAt(row.index, TodoModel.TextRole);
+                            cursorPosition = length;
+                            forceActiveFocus(); // opens the soft keyboard
+                        }
+                    }
+                    Keys.onPressed: event => {
+                        const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
+                        if (!enter && event.key !== Qt.Key_Escape && event.key !== Qt.Key_Back) {
+                            return;
+                        }
+                        event.accepted = true;
+                        focus = false; // closes the soft keyboard; hiding the box alone doesn't
+                        if (enter) {
+                            column.saveInPlace(text);
+                        } else {
+                            column.editing = -1;
+                        }
+                    }
+                }
+
                 // A click ticks; a press and a move drags. With touch, see column.touch.
                 MouseArea {
                     property point pressedAt
                     property bool dragged: false
 
                     anchors.fill: parent
+                    enabled: !row.editingHere // the box takes the taps
                     hoverEnabled: true
                     preventStealing: !column.touch
                     onEntered: {
@@ -708,8 +770,7 @@ FocusScope {
                             return;
                         }
                         if (column.touch && !row.groupLine && !circle.contains(mapToItem(circle, mouse.x, mouse.y))) {
-                            column.startEditing();
-                            input.forceActiveFocus(); // opens the soft keyboard
+                            column.startEditing(); // the row turns into its box
                             return;
                         }
                         column.activate();
