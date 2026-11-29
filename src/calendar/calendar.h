@@ -13,11 +13,11 @@ namespace topdo {
 
 // The user's calendars as KDE keeps them in Akonadi (KOrganizer's, Google's once synced), read
 // only. Akonadi loads them in the background; changed() fires when they arrive or change.
-class AkonadiCalendar : public QObject {
+class Calendar : public QObject {
     Q_OBJECT
 
   public:
-    explicit AkonadiCalendar(QObject *parent = nullptr);
+    explicit Calendar(QObject *parent = nullptr);
 
     // The events of a day, recurring ones included, in sortedDay() order.
     [[nodiscard]] QList<Event> eventsOn(QDate day) const;

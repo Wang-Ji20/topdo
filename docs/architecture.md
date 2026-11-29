@@ -140,7 +140,7 @@ that names the file.
 `Event` value (with its location, calendar and the calendar's colour),
 `happensOn`, `sortedDay`, `nextEvent`, `isNear`, `countdown`, and
 `foldedTimeline`, which folds a day's empty hours (see
-[design/calendar.md](design/calendar.md)). `AkonadiCalendar` reads every
+[design/calendar.md](design/calendar.md)). `Calendar` (on the desktop `akonadicalendar.cpp`) reads every
 calendar in Akonadi, the KDE service that also syncs Google calendars,
 read-only, and signals when they change. Only
 the QML plugin uses this layer; core, store, the CLI and the MCP server
@@ -207,7 +207,7 @@ logic of their own:
   ActivityWatch blocks, it offers where a forgotten timer should end
   (`awaySince`, `stopAtAway`). Its clock checks for a new minute every 10
   seconds.
-  `TodayModel` offers today's events from `AkonadiCalendar`, the next
+  `TodayModel` offers today's events from `Calendar`, the next
   one, whether it is near, its countdown, and the first event of the
   coming days. For the open column it holds a shown day (today until stepped): its events,
   folded timeline, month and 7-day agenda, and its blocks and time per

@@ -97,7 +97,7 @@ QVariantMap appMap(const AppTime &time, int colour) {
 
 TodayModel::TodayModel(QObject *parent)
     : QObject(parent), m_now(QDateTime::currentDateTime()), m_shown(m_now.date()) {
-    connect(&m_calendar, &AkonadiCalendar::changed, this, &TodayModel::reload);
+    connect(&m_calendar, &Calendar::changed, this, &TodayModel::reload);
     connect(&m_activityWatch, &ActivityWatch::changed, this, &TodayModel::summarise);
     connect(&m_clock, &QTimer::timeout, this, &TodayModel::tick);
     m_clock.start(ClockInterval);

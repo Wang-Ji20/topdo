@@ -1,4 +1,4 @@
-#include "akonadicalendar.h"
+#include "calendar.h"
 
 #include <Akonadi/CollectionColorAttribute>
 #include <Akonadi/ETMCalendar>
@@ -21,16 +21,16 @@ std::pair<QString, QString> calendarOf(const Akonadi::ETMCalendar &calendar,
 
 } // namespace
 
-AkonadiCalendar::AkonadiCalendar(QObject *parent)
+Calendar::Calendar(QObject *parent)
     : QObject(parent),
       m_calendar(new Akonadi::ETMCalendar({KCalendarCore::Event::eventMimeType()}, this)) {
     // Otherwise the calendar holds only the collections ticked in its own selection, which is
     // empty: no events at all. topdo shows every calendar.
     m_calendar->setCollectionFilteringEnabled(false);
-    connect(m_calendar, &Akonadi::ETMCalendar::calendarChanged, this, &AkonadiCalendar::changed);
+    connect(m_calendar, &Akonadi::ETMCalendar::calendarChanged, this, &Calendar::changed);
 }
 
-QList<Event> AkonadiCalendar::eventsOn(QDate day) const {
+QList<Event> Calendar::eventsOn(QDate day) const {
     const QDateTime start(day, QTime(0, 0));
     const QDateTime end = start.addDays(1).addMSecs(-1);
     QList<Event> events;

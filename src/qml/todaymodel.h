@@ -1,7 +1,7 @@
 #pragma once
 
 #include "activitywatch.h"
-#include "akonadicalendar.h"
+#include "calendar.h"
 
 #include <QDateTime>
 #include <QObject>
@@ -106,7 +106,7 @@ class TodayModel : public QObject {
     void tick();
     void summarise();
 
-    AkonadiCalendar m_calendar;
+    Calendar m_calendar;
     ActivityWatch m_activityWatch;
     QList<ActivityBlock> m_blocks;
     QList<AppTime> m_apps;
