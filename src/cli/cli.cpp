@@ -2,6 +2,7 @@
 #include "edits.h"
 #include "journalsync.h"
 #include "query.h"
+#include "shorthand.h"
 #include "store.h"
 #include "syncclient.h"
 #include "syncstate.h"
@@ -196,7 +197,7 @@ int runCommand(const QString &command,
         return status ? *status : usageError(parser, status.error(), err);
     }
     if (command == u"add") {
-        const QString text = joinText(arguments);
+        const QString text = expandDates(joinText(arguments), QDate::currentDate());
         if (text.isEmpty()) {
             return usageError(parser, QStringLiteral("add needs the todo's text"), err);
         }
@@ -232,7 +233,7 @@ int runCommand(const QString &command,
         return editCommand(request, eachTodo(arguments, removeTodo), err);
     }
     if (command == u"edit") {
-        const QString text = joinText(arguments.mid(1));
+        const QString text = expandDates(joinText(arguments.mid(1)), QDate::currentDate());
         if (text.isEmpty()) {
             return usageError(parser, QStringLiteral("edit needs a todo number and text"), err);
         }

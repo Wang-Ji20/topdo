@@ -233,6 +233,21 @@ class TestCli : public QObject {
         QCOMPARE(cli.contents(), exampleFile() + "Pay rent due:2026-12-01\nWater plants +Home\n");
     }
 
+    // docs/design/input-line.md: add and edit write date shorthands as dates.
+    void writesShorthandsAsDates() {
+        const Cli cli("Buy milk\n");
+        const QString tomorrow = QDate::currentDate().addDays(1).toString(Qt::ISODate);
+
+        QCOMPARE(cli.run({"add", "Pay", "rent", "due:today"}).status, 0);
+        QCOMPARE(cli.run({"edit", "1", "Buy", "oat", "milk", "due:tom"}).status, 0);
+        QCOMPARE(cli.run({"add", "Pack", "t:tom", "--under", "1"}).status, 0);
+
+        const QString expected = QStringLiteral("Buy oat milk due:%2 id:1\nPack t:%2 p:1\n"
+                                                "Pay rent due:%1\n")
+                                     .arg(today(), tomorrow);
+        QCOMPARE(QString::fromUtf8(cli.contents()), expected);
+    }
+
     void addsSubtasks() {
         const Cli cli(exampleFile());
 

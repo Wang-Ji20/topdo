@@ -232,6 +232,22 @@ class TestTodoModel : public QObject {
                  QString("Book hotel"));
     }
 
+    // docs/design/input-line.md: Enter writes date shorthands as dates.
+    void writesShorthandsAsDates() {
+        Fixture fixture("Buy milk\n");
+        TodoModel &model = fixture.model;
+        const QDate today = QDate::currentDate();
+        const QByteArray tomorrow = today.addDays(1).toString(Qt::ISODate).toUtf8();
+
+        model.setText(1, "Buy oat milk due:tom");
+        model.addSubtask(1, "Pack t:tom");
+        model.add("Pay rent due:+1d");
+
+        QCOMPARE(readFile(fixture.path),
+                 "Buy oat milk due:" + tomorrow + " id:1\nPack t:" + tomorrow + " p:1\n" +
+                     "Pay rent due:" + tomorrow + "\n");
+    }
+
     void editsTheFile() {
         Fixture fixture(exampleFile());
         TodoModel &model = fixture.model;

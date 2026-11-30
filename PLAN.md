@@ -114,7 +114,7 @@ long term.
 - [x] Deadlines: `ddl.txt` in the todo folder, entered in the panel, the
       nearest on the today column at rest.
 - [x] Decide the date shorthands: [docs/design/input-line.md](docs/design/input-line.md).
-- [ ] Date shorthands (`due:fri`, `due:12-08`, `due:+3d`): `core`
+- [x] Date shorthands (`due:fri`, `due:12-08`, `due:+3d`): `core`
       `expandDates()`, the input line and `topdo add`/`edit`.
 - [ ] The input line: completion of `+projects` and `@contexts`; a
       preview of how the line will be read.

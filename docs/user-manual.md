@@ -93,6 +93,7 @@ Without installing, the build puts the command at `build/dev/topdo`.
 topdo list                         # open todos, numbered, as written
 topdo list --all                   # done todos too
 topdo add Pay rent due:2026-12-01  # add a todo at the end
+topdo add Call the bank due:fri    # due:fri becomes the coming Friday's date
 topdo add Water plants --project Home  # adds +Home
 topdo add Book hotel --under 3     # add a subtask of todo 3
 topdo done 2 5                     # tick todos 2 and 5
@@ -113,6 +114,11 @@ A todo's number is its position among all todos in the file, so it stays
 the same until todos above it are added or removed. Commands print nothing
 when they succeed. When an argument is wrong, for example a number that
 isn't a todo, they print an error and change nothing.
+
+`add` and `edit`, like the panel's input line, write date shorthands as
+dates in `due:`, `t:`, `wait:` and `today:`: `today`, `tom`, a weekday
+(`fri`), a day of the year (`12-08`) or a step from today (`+3d`, `+2w`,
+`+1m`, `+1y`). See [design/input-line.md](design/input-line.md).
 
 The todo folder is `~/Documents/todo` unless the config file says
 otherwise (see [Configure topdo](#configure-topdo)). The full design of the
