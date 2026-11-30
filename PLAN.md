@@ -73,7 +73,7 @@ long term.
 - [x] `src/sync/`: the client and the base file; `topdo sync`.
 - [x] The widget syncs at start, after edits and every minute; the badge
       shows when it is offline.
-- [ ] Two desktops (or a desktop and a script) editing at once lose nothing.
+- [x] Two desktops (or a desktop and a script) editing at once lose nothing.
 
 ## Milestone 8: phone
 
