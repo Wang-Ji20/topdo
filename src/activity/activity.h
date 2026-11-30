@@ -55,6 +55,13 @@ QByteArray dayQuery(QDate first, int days, const QStringList &webBuckets);
 // The spans of the server's answer to dayQuery(), or why it isn't one.
 std::expected<QList<Span>, QString> parseReply(const QByteArray &reply);
 
+// The spans of the phone's day in `rows`, the text of UsageReader.java: a line per record,
+// "<milliseconds>\t<kind>[\t<app>]", in time order. An app is in front from its "front" to the
+// next "front", an "off", or its own "back"; the app still in front ends at `now`. Titles are
+// empty, and dots in an app's name become dot leaders. Lines it can't read are skipped. See
+// docs/design/phone.md, "Activity".
+QList<Span> usageSpans(const QString &rows, const QDateTime &now);
+
 // The last dot-separated part of an app id, capitalised: "org.kde.konsole" is "Konsole". A last
 // part "app" says nothing, so the one before it counts: "org.kde.kdeconnect.app" is "Kdeconnect".
 QString appName(const QString &app);

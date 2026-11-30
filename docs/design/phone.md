@@ -82,19 +82,21 @@ offers no dialog for it, as it does for the calendar.
 
   ```
   1764489600000	front	WeChat
-  1764489912000	back
+  1764489912000	back	WeChat
   1764490001000	front	Chrome
   1764490300000	off
   ```
 
   `front` carries the app's name as the home screen shows it: `WeChat`,
-  not its package `com.tencent.mm`. `back` is an app leaving the front,
+  not its package `com.tencent.mm`. `back` is that app leaving the front,
   `off` the screen turning off.
 - **Spans.** `usageSpans()` in `src/activity` turns the lines into the
   desktop's `Span`s, so the desktop's tests cover it and the blocks,
   colours and summary are the desktop's. The rule:
-  - a span starts at `front` and ends at the next `back`, `front` or
-    `off`; the last one still open ends at now;
+  - a span starts at `front` and ends at the next `front`, at `off`, or
+    at its own app's `back`: a `back` of another app, which Android may
+    write just after the next `front`, ends nothing. The last span still
+    open ends at now;
   - the screen on and an app in front counts as present: a phone has no
     AFK watcher, and a video watched on it keeps the screen on;
   - a span's app is the app's name, its title empty: Android doesn't say

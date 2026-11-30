@@ -151,6 +151,8 @@ don't depend on it.
 [design/activity.md](design/activity.md)). `activity.h` is pure: the
 browser buckets in the server's bucket list (`webBuckets`), the query
 for a day (`dayQuery`), the server's answer as `Span`s (`parseReply`),
+the phone's usage records as `Span`s (`usageSpans`, see
+[design/phone.md](design/phone.md#activity-androids-usage-access)),
 and the rules that turn spans into `ActivityBlock`s and `AppTime`s.
 `ActivityWatch` asks the local server for its buckets, posts the query,
 and signals when the answer arrives. `wrapuppieces.h`, pure too and

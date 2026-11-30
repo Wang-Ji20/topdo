@@ -66,6 +66,33 @@ QString queryOf(const QByteArray &request) {
 
 QByteArray reply(const QJsonArray &events) { return QJsonDocument(QJsonArray{events}).toJson(); }
 
+// A line of UsageReader.java's text: the record's time, its kind and the app's name.
+QString usageRow(const QDateTime &time, const QString &kind, const QString &app = {}) {
+    const QString millis = QString::number(time.toMSecsSinceEpoch());
+    return app.isEmpty() ? QStringLiteral("%1\t%2\n").arg(millis, kind)
+                         : QStringLiteral("%1\t%2\t%3\n").arg(millis, kind, app);
+}
+
+// A random phone day as UsageReader.java writes it: apps to the front and back, the screen off,
+// in time order, up to now.
+QString randomUsage(QRandomGenerator &random, const QDateTime &now) {
+    const QStringList kinds{"front", "back", "off"};
+    const QStringList apps{"WeChat", "Chrome", "Booking.com"};
+    QString rows;
+    QDateTime time = at(0).addSecs(-3600);
+    const int count = random.bounded(100);
+    for (int i = 0; i < count; ++i) {
+        time = time.addSecs(random.bounded(0, 1800));
+        if (time > now) {
+            break;
+        }
+        const QString &kind = kinds.at(random.bounded(kinds.size()));
+        const QString &app = apps.at(random.bounded(apps.size()));
+        rows += usageRow(time, kind, kind == u"off" ? QString() : app);
+    }
+    return rows;
+}
+
 } // namespace
 
 class TestActivity : public QObject {
@@ -352,6 +379,57 @@ class TestActivity : public QObject {
                 active += block.activeSeconds;
             }
             QVERIFY2(active <= secondsWithin(spans), where);
+        }
+    }
+    // Phone: an app is in front from its "front" to the next "front", "off", or its own "back".
+    void readsThePhonesUsage() {
+        const QString rows =
+            usageRow(at(9), "front", "WeChat") + usageRow(at(9, 10), "front", "Chrome") +
+            // Android may write the last app's "back" after the next "front".
+            usageRow(at(9, 10, 1), "back", "WeChat") + usageRow(at(9, 30), "back", "Chrome") +
+            usageRow(at(10), "front", "WeChat") + usageRow(at(10, 5), "off");
+        const QList<Span> expected{
+            span("WeChat", {}, at(9), 10),
+            span("Chrome", {}, at(9, 10), 20),
+            span("WeChat", {}, at(10), 5),
+        };
+        QCOMPARE(topdo::usageSpans(rows, at(12)), expected);
+    }
+
+    void endsTheAppInFrontAtNow() {
+        const QString rows = usageRow(at(9), "front", "WeChat");
+        QCOMPARE(topdo::usageSpans(rows, at(9, 20)), QList<Span>{span("WeChat", {}, at(9), 20)});
+    }
+
+    // appName() reads dots as the parts of an id; a dot leader looks the same.
+    void keepsANameWithDotsWhole() {
+        const QString rows = usageRow(at(9), "front", "Booking.com") + usageRow(at(9, 10), "off");
+        const QList<Span> spans = topdo::usageSpans(rows, at(12));
+        QCOMPARE(spans.size(), 1);
+        QCOMPARE(topdo::appName(spans.first().app), QStringLiteral("Booking\u2024com"));
+    }
+
+    void skipsLinesItCantRead() {
+        const QString rows = QStringLiteral("soon\tfront\tWeChat\n") +
+                             usageRow(at(9), "front", "WeChat") + QStringLiteral("garbage\n") +
+                             usageRow(at(9, 10), "sideways", "WeChat") + usageRow(at(9, 20), "off");
+        QCOMPARE(topdo::usageSpans(rows, at(12)), QList<Span>{span("WeChat", {}, at(9), 20)});
+    }
+
+    // Spans are in order, never overlap, have a length and end by now.
+    void phoneSpansFollowOneAnother() {
+        const quint32 seed = propertySeed();
+        qInfo("seed %u (replay with TOPDO_SEED=%u)", seed, seed);
+        QRandomGenerator random(seed);
+        for (int i = 0; i < 300; ++i) {
+            const QDateTime now = at(0).addSecs(random.bounded(0, 24 * 3600));
+            const QList<Span> spans = topdo::usageSpans(randomUsage(random, now), now);
+            const QByteArray where = QStringLiteral("seed %1, day %2").arg(seed).arg(i).toUtf8();
+            for (qsizetype s = 0; s < spans.size(); ++s) {
+                QVERIFY2(spans.at(s).start < spans.at(s).end, where);
+                QVERIFY2(spans.at(s).end <= now, where);
+                QVERIFY2(s == 0 || spans.at(s - 1).end <= spans.at(s).start, where);
+            }
         }
     }
 };

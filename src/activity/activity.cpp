@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <array>
+#include <optional>
 
 namespace topdo {
 
@@ -192,6 +193,47 @@ QList<ActivityBlock> laidOut(QList<ActivityBlock> blocks) {
     return blocks;
 }
 
+// A line of UsageReader.java's text: an app came to the front or left it, or the screen turned off.
+struct UsageRecord {
+    enum class Kind { Front, Back, Off };
+
+    QDateTime time;
+    Kind kind = Kind::Off;
+    QString app;
+};
+
+std::optional<UsageRecord::Kind> usageKind(const QString &word) {
+    if (word == u"front") {
+        return UsageRecord::Kind::Front;
+    }
+    if (word == u"back") {
+        return UsageRecord::Kind::Back;
+    }
+    if (word == u"off") {
+        return UsageRecord::Kind::Off;
+    }
+    return std::nullopt;
+}
+
+// The record of a line "<milliseconds>\t<kind>[\t<app>]", or nothing if the line isn't one.
+std::optional<UsageRecord> usageRecord(const QString &line) {
+    const QStringList fields = line.split(u'\t');
+    if (fields.size() < 2 || fields.size() > 3) {
+        return std::nullopt;
+    }
+    bool isNumber = false;
+    const qint64 millis = fields.at(0).toLongLong(&isNumber);
+    const std::optional<UsageRecord::Kind> kind = usageKind(fields.at(1));
+    if (!isNumber || !kind) {
+        return std::nullopt;
+    }
+    // appName() reads dots as the parts of an id; a dot leader looks the same and keeps a name
+    // like "Booking.com" whole.
+    QString app = fields.value(2);
+    app.replace(u'.', QChar(0x2024));
+    return UsageRecord{.time = QDateTime::fromMSecsSinceEpoch(millis), .kind = *kind, .app = app};
+}
+
 } // namespace
 
 std::expected<QStringList, QString> webBuckets(const QByteArray &reply) {
@@ -236,6 +278,41 @@ std::expected<QList<Span>, QString> parseReply(const QByteArray &reply) {
         }
         spans.append(*span);
     }
+    return spans;
+}
+
+QList<Span> usageSpans(const QString &rows, const QDateTime &now) {
+    QList<Span> spans;
+    std::optional<Span> inFront;
+    const auto endInFront = [&spans, &inFront](const QDateTime &end) {
+        if (inFront && inFront->start < end) {
+            inFront->end = end;
+            spans.append(*inFront);
+        }
+        inFront.reset();
+    };
+    for (const QString &line : rows.split(u'\n', Qt::SkipEmptyParts)) {
+        const std::optional<UsageRecord> record = usageRecord(line);
+        if (!record) {
+            continue;
+        }
+        switch (record->kind) {
+        case UsageRecord::Kind::Front:
+            endInFront(record->time);
+            inFront = Span{.start = record->time, .end = {}, .app = record->app, .title = {}};
+            break;
+        case UsageRecord::Kind::Back:
+            // Android may write an app's "back" just after the next app's "front".
+            if (inFront && inFront->app == record->app) {
+                endInFront(record->time);
+            }
+            break;
+        case UsageRecord::Kind::Off:
+            endInFront(record->time);
+            break;
+        }
+    }
+    endInFront(now);
     return spans;
 }
 
