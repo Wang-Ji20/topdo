@@ -29,6 +29,8 @@ FocusScope {
     property int editing: -1
     // The number of the todo the input line writes a new subtask for, or -1.
     property int subtaskOf: -1
+    // The number of the todo open in the detail page, or -1; see docs/design/todo-detail.md.
+    property int detailNumber: -1
     // Editing or writing a subtask: the input line holds text for one todo and doesn't filter.
     readonly property bool busy: editing >= 0 || subtaskOf >= 0
     // A drag of a todo with the mouse; see "Moving todos" in docs/design/widget.md.
@@ -133,6 +135,18 @@ FocusScope {
         if (!column.touch) {
             input.text = text; // on the phone the row itself turns into the box
         }
+    }
+
+    function openDetail() {
+        if (!column.onTodo()) {
+            return;
+        }
+        column.detailNumber = column.roleAt(column.highlight, TodoModel.NumberRole);
+    }
+
+    function closeDetail() {
+        column.detailNumber = -1;
+        column.refocus();
     }
 
     // Touch: the box in the row is done; the edit saves its text, which is one line.
@@ -356,6 +370,8 @@ FocusScope {
             column.activate();
         } else if (ctrl && event.key === Qt.Key_E) {
             column.startEditing();
+        } else if (ctrl && event.key === Qt.Key_O) {
+            column.openDetail();
         } else if (shift && event.key === Qt.Key_Delete) {
             column.remove();
         } else if (shift && event.key === Qt.Key_Backspace && input.text === "") {
@@ -419,6 +435,7 @@ FocusScope {
 
     ColumnLayout {
         anchors.fill: parent
+        visible: column.detailNumber < 0
         spacing: column.style.unit * 0.8
 
         TodoInput {
@@ -565,9 +582,10 @@ FocusScope {
                 opacity: column.dragNumber === number ? 0.4 : 1
 
                 Rectangle {
+                    objectName: "rowBackground"
                     anchors.fill: parent
                     radius: column.style.unit * 0.4
-                    color: row.highlighted ? column.style.withAlpha(column.style.accent, 0.16) : "transparent"
+                    color: row.highlighted ? column.style.withAlpha(column.style.accent, 0.16) : (rowArea.containsMouse && !column.touch && column.dragNumber < 0 ? column.style.withAlpha(column.style.text, 0.06) : "transparent")
                 }
 
                 RowLayout {
@@ -746,20 +764,28 @@ FocusScope {
                     }
                 }
 
-                // A click ticks; a press and a move drags. With touch, see column.touch.
+                // Desktop: hover tints faintly without moving selection, click selects, clicking the
+                // circle ticks, double-click opens the detail page, press and move drags.
+                // Touch: see column.touch.
                 MouseArea {
+                    id: rowArea
+
                     property point pressedAt
                     property bool dragged: false
+
+                    function onCircle(x: real, y: real): bool {
+                        if (row.groupLine) {
+                            return false;
+                        }
+                        const pad = column.style.unit * 0.35;
+                        const at = mapToItem(circle, x, y);
+                        return at.x >= -pad && at.x <= circle.width + pad && at.y >= -pad && at.y <= circle.height + pad;
+                    }
 
                     anchors.fill: parent
                     enabled: !row.editingHere // the box takes the taps
                     hoverEnabled: true
                     preventStealing: !column.touch
-                    onEntered: {
-                        if (column.dragNumber < 0) {
-                            column.highlight = row.index;
-                        }
-                    }
                     onPressed: mouse => {
                         pressedAt = Qt.point(mouse.x, mouse.y);
                         dragged = false;
@@ -787,7 +813,7 @@ FocusScope {
                     }
                     onPressAndHold: mouse => {
                         if (!column.touch) {
-                            mouse.accepted = false; // a slow click still ticks
+                            mouse.accepted = false; // a slow click still selects or ticks
                             return;
                         }
                         if (!row.groupLine) {
@@ -806,12 +832,32 @@ FocusScope {
                             column.refocus();
                             return;
                         }
-                        if (column.touch && !row.groupLine && !circle.contains(mapToItem(circle, mouse.x, mouse.y))) {
+                        if (row.groupLine) {
+                            column.todos.unfold(row.index);
+                            column.refocus();
+                            return;
+                        }
+                        if (onCircle(mouse.x, mouse.y)) {
+                            column.activate();
+                            column.refocus();
+                            return;
+                        }
+                        if (column.touch) {
                             column.startEditing(); // the row turns into its box
                             return;
                         }
-                        column.activate();
                         column.refocus();
+                    }
+                    onDoubleClicked: mouse => {
+                        if (column.touch || row.groupLine) {
+                            return;
+                        }
+                        const onChevron = mapToItem(chevron, mouse.x, mouse.y);
+                        if ((row.foldable && chevron.contains(onChevron)) || onCircle(mouse.x, mouse.y)) {
+                            return;
+                        }
+                        column.highlight = row.index;
+                        column.openDetail();
                     }
                 }
             }
@@ -896,6 +942,29 @@ FocusScope {
                     }
                 }
             }
+        }
+    }
+
+    Loader {
+        anchors.fill: parent
+        active: column.detailNumber >= 0
+        focus: active
+        sourceComponent: detailView
+        onLoaded: (item as Item).forceActiveFocus()
+    }
+
+    Component {
+        id: detailView
+
+        TodoDetail {
+            style: column.style
+            todos: column.todos
+            timer: column.timer
+            number: column.detailNumber
+            touch: column.touch
+            onClosed: column.closeDetail()
+            onOpened: todoNumber => column.detailNumber = todoNumber
+            onTold: message => column.told(message)
         }
     }
 }

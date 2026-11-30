@@ -389,11 +389,90 @@ Item {
             mouseRelease(source, 1, 1);
         }
 
-        function test_aClickStillTicks() {
+        function test_clickSelectsAndOnlyCircleTicks() {
+            const column = findChild(panel, "todoOpen");
             const list = findChild(panel, "todoList");
-            tryVerify(() => list.itemAtIndex(1) !== null);
-            mouseClick(list.itemAtIndex(1));
+            tryVerify(() => list.itemAtIndex(2) !== null);
+            const row0 = list.itemAtIndex(0);
+            const row1 = list.itemAtIndex(1);
+            const row2 = list.itemAtIndex(2);
+            // Hovering does not steal the persistent selection.
+            mouseMove(row2, row2.width / 2, row2.height / 2);
+            compare(column.highlight, 0, "hover keeps selection on row 0");
+            // Clicking the title selects persistently without ticking.
+            mouseClick(findChild(row1, "title"));
+            compare(column.highlight, 1, "click selects row 1");
+            compare(file(), root.example, "clicking the row did not tick it");
+            // Moving the pointer away keeps row 1 selected.
+            mouseMove(row0, row0.width / 2, row0.height / 2);
+            compare(column.highlight, 1, "selection persists after moving pointer away");
+            // Clicking the circle ticks the todo.
+            mouseClick(findChild(row1, "circle"));
             verify(/\nx \d{4}-\d{2}-\d{2} Buy milk\n/.test(file()), file());
+        }
+
+        function test_doubleClickOpensDetailAndEscReturns() {
+            const column = findChild(panel, "todoOpen");
+            const list = findChild(panel, "todoList");
+            tryVerify(() => list.itemAtIndex(2) !== null);
+            const planRow = list.itemAtIndex(2); // Plan trip (#3)
+            mouseDoubleClickSequence(findChild(planRow, "title"));
+            tryVerify(() => findChild(panel, "todoDetail") !== null);
+            compare(column.detailNumber, 3);
+            compare(findChild(panel, "detailTitle").text, "Plan trip");
+            // Esc closes the detail page without leaving the Todo column.
+            keyClick(Qt.Key_Escape);
+            tryVerify(() => findChild(panel, "todoDetail") === null);
+            compare(column.detailNumber, -1);
+            compare(panel.openColumn, 0);
+            compare(column.highlight, 2, "selection stayed on Plan trip");
+        }
+
+        function test_ctrlODetailEditsActionsAndSubtasks() {
+            const column = findChild(panel, "todoOpen");
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Down); // Plan trip (#3)
+            keyClick(Qt.Key_O, Qt.ControlModifier);
+            tryVerify(() => findChild(panel, "todoDetail") !== null);
+            const detail = findChild(panel, "todoDetail");
+            waitForRendering(detail);
+            compare(column.detailNumber, 3);
+
+            // Toggle planned, waiting, someday via clickable pills.
+            mouseClick(findChild(detail, "actionPlanned"));
+            const today = Qt.formatDate(new Date(), "yyyy-MM-dd");
+            verify(file().includes(`Plan trip +Holiday id:1 today:${today}`), file());
+            mouseClick(findChild(detail, "actionWaiting"));
+            verify(file().includes("@waiting"), file());
+            mouseClick(findChild(detail, "actionSomeday"));
+            verify(file().includes("@someday"), file());
+
+            // Click the detail circle to toggle done and back.
+            mouseClick(findChild(detail, "detailCircle"));
+            verify(/\nx \d{4}-\d{2}-\d{2} Plan trip /.test(file()), file());
+            mouseClick(findChild(detail, "detailCircle"));
+            verify(!/\nx \d{4}-\d{2}-\d{2} Plan trip /.test(file()), file());
+
+            // Edit the todo text in the detail page's input line.
+            const editBox = findChild(findChild(detail, "detailEditInput"), "input");
+            editBox.forceActiveFocus();
+            editBox.selectAll();
+            type("Plan summer trip +Holiday id:1");
+            keyClick(Qt.Key_Return);
+            verify(file().includes("Plan summer trip +Holiday id:1\n"), file());
+            compare(findChild(detail, "detailTitle").text, "Plan summer trip");
+
+            // Add a subtask from the detail page.
+            const subBox = findChild(findChild(detail, "detailSubtaskInput"), "input");
+            subBox.forceActiveFocus();
+            type("Pack bags");
+            keyClick(Qt.Key_Return);
+            verify(file().includes("Pack bags p:1\n"), file());
+
+            // Click ← back to return to the list.
+            mouseClick(findChild(detail, "detailBack"));
+            tryVerify(() => findChild(panel, "todoDetail") === null);
+            compare(panel.openColumn, 0);
         }
 
         // Regression: every edit reset the model, and the list jumped back to its top.

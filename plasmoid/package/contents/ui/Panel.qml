@@ -31,6 +31,8 @@ FocusScope {
     property bool todoEditing: false
     // Whether the open todo column is writing a new subtask; the hint line follows it.
     property bool todoAddingSubtask: false
+    // Whether the open todo column is showing a todo's detail page; the hint line follows it.
+    property bool todoDetail: false
 
     // A short message in the hint line, such as why Ctrl+S did nothing; it fades after a while.
     property string notice: ""
@@ -365,9 +367,11 @@ FocusScope {
                                 onTold: message => panel.tell(message)
                                 onEditingChanged: panel.todoEditing = editing >= 0
                                 onSubtaskOfChanged: panel.todoAddingSubtask = subtaskOf >= 0
+                                onDetailNumberChanged: panel.todoDetail = detailNumber >= 0
                                 Component.onDestruction: {
                                     panel.todoEditing = false;
                                     panel.todoAddingSubtask = false;
+                                    panel.todoDetail = false;
                                 }
                             }
                         }
@@ -435,6 +439,9 @@ FocusScope {
                     }
                     if (panel.openColumn !== 0) {
                         return "← → ⇥  other columns     esc  back";
+                    }
+                    if (panel.todoDetail) {
+                        return "↵ save   ⌃T today   ⌃W ⌃M waiting someday   ⌃S timer   ⇧⌦ remove   esc back";
                     }
                     if (panel.todoEditing) {
                         return "↵  save     esc  cancel";
