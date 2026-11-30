@@ -60,6 +60,92 @@ SyncPoint nextSyncPoint(const QList<std::optional<qsizetype>> &toLocal,
     return end;
 }
 
+// A line a conflicting stretch keeps, with how many lines of `base` come before it on its side:
+// where it sat among the lines both sides started from.
+struct Placed {
+    QString line;
+    qsizetype after;
+};
+
+// The lines of `side` that a conflicting stretch keeps: those `base` doesn't hold (new or changed
+// on this side) and those `other` holds too. A line of `base` that `other` removed or changed
+// stays out.
+QList<Placed>
+keptLines(const QStringList &base, const QStringList &side, const QStringList &other) {
+    QList<Placed> kept;
+    qsizetype after = 0;
+    for (const QString &line : side) {
+        const bool inBase = base.contains(line);
+        if (!inBase || other.contains(line)) {
+            kept.append({.line = line, .after = after});
+        }
+        if (inBase) {
+            ++after;
+        }
+    }
+    return kept;
+}
+
+QStringList textOf(const QList<Placed> &lines) {
+    QStringList text;
+    for (const Placed &placed : lines) {
+        text.append(placed.line);
+    }
+    return text;
+}
+
+// Two runs of lines that fall between the same lines both sides hold, in the order of the base
+// lines before them; `local`'s first where they sit at the same place.
+QStringList interleave(const QList<Placed> &local, const QList<Placed> &remote) {
+    QStringList merged;
+    qsizetype j = 0;
+    for (const Placed &line : local) {
+        while (j < remote.size() && remote.at(j).after < line.after) {
+            merged.append(remote.at(j++).line);
+        }
+        merged.append(line.line);
+    }
+    for (; j < remote.size(); ++j) {
+        merged.append(remote.at(j).line);
+    }
+    return merged;
+}
+
+// A stretch both sides changed differently: both sides' kept lines (see keptLines()), each line
+// both hold once, and the rest between them in the order they sat in. So an edit on one side
+// neither brings back the old version of a line the other side edited, nor moves a line.
+QStringList keepBoth(const QStringList &base, const QStringList &local, const QStringList &remote) {
+    const QList<Placed> fromLocal = keptLines(base, local, remote);
+    const QList<Placed> fromRemote = keptLines(base, remote, local);
+    const QStringList localText = textOf(fromLocal);
+    const QList<std::optional<qsizetype>> shared = matchLines(localText, textOf(fromRemote));
+    QStringList merged;
+    QList<Placed> localRun;
+    qsizetype j = 0;
+    const auto remoteRunUpTo = [&](qsizetype end) {
+        QList<Placed> run;
+        for (; j < end; ++j) {
+            if (!localText.contains(fromRemote.at(j).line)) {
+                run.append(fromRemote.at(j));
+            }
+        }
+        return run;
+    };
+    for (qsizetype i = 0; i < fromLocal.size(); ++i) {
+        const std::optional<qsizetype> match = shared.at(i);
+        if (!match) {
+            localRun.append(fromLocal.at(i));
+            continue;
+        }
+        merged.append(interleave(localRun, remoteRunUpTo(*match)));
+        merged.append(fromLocal.at(i).line);
+        localRun.clear();
+        j = *match + 1;
+    }
+    merged.append(interleave(localRun, remoteRunUpTo(fromRemote.size())));
+    return merged;
+}
+
 // The lines of `lines` that `other` doesn't hold.
 QStringList notIn(const QStringList &lines, const QStringList &other) {
     QStringList missing;
@@ -103,7 +189,7 @@ mergeStretch(const QStringList &base, const QStringList &local, const QStringLis
     if (const std::optional<QStringList> merged = aroundBase(base, local, remote)) {
         return *merged;
     }
-    return local + notIn(remote, local);
+    return keepBoth(base, local, remote);
 }
 
 } // namespace

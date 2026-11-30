@@ -84,6 +84,9 @@ lines does what a user expects:
 - A line changed differently on both sides keeps **both** versions, next
   to each other. The user sees a duplicate and deletes one; nothing is
   lost silently.
+- A line changed on one side and kept on the other comes back only in
+  its new version, even when the other side changed the line next to
+  it. Lines keep their order: the merge moves no line.
 
 `merge3(base, local, remote) -> Document` is a pure function in `core`,
 with property tests:

@@ -105,6 +105,27 @@ class TestMerge : public QObject {
         QCOMPARE(merge3(base, local, remote), expected);
     }
 
+    // Each side changed a different line, and each kept the line the other changed: no common
+    // line marks where the edits stop. Neither line comes back in its old version.
+    void takesChangesToNeighboursWithoutTheirOldVersions() {
+        const Document base = lines({"Buy milk", "Call the bank"});
+        const Document phone = lines({"x 2026-11-30 Buy milk", "Call the bank"});
+        const Document desktop = lines({"Buy milk", "Call the bank +Money"});
+        const Document expected = lines({"x 2026-11-30 Buy milk", "Call the bank +Money"});
+        QCOMPARE(merge3(base, phone, desktop), expected);
+        QCOMPARE(merge3(base, desktop, phone), expected);
+    }
+
+    // Lines changed on both sides keep their order: no line moves, so a later edit of it on a
+    // third device can't leave a copy behind.
+    void keepsTheOrderOfLinesChangedOnBothSides() {
+        const Document base = lines({"Buy milk", "Call the bank"});
+        const Document local = lines({"Write report", "Call the bank +Money"});
+        const Document remote = lines({"Pay rent", "Call the bank +Money"});
+        QCOMPARE(merge3(base, local, remote),
+                 lines({"Write report", "Pay rent", "Call the bank +Money"}));
+    }
+
     void keepsAChangeOverARemoval() {
         const Document base = lines({"Buy milk", "Call the bank"});
         const Document local = lines({"Call the bank"});
