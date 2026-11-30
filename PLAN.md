@@ -86,7 +86,8 @@ long term.
 - [x] `Style.qml` without Kirigami: colours and unit as properties.
 - [x] The app: the three columns as tabs, the paper theme, sync; touch as phone.md decides.
 - [x] Today on the phone: Android's calendar, the today column read with touch.
-- [ ] ActivityWatch on the phone, if its Android app serves the query API.
+- [ ] Activity on the phone from Android's usage access (phone.md, "Activity"):
+      `usageSpans()`, `UsageReader`, `AndroidUsage`; the today column.
 - [x] The home-screen badge (a Java `AppWidgetProvider`).
 - [ ] Install on the phone and use it for a week.
 

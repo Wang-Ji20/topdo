@@ -12,7 +12,7 @@ with the list kept in sync through Cloudflare ([sync.md](sync.md)).
                   desktop                    phone
  core, store      same C++                   same C++, built for Android
  sync             same C++                   same C++
- activity         ActivityWatch on the PC    ActivityWatch's Android app, if it serves the same API
+ activity         ActivityWatch on the PC    Android's usage access (UsageStatsManager)
  calendar         Akonadi                    Android's calendar (CalendarContract)
  columns (QML)    TodoOpen, ProjectColumn, TodayColumn, DayView: the same files
  shell            Plasma widget: badge + panel   full-screen app; a home-screen widget
@@ -42,6 +42,9 @@ with the list kept in sync through Cloudflare ([sync.md](sync.md)).
     minutes: the today column asks for one day about fifty times.
   - The app asks for the calendar permission on first start. Without it
     the today column shows no events.
+- **How the day went** comes from Android's own record of which app was
+  in front, not from ActivityWatch: its Android app keeps its records
+  but serves no query API (checked 2026-11-30). See "Activity" below.
 - **The home-screen widget** (the badge on the phone) is a small Java
   `AppWidgetProvider`, `BadgeWidget`. Android draws home-screen widgets
   itself and can't show QML.
@@ -65,6 +68,58 @@ with the list kept in sync through Cloudflare ([sync.md](sync.md)).
   asks for the server and token and writes both through the store.
 - **Install** by sideloading the APK (the Android app package) with `adb`
   or KDE Connect; no app store.
+
+## Activity: Android's usage access
+
+Android records when each app comes to the front and leaves it, and when
+the screen turns on and off. An app may read these records once the user
+grants it **usage access**, a switch in Android's settings: Android
+offers no dialog for it, as it does for the calendar.
+
+- **The reader.** A small Java class, `UsageReader`, reads the records
+  of a range of days through `UsageStatsManager` and writes them as text,
+  a line per record, fields split by tabs:
+
+  ```
+  1764489600000	front	WeChat
+  1764489912000	back
+  1764490001000	front	Chrome
+  1764490300000	off
+  ```
+
+  `front` carries the app's name as the home screen shows it: `WeChat`,
+  not its package `com.tencent.mm`. `back` is an app leaving the front,
+  `off` the screen turning off.
+- **Spans.** `usageSpans()` in `src/activity` turns the lines into the
+  desktop's `Span`s, so the desktop's tests cover it and the blocks,
+  colours and summary are the desktop's. The rule:
+  - a span starts at `front` and ends at the next `back`, `front` or
+    `off`; the last one still open ends at now;
+  - the screen on and an app in front counts as present: a phone has no
+    AFK watcher, and a video watched on it keeps the screen on;
+  - a span's app is the app's name, its title empty: Android doesn't say
+    what the app showed. The day view leaves the `·` and the title out.
+  - `appName()` reads dots as the parts of an id, so `usageSpans()`
+    writes a name's dots as `․` (one dot leader), which looks the same:
+    `Booking.com` stays whole.
+- **The source.** `AndroidUsage` offers what `ActivityWatch` offers
+  (`fetch`, `spans`, `day`, `reachable`, `changed`), so `TodayModel` and
+  the rest take either through one name, `ActivitySource`. It reads
+  synchronously, as the calendar does: a day's records are a few
+  thousand lines. It reads from an hour before the first day, so an app
+  already in front at midnight has its `front`.
+- **No permission yet.** `reachable` is false, and the open today column
+  says *tap to allow usage access* instead of *ActivityWatch is not
+  running*; the tap opens Android's usage access settings. The summary
+  says *on the phone*, not *at the computer*.
+- **Names of other apps.** Since Android 11 an app sees only the apps it
+  declares. The manifest's `<queries>` asks for the apps with a launcher
+  icon, the ones a user opens; any other app shows by its package's last
+  part.
+- **Projects.** The phone's spans carry no window titles, so they give
+  no time per project; the project column keeps that off on the phone.
+- **The phone's records stay on the phone.** They don't reach the
+  desktop's day view.
 
 ## Touch
 
@@ -124,11 +179,9 @@ alone.
 | A native Kotlin app | Same problem: todo.txt parsing and editing written twice |
 | A todo.txt app (Markor, Simpletask) with sync | Fine as a stopgap; no project or today column, no topdo look |
 | Drag to move todos on the phone | A drag and a scroll start alike; holding a row for a menu is unambiguous |
+| ActivityWatch's Android app | It records but serves no query API to other apps |
 | Phone-only copies of the columns | Two versions of every column to keep alike; `touch: true` changes only how taps read |
 
 ## Open questions
 
-- Does ActivityWatch's Android app answer the same query API on the
-  phone? If so, `src/activity/` works unchanged; if not, the phone's
-  today column shows the plan only.
-- Should the phone's ActivityWatch data reach the desktop's day view?
+- Should the phone's activity reach the desktop's day view?

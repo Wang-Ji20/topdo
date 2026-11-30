@@ -180,6 +180,11 @@ apps: <https://github.com/todotxt/todo.txt>.
 or an area, drawn as a bucket that fills with the day's share. (Not
 ActivityWatch's bucket, hence the other name.)
 
+**Usage access.** An Android permission, switched on in Android's
+settings, that lets an app read when each app came to the front and left
+it. The phone app reads the day from it. See
+[design/phone.md](design/phone.md#activity-androids-usage-access).
+
 **Weekly review.** GTD's weekly pass over the lists: empty the inbox,
 give each project a next action, follow up what you wait for, look
 through Someday/Maybe.
