@@ -21,6 +21,8 @@ FocusScope {
     // Whether Page Up and Page Down move the highlight a page; the project column keeps them to
     // step its views.
     property bool pageKeys: true
+    // Whether the key sheet shows in place of the list; see widget.md, "The key sheet".
+    property bool keysShown: false
     // The highlighted row: a todo of the list, or, one past them, the add row.
     property int highlight: 0
     // The number of the todo being edited in the input line, or -1.
@@ -334,6 +336,12 @@ FocusScope {
                             event.accepted = true;
                             return;
                         }
+                        // Any key closes the key sheet and does nothing else.
+                        if (column.keysShown) {
+                            column.keysShown = false;
+                            event.accepted = true;
+                            return;
+                        }
                         const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
                         if (column.editing >= 0) {
                             if (enter) {
@@ -355,6 +363,8 @@ FocusScope {
                             } else {
                                 return;
                             }
+                        } else if (event.text === "?" && input.text === "" && !column.touch) {
+                            column.keysShown = true;
                         } else if (alt && input.text === "" && column.nudges[event.key] !== undefined) {
                             column.nudge(column.nudges[event.key]);
                         } else if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) {
@@ -437,10 +447,19 @@ FocusScope {
             }
         }
 
+        KeySheet {
+            objectName: "keySheet"
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: column.keysShown
+            style: column.style
+        }
+
         ListView {
             id: list
 
             objectName: "todoList"
+            visible: !column.keysShown
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true

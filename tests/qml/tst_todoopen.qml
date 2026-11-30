@@ -446,6 +446,21 @@ Item {
             compare(list.contentY, list.originY);
         }
 
+        // widget.md, "The key sheet".
+        function test_questionMarkShowsEveryKey() {
+            const sheet = findChild(panel, "keySheet");
+            const list = findChild(panel, "todoList");
+            keyClick("?");
+            verify(sheet.visible && !list.visible, "the sheet in place of the list");
+            compare(todoModel.filter, "", "? didn't go into the input");
+            keyClick(Qt.Key_Return);
+            verify(!sheet.visible && list.visible, "any key closes it");
+            compare(file(), root.example, "and does nothing else: Enter ticked nothing");
+            type("a?");
+            compare(todoModel.filter, "a?", "after text, ? is typed");
+            verify(!sheet.visible);
+        }
+
         function test_leavingClearsTheFilter() {
             type("milk");
             keyClick(Qt.Key_Tab);

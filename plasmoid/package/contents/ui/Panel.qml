@@ -442,7 +442,7 @@ FocusScope {
                     if (panel.todoAddingSubtask) {
                         return "↵  add subtask     esc  cancel";
                     }
-                    return "↵ tick   ⌃↵ add   ⇧↵ subtask   ⌃E edit   ⇧⌦ remove   ⌃Z undo   ⌃T today   ⌃S timer   ⌃H done   ⌥↑↓←→ move   ⌃←→ fold   ⇥ column   esc back";
+                    return "↵ tick   ⌃↵ add   ⇧↵ subtask   ⌃E edit   ⇧⌦ remove   ⌃Z undo   ⇥ column   ? all keys   esc back";
                 }
                 color: theme.dim
                 font.family: theme.mono

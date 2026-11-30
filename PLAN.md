@@ -125,7 +125,7 @@ long term.
 - [x] Decide weekly and monthly deadlines: deadlines.md, rule 4.
 - [x] Deadlines: `rec:` steps in `core`; date shorthands in the deadline input.
 - [x] Decide the key sheet: widget.md, "The key sheet".
-- [ ] `?` on an empty input shows every key, grouped (plain, Ctrl, Alt,
+- [x] `?` on an empty input shows every key, grouped (plain, Ctrl, Alt,
       Shift); the hint line keeps the most used ones.
 
 ## Milestone 11: the today column as a calendar
