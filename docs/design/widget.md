@@ -180,9 +180,11 @@ Dragging, outliner style:
   6 ○ Pack           <- dragged: up or down picks the gap, right or left the level
 ```
 
-- A press and a move of a few pixels starts a drag; a click without a
-  move still ticks. The dragged row fades; a line in the accent colour
-  shows where the todo lands, indented to its level.
+- A press and a move of a few pixels starts a drag. Clicking the circle
+  ticks or unticks; clicking the row selects it without ticking;
+  double-clicking opens its detail page ([todo-detail.md](todo-detail.md)).
+  The dragged row fades; a line in the accent colour shows where the todo
+  lands, indented to its level.
 - **Up and down pick the gap** between two rows: the upper half of a row
   means the gap above it, the lower half the gap below.
 - **Right and left pick the level**, one level per indent of the list,
@@ -203,6 +205,7 @@ Dragging, outliner style:
 | Ctrl+Enter | adds what you typed, whatever is highlighted |
 | Shift+Enter | starts a subtask of the highlighted todo in the input line; Enter adds it, Esc cancels |
 | Ctrl+E | edits the highlighted todo in the input line; Enter saves, Esc cancels |
+| Ctrl+O | opens the highlighted todo's detail page ([todo-detail.md](todo-detail.md)); Esc returns |
 | Shift+Delete | removes the highlighted todo with its subtasks |
 | Shift+Backspace | the same, with an empty input; with text typed, deletes a character |
 | Ctrl+Z | puts the last removed todo back, with its subtasks and notes; again for the one before |

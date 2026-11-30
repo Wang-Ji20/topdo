@@ -23,3 +23,4 @@ One document per design decision. Each starts with its status: `Draft`,
 | [input-line.md](input-line.md): date shorthands such as `due:fri`, expanded when a todo is written | Decided |
 | [completion.md](completion.md): the input line completes `+projects` and `@contexts` and previews how it will be read | Decided |
 | [today-focus.md](today-focus.md): the today column shows an event only when near, else today's plan, the timer or good night | Decided |
+| [todo-detail.md](todo-detail.md): click selects, circle ticks, and double-click or Ctrl+O opens a todo detail page | Decided |
