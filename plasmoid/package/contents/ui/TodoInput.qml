@@ -17,6 +17,8 @@ FocusScope {
     property alias cursorPosition: input.cursorPosition
     readonly property int length: input.length
     property string placeholder
+    // The text field's objectName, for tests.
+    property string inputName: "input"
     // The input box: the todo column's is larger and darker than the deadlines'.
     property real boxRadius: style.unit * 0.55
     property real boxAlpha: 0.22
@@ -155,7 +157,7 @@ FocusScope {
                 TextInput {
                     id: input
 
-                    objectName: "input"
+                    objectName: box.inputName
 
                     Layout.fillWidth: true
                     focus: !box.touch // on the phone, a tap opens the keyboard

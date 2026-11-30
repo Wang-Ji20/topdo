@@ -13,12 +13,16 @@ FocusScope {
 
     required property Style style
     required property DeadlineModel deadlines
+    // For the completion of +projects and @kinds, which todos share.
+    required property TodoModel todos
     // The highlighted row, or -1 for none.
     property int highlight: -1
     // The number of the deadline being edited in the input line, or -1.
     property int editing: -1
     // Whether the last Enter found no date and title to read.
     property bool unreadable: false
+    // How Enter will read what is typed, for the preview line; see docs/design/completion.md.
+    readonly property var reading: list.deadlines.preview(input.text)
 
     // ↑ on the input line: the TIME section above takes the keys.
     signal leftUp
@@ -48,7 +52,7 @@ FocusScope {
     // Comes in from the TIME section above, on the input line.
     function enterFromAbove() {
         list.highlight = -1;
-        input.forceActiveFocus();
+        input.focusInput();
     }
 
     // Enter: adds or saves what is typed, or ticks the highlighted deadline.
@@ -85,6 +89,46 @@ FocusScope {
         list.move(0);
     }
 
+    // The keys of the deadlines, which the input line hands on.
+    function handleKey(event: KeyEvent) {
+        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+        const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+        const empty = input.text === "";
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+            list.enter();
+        } else if (event.key === Qt.Key_Down) {
+            list.move(1);
+        } else if (event.key === Qt.Key_Up) {
+            list.move(-1);
+        } else if (ctrl && event.key === Qt.Key_E) {
+            list.startEditing();
+        } else if (shift && (event.key === Qt.Key_Delete || (event.key === Qt.Key_Backspace && empty))) {
+            list.remove();
+        } else if (event.key === Qt.Key_Escape && (list.editing >= 0 || !empty)) {
+            list.editing = -1;
+            input.clear();
+        } else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && !empty) {
+            const by = event.key === Qt.Key_Left ? -1 : 1;
+            input.cursorPosition = Math.max(0, Math.min(input.cursorPosition + by, input.length));
+        } else {
+            return; // on to the text, or up to the panel
+        }
+        event.accepted = true;
+    }
+
+    // The preview line's parts: the day the typed deadline counts down to, and its repeat.
+    function readingParts(reading: var): var {
+        if (reading.title === undefined) {
+            return [];
+        }
+        const days = reading.days === 0 ? "today" : reading.days === 1 ? "tomorrow" : `in ${reading.days} days`;
+        const parts = [Qt.locale().toString(reading.date, "ddd MM-dd"), days];
+        if (reading.repeat !== "") {
+            parts.push(reading.repeat);
+        }
+        return parts;
+    }
+
     implicitHeight: content.implicitHeight
 
     ColumnLayout {
@@ -103,65 +147,26 @@ FocusScope {
             font.letterSpacing: list.style.unit * 0.1
         }
 
-        // The input line.
-        Rectangle {
+        TodoInput {
+            id: input
+
             Layout.fillWidth: true
-            implicitHeight: input.implicitHeight + list.style.unit * 0.8
-            radius: list.style.unit * 0.45
-            color: list.style.withAlpha("black", 0.16)
-            border.color: list.unreadable ? list.style.late : list.style.withAlpha(list.style.text, 0.08)
-
-            TextInput {
-                id: input
-
-                objectName: "deadlineInput"
-                anchors.fill: parent
-                anchors.leftMargin: list.style.unit * 0.6
-                anchors.rightMargin: list.style.unit * 0.6
-                verticalAlignment: TextInput.AlignVCenter
-                focus: true
-                clip: true
-                color: list.style.text
-                selectionColor: list.style.accent
-                font.family: list.style.geometric
-                font.pixelSize: list.style.unit * 0.75
-                onTextChanged: list.unreadable = false
-
-                Keys.onPressed: event => {
-                    const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
-                    const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
-                    const empty = input.text === "";
-                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                        list.enter();
-                    } else if (event.key === Qt.Key_Down) {
-                        list.move(1);
-                    } else if (event.key === Qt.Key_Up) {
-                        list.move(-1);
-                    } else if (ctrl && event.key === Qt.Key_E) {
-                        list.startEditing();
-                    } else if (shift && (event.key === Qt.Key_Delete || (event.key === Qt.Key_Backspace && empty))) {
-                        list.remove();
-                    } else if (event.key === Qt.Key_Escape && (list.editing >= 0 || !empty)) {
-                        list.editing = -1;
-                        input.clear();
-                    } else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && !empty) {
-                        const by = event.key === Qt.Key_Left ? -1 : 1;
-                        input.cursorPosition = Math.max(0, Math.min(input.cursorPosition + by, input.length));
-                    } else {
-                        return; // on to the text, or up to the panel
-                    }
-                    event.accepted = true;
-                }
-
-                Text {
-                    anchors.fill: parent
-                    visible: input.text === ""
-                    verticalAlignment: Text.AlignVCenter
-                    text: list.editing >= 0 ? "a date and a title" : "12-08 CVPR submission"
-                    color: list.style.dim
-                    font: input.font
-                }
-            }
+            focus: true
+            style: list.style
+            inputName: "deadlineInput"
+            boxRadius: list.style.unit * 0.45
+            boxAlpha: 0.16
+            fontSize: list.style.unit * 0.75
+            inset: list.style.unit * 0.6
+            padding: list.style.unit * 0.8
+            boxBorder: list.unreadable ? list.style.late : list.style.withAlpha(list.style.text, 0.08)
+            placeholder: list.editing >= 0 ? "a date and a title" : "12-08 CVPR submission"
+            suggestions: input.word === "" ? [] : list.todos.completions(input.word, list.deadlines.texts)
+            previewTitle: list.reading.title ?? ""
+            previewParts: list.readingParts(list.reading)
+            previewWarnings: input.text.trim() !== "" && list.reading.title === undefined ? ["needs a date and a title"] : []
+            onTextChanged: list.unreadable = false
+            onKeyPressed: event => list.handleKey(event)
         }
 
         Text {
@@ -255,7 +260,7 @@ FocusScope {
                     anchors.fill: parent
                     onClicked: {
                         list.highlight = row.index;
-                        input.forceActiveFocus();
+                        input.focusInput();
                     }
                 }
             }

@@ -29,6 +29,8 @@ class DeadlineModel : public QAbstractListModel {
     // "yyyy-MM-dd" day it counts down to), days, and projects (without the "+"). For the month and
     // the agenda of the open today column.
     Q_PROPERTY(QVariantList upcoming READ upcoming NOTIFY deadlinesChanged)
+    // The text of every deadline, for the deadline input's completion (docs/design/completion.md).
+    Q_PROPERTY(QStringList texts READ texts NOTIFY deadlinesChanged)
     // The last failure to read or write the file, or empty.
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
 
@@ -55,6 +57,7 @@ class DeadlineModel : public QAbstractListModel {
     void setPath(const QString &path);
     [[nodiscard]] QVariantList nearest() const;
     [[nodiscard]] QVariantList upcoming() const;
+    [[nodiscard]] QStringList texts() const;
     [[nodiscard]] QString error() const { return m_error; }
 
     // Adds what is typed, "12-08 CVPR"; returns false, adding nothing, if it isn't a date and a
@@ -66,6 +69,10 @@ class DeadlineModel : public QAbstractListModel {
     Q_INVOKABLE void remove(int number);
     // Renames a project in the deadlines that name it; see renameProject() in edits.h.
     Q_INVOKABLE void renameProject(const QString &from, const QString &to);
+    // How add() would read what is typed, for the preview line (docs/design/completion.md, rule
+    // 15): a map with title, date (the day it counts down to), days until it, and repeat ("every
+    // week"); a map without a title if it isn't a date and a title; empty for empty text.
+    [[nodiscard]] Q_INVOKABLE QVariantMap preview(const QString &text) const;
 
   Q_SIGNALS:
     void pathChanged();

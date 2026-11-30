@@ -1,4 +1,5 @@
 #include "deadlinemodel.h"
+#include "completion.h"
 #include "edits.h"
 #include "store.h"
 
@@ -122,6 +123,38 @@ QVariantList DeadlineModel::upcoming() const {
         });
     }
     return upcoming;
+}
+
+QStringList DeadlineModel::texts() const {
+    QStringList texts;
+    for (const Deadline &deadline : m_deadlines) {
+        texts.append(deadline.text);
+    }
+    return texts;
+}
+
+QVariantMap DeadlineModel::preview(const QString &text) const {
+    if (text.trimmed().isEmpty()) {
+        return {};
+    }
+    const QDate today = QDate::currentDate();
+    const std::optional<DeadlineInput> input = parseDeadlineInput(text, today);
+    if (!input) {
+        return {{QStringLiteral("date"), QVariant()}};
+    }
+    const Deadline deadline = findDeadlines({.lines = {deadlineLine(*input)}}).constFirst();
+    const QDate next = nextDate(deadline, today).value_or(input->date);
+    // A deadline's step counts from its date, never from a tick (deadlines.md, rule 4).
+    const std::optional<Repeat> repeat = deadline.repeat.transform([](Repeat step) {
+        step.strict = true;
+        return step;
+    });
+    return {
+        {QStringLiteral("title"), deadline.title},
+        {QStringLiteral("date"), next},
+        {QStringLiteral("days"), static_cast<int>(today.daysTo(next))},
+        {QStringLiteral("repeat"), repeat ? repeatInWords(*repeat) : QString()},
+    };
 }
 
 bool DeadlineModel::add(const QString &text) {

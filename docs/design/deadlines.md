@@ -85,6 +85,9 @@ TOEFL                    25 days
     date shorthand ([input-line.md](input-line.md)): `fri`, `tom`,
     `+3d`. topdo writes it as `2026-12-08`. `fri Group meeting slides
     rec:1w` adds a weekly deadline.
+  - Tab completes `+project` and `@kind` words, and a line under the
+    input shows the day Enter will add and its countdown
+    ([completion.md](completion.md)).
   - ↑ ↓ pick a deadline; Enter ticks or unticks it; Ctrl+E edits it in
     the input line; Shift+Delete removes it.
 - The open today column takes keys for this input line; Tab and Esc

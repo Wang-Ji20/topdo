@@ -429,6 +429,24 @@ Item {
             column.open = false;
         }
 
+        // docs/design/completion.md, rule 15.
+        function test_theDeadlineInputCompletesAndPreviews() {
+            column.open = true;
+            const input = findChild(column, "deadlineInput");
+            input.forceActiveFocus();
+            for (const character of "tom Exam @pa") {
+                keyClick(character);
+            }
+            keyClick(Qt.Key_Tab);
+            compare(input.text, "tom Exam @paper ", "the kinds of ddl.txt complete");
+            const preview = findChild(column, "preview");
+            verify(preview.text.startsWith("Exam") && preview.text.includes("tomorrow"), preview.text);
+            input.text = "Exam";
+            verify(preview.text.includes("needs a date and a title"), preview.text);
+            keyClick(Qt.Key_Escape);
+            column.open = false;
+        }
+
         function test_showsTheDateAndTime() {
             const line = findChild(column, "dateLine");
             verify(line.visible);

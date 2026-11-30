@@ -121,7 +121,7 @@ long term.
 - [x] `core`: `completions()` and `readInput()`, with property tests.
 - [x] The input line: Tab completes `+projects` and `@contexts`; the
       preview line under it.
-- [ ] The deadline input: completion and the preview of its date.
+- [x] The deadline input: completion and the preview of its date.
 - [x] Deploy the Worker again (`npx wrangler deploy` in `worker/`), so that
       ddl.txt syncs.
 - [x] Check the today column, folding and deadlines in the real top bar.

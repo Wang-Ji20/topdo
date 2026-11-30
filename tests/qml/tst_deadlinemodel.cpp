@@ -86,6 +86,21 @@ class TestDeadlineModel : public QObject {
                  QString("2027-01-05 Thesis @paper"));
     }
 
+    // docs/design/completion.md, rule 15.
+    void previewsWhatIsTyped() {
+        Fixture fixture("2027-01-05 Thesis @paper\n");
+        QCOMPARE(fixture.model.texts(), QStringList{"Thesis @paper"});
+        QCOMPARE(fixture.model.preview("  "), QVariantMap());
+        QVERIFY(!fixture.model.preview("CVPR").contains("title"));
+
+        const QDate today = QDate::currentDate();
+        const QVariantMap read = fixture.model.preview("+3d Group slides +Lab rec:weekly");
+        QCOMPARE(read.value("title"), "Group slides");
+        QCOMPARE(read.value("date"), today.addDays(3));
+        QCOMPARE(read.value("days"), 3);
+        QCOMPARE(read.value("repeat"), "every week");
+    }
+
     void editsByNumber() {
         Fixture fixture("2027-01-05 a\n2027-01-06 b\n");
 

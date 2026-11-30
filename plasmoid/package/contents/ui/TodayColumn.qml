@@ -666,6 +666,7 @@ ColumnLayout {
                     focus: true
                     style: today.style
                     deadlines: today.deadlines
+                    todos: today.todos
                     onLeftUp: sessionList.enterFromBelow()
                 }
 
