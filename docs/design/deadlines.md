@@ -16,6 +16,7 @@ small steps out of the "next" slot. So they get a file of their own.
 2026-12-08 CVPR 2027 submission +AidWalk @paper
 2026-12-20 TOEFL @exam
 2027-02-17 Spring Festival rec:yearly
+2026-12-04 Group meeting slides rec:1w
 x 2026-11-20 Visa documents @application
 ```
 
@@ -23,9 +24,9 @@ The today column at rest, on 2026-11-25:
 
 ```
 DEADLINES
+Group meeting slides     9 days
 CVPR 2027 submission     13 days
 TOEFL                    25 days
-Spring Festival          84 days
 ```
 
 ## Rules
@@ -39,9 +40,22 @@ Spring Festival          84 days
 3. **Words in the title** follow todo.txt: `+project` names a project,
    `@kind` a kind of deadline (`@paper`, `@exam`), `key:value` a tag.
    The panel shows the title without them, the kind small beside it.
-4. **`rec:yearly` repeats the date every year**: the deadline counts
-   down to the next anniversary on or after today. 29 February falls on
-   28 February in other years.
+4. **`rec:` repeats the date.** Its value is a step: a whole number
+   from 1 to 999 and a unit, `d` days, `w` weeks, `m` months or `y`
+   years, as in a todo's `rec:` ([format.md](format.md), rule 22): `rec:1w`,
+   `rec:2w`, `rec:1m`. A `+` in front means nothing more here, so the
+   todo's `rec:+1w` works too. `rec:weekly`, `rec:monthly` and
+   `rec:yearly` are `1w`, `1m` and `1y`.
+   - The dates of a repeating deadline are its date, then its date plus
+     one step, two steps, and so on. It counts down to the first of them
+     on or after today, so it never shows as late.
+   - A month or a year keeps the day of the month, cut to the month's
+     length, counted from the written date each time: a deadline on 31
+     January falls on 28 February, then 31 March. 29 February falls on
+     28 February in other years.
+   - Before its date, a repeating deadline counts down to its date.
+   - Any other `rec:` value is plain text; only the first one counts.
+   - `x` ends the series, as for any deadline (rule 2).
 5. **Order:** by the next date, nearest first. A deadline whose date has
    passed, and that doesn't repeat, shows as late for 7 days, then only
    in the open column's list of past deadlines.
@@ -67,8 +81,10 @@ Spring Festival          84 days
   ```
 
   - Type a date and a title, then Enter. The date may be `2026-12-08`,
-    `12-08` (the next 8 December on or after today) or `12/08`; topdo
-    writes it as `2026-12-08`.
+    `12-08` (the next 8 December on or after today) or `12/08`, or a
+    date shorthand ([input-line.md](input-line.md)): `fri`, `tom`,
+    `+3d`. topdo writes it as `2026-12-08`. `fri Group meeting slides
+    rec:1w` adds a weekly deadline.
   - ↑ ↓ pick a deadline; Enter ticks or unticks it; Ctrl+E edits it in
     the input line; Shift+Delete removes it.
 - The open today column takes keys for this input line; Tab and Esc
@@ -89,9 +105,13 @@ before: it now stores either of two named files.
 | A file of its own, `ddl.txt` | Priority (A) todos with a due date: a deadline isn't a step to act on, and would crowd the todo list |
 | In the todo folder, synced | A "DDL" calendar in Akonadi: topdo can only read it, so no adding from the panel or the CLI |
 | A date first, then the title | todo.txt's layout with `due:`: every line has a date, so it leads |
-| `rec:yearly` for holidays | No repeats: a holiday would need a new line every year |
+| `rec:` steps, as todos have them (2026-11-30) | `rec:yearly` alone (the first design): a weekly report or a monthly bill needed a new line each time |
+| A repeat counts from its written date, and starts there | Anniversaries before the date too (as `rec:yearly` did at first): a weekly deadline written for next Thursday would show this Thursday |
 
 ## Open questions
+
+- Ticking a repeating deadline ends it. "Done for this time", so that it
+  counts down to the next date at once, may be worth a key later.
 
 - `topdo ddl` and MCP tools to list and add deadlines.
 - The project column could show a project's next deadline

@@ -37,7 +37,8 @@ topdo writes Call the bank due:2026-12-04 t:2026-12-03
 3. **Anything else stays as written**: a full date, a date that doesn't
    exist (`due:02-30`), or plain text (`due:soon`).
 4. **Where:** the panel's input line, when Enter adds a todo or a
-   subtask or saves an edit; `topdo add` and `topdo edit` on the command
+   subtask or saves an edit; the deadline input, as its leading date
+   ([deadlines.md](deadlines.md)); `topdo add` and `topdo edit` on the command
    line. The phone app shares the panel's input line.
 5. **Not in the MCP server.** An assistant writes real dates, and an
    assistant's words land in the file as it sent them.
