@@ -60,7 +60,7 @@ long term.
 - [x] `src/activity/`: blocks from ActivityWatch's records, and the client.
 - [x] Today, open: the day as planned and as it happened, and a summary.
 - [x] A paper theme (pale yellow paper, blue-black ink), set by `theme=` in topdo.conf.
-- [ ] Check the open today column and the paper theme in the real top bar.
+- [x] Check the open today column and the paper theme in the real top bar.
 
 ## Milestone 7: sync through Cloudflare
 
@@ -101,7 +101,7 @@ long term.
 - [x] The todo column: drag a todo, outliner style.
 - [x] Plan for today: `core` edit, Ctrl+T, the day's todos in the today column.
 - [x] Done dots: `core` counts per day, the grid in the open today column.
-- [ ] Check dragging, the plan and the dots in the real top bar.
+- [x] Check dragging, the plan and the dots in the real top bar.
 
 ## Milestone 10: a clearer today column, folding, deadlines
 
@@ -117,7 +117,7 @@ long term.
       `@contexts`; a preview of how the line will be read.
 - [x] Deploy the Worker again (`npx wrangler deploy` in `worker/`), so that
       ddl.txt syncs.
-- [ ] Check the today column, folding and deadlines in the real top bar.
+- [x] Check the today column, folding and deadlines in the real top bar.
 - [ ] `?` on an empty input shows every key, grouped (plain, Ctrl, Alt,
       Shift); the hint line keeps the most used ones.
 
@@ -130,7 +130,7 @@ long term.
 - [x] The open column: Page Up, Page Down and Esc; the folded timeline.
 - [x] The open column: the month and the agenda; events in their calendar's colour.
 - [x] At rest: the next event of the coming days when today has none left.
-- [ ] Check the calendar in the real top bar, with Akonadi's colours.
+- [x] Check the calendar in the real top bar, with Akonadi's colours.
 
 ## Milestone 12: the project column as a GTD system
 
@@ -143,7 +143,7 @@ long term.
 - [x] The open project column: the views, the project cards, editing a project.
 - [x] Time per project from ActivityWatch; the column at rest.
 - [x] The weekly review and its date.
-- [ ] Check the project column in the real top bar.
+- [x] Check the project column in the real top bar.
 
 ## Milestone 13: a timer per project
 
@@ -160,7 +160,7 @@ long term.
       sessions from blocks.
 - [x] A forgotten timer: away since, Ctrl+Enter.
 - [x] `topdo mcp`: `timer_start`, `timer_stop`, `time_report`.
-- [ ] Check the timer in the real top bar.
+- [x] Check the timer in the real top bar.
 
 ## Milestone 14: repeating todos
 
@@ -170,7 +170,7 @@ long term.
 - [x] `core`: `rec:` and the copy on tick, with property tests.
 - [x] The todo column: the later row; the start date and repeat beside the title.
 - [x] The manual in the todo folder explains `t:` and `rec:`.
-- [ ] Check repeating todos in the real top bar.
+- [x] Check repeating todos in the real top bar.
 
 ## Milestone 17: today's focus
 
@@ -182,7 +182,7 @@ long term.
 - [x] The open day drops an empty planned lane; the agenda leaves out
       empty days.
 - [x] Good night from the wrap-up time to 05:00, from `WrapUpModel`.
-- [ ] Check the today column in the real top bar.
+- [x] Check the today column in the real top bar.
 
 ## Milestone 15: the project page
 
@@ -191,7 +191,7 @@ long term.
 - [x] Sync `projects.txt` through the Worker, `topdo sync` and the widget.
 - [x] The cards and an opened project's head share `ProjectSummary.qml`; Ctrl+I writes the outcome.
 - [x] Deploy the Worker again, for `projects.txt`.
-- [ ] Check the project page in the real top bar.
+- [x] Check the project page in the real top bar.
 
 ## Milestone 16: wrap-up
 
@@ -205,4 +205,4 @@ long term.
 - [x] The widget: Ctrl+U, the three steps, the `☾` on the badge.
 - [x] Sync the journal: `GET /journal/` in the Worker, a sync per file, in `topdo sync` and the widget.
 - [x] Deploy the Worker again, for `journal/`.
-- [ ] Check wrap-up in the real top bar.
+- [x] Check wrap-up in the real top bar.
