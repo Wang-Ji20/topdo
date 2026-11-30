@@ -2,6 +2,7 @@ import "../../plasmoid/package/contents/ui"
 import QtQuick
 import QtTest
 import io.github.wangji20.topdo
+import topdo.test
 
 // The panel's keys in the overview and with a column open; see docs/design/widget.md, "Panel".
 Item {
@@ -128,6 +129,21 @@ Item {
             verify(panel.implicitHeight < panel.fullHeight);
             keyClick(Qt.Key_1);
             tryCompare(panel, "implicitHeight", panel.fullHeight);
+        }
+
+        function test_todoOverviewShowsStatsAndDoneDots() {
+            const today = Qt.formatDate(new Date(), "yyyy-MM-dd");
+            const yesterday = Qt.formatDate(new Date(Date.now() - 8.64e+07), "yyyy-MM-dd");
+            todoModel.path = Fixture.write(`Buy milk\nx ${today} Pay rent\nx ${yesterday} Send invoice\n`);
+            const overview = findChild(panel, "todoOverview");
+            verify(overview !== null);
+            compare(overview.doneToday, 1);
+            compare(overview.streak, 2);
+            const dots = findChild(overview, "doneDots");
+            verify(dots !== null);
+            compare(todoModel.doneWeeks.length, 26 * 7);
+            compare(todoModel.doneWeeks[dots.todayIndex], 1);
+            compare(dots.todayIndex % 7, (new Date().getDay() + 6) % 7, "Monday at the top");
         }
 
         name: "Panel"

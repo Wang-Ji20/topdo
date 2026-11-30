@@ -4,31 +4,60 @@ import QtQuick
 import QtQuick.Layouts
 import io.github.wangji20.topdo
 
-// The todo column at rest: the number of open todos large, with a ring for the share done; then
-// the next todo; then a few more, small. Nothing here is editable. See docs/design/widget.md.
+// The todo column at rest: the number of open todos large beside a 14-day completion trend
+// sparkline; then recent completion stats (today, this week, streak); then the 26-week done-dot
+// matrix. Nothing here is editable. See docs/design/widget.md.
 ColumnLayout {
     id: overview
+
+    objectName: "todoOverview"
 
     required property Style style
     required property TodoModel todos
     property bool active: false
 
-    // Up to three open todos other than the next one, for the quiet list at the bottom.
-    readonly property var quiet: {
-        overview.todos.totalCount; // re-evaluate when the todos change
-        overview.todos.nextTitle;
-        const titles = [];
-        for (let row = 0; row < overview.todos.rowCount() && titles.length < 3; ++row) {
-            const title = overview.todos.data(overview.todos.index(row, 0), TodoModel.TitleRole);
-            if (title !== overview.todos.nextTitle) {
-                titles.push(title);
+    // Today in the done dots, whose days after today come last, as -1.
+    readonly property int todayIndex: todos.doneWeeks.length - 1 - todos.doneWeeks.filter(count => count < 0).length
+    readonly property int doneToday: todayIndex >= 0 && todayIndex < todos.doneWeeks.length ? Math.max(0, todos.doneWeeks[todayIndex]) : 0
+    // Daily completed counts for the last 14 days (oldest first), for the trend sparkline.
+    readonly property var recentDays: {
+        const weeks = overview.todos.doneWeeks;
+        const points = [];
+        const start = Math.max(0, overview.todayIndex - 13);
+        for (let i = start; i <= overview.todayIndex && i < weeks.length; ++i) {
+            points.push(Math.max(0, weeks[i]));
+        }
+        return points;
+    }
+    readonly property int doneThisWeek: {
+        const weeks = overview.todos.doneWeeks;
+        if (overview.todayIndex < 0) {
+            return 0;
+        }
+        const monday = Math.floor(overview.todayIndex / 7) * 7;
+        let sum = 0;
+        for (let i = monday; i <= overview.todayIndex; ++i) {
+            if (weeks[i] > 0) {
+                sum += weeks[i];
             }
         }
-        return titles;
+        return sum;
     }
-    readonly property var nextDue: style.dueLabel(todos.nextDue)
+    // Consecutive days with at least one done todo, ending today (or yesterday before today's first).
+    readonly property int streak: {
+        const weeks = overview.todos.doneWeeks;
+        let end = overview.todayIndex;
+        if (end >= 0 && weeks[end] === 0) {
+            --end;
+        }
+        let days = 0;
+        for (let i = end; i >= 0 && weeks[i] > 0; --i) {
+            ++days;
+        }
+        return days;
+    }
 
-    spacing: style.unit * 0.95
+    spacing: style.unit * 0.85
 
     ColumnLabel {
         Layout.fillWidth: true
@@ -39,15 +68,8 @@ ColumnLayout {
     }
 
     RowLayout {
+        Layout.fillWidth: true
         spacing: overview.style.unit
-
-        Ring {
-            implicitWidth: overview.style.unit * 3.2
-            implicitHeight: implicitWidth
-            fraction: overview.todos.totalCount > 0 ? overview.todos.doneCount / overview.todos.totalCount : 0
-            track: overview.style.withAlpha(overview.style.text, 0.2)
-            colour: overview.style.accent
-        }
 
         Text {
             text: overview.todos.openCount
@@ -56,14 +78,109 @@ ColumnLayout {
             font.weight: Font.Light
             font.pixelSize: overview.style.unit * 4.2
         }
+
+        // 14-day completion trend sparkline beside the open count.
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
+            spacing: overview.style.unit * 0.15
+
+            Canvas {
+                id: sparkline
+
+                readonly property var points: overview.recentDays
+                readonly property color lineColour: overview.style.positive
+                readonly property color dotColour: overview.style.accent
+                readonly property color baseColour: overview.style.hair
+
+                objectName: "trendSparkline"
+                Layout.fillWidth: true
+                implicitHeight: overview.style.unit * 2.5
+                onWidthChanged: requestPaint()
+                onHeightChanged: requestPaint()
+                onPointsChanged: requestPaint()
+                onLineColourChanged: requestPaint()
+                onDotColourChanged: requestPaint()
+                onPaint: {
+                    const ctx = getContext("2d");
+                    ctx.reset();
+                    const pts = sparkline.points;
+                    if (!pts || pts.length < 2 || width <= 4 || height <= 4) {
+                        return;
+                    }
+                    const padX = 3;
+                    const padTop = 4;
+                    const padBottom = 4;
+                    const plotW = width - padX * 2;
+                    const plotH = height - padTop - padBottom;
+                    const maxVal = Math.max(1, ...pts);
+
+                    // Baseline.
+                    ctx.strokeStyle = sparkline.baseColour;
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(padX, height - padBottom);
+                    ctx.lineTo(width - padX, height - padBottom);
+                    ctx.stroke();
+
+                    const xOf = idx => padX + (idx / (pts.length - 1)) * plotW;
+                    const yOf = val => padTop + (1 - val / maxVal) * plotH;
+
+                    // Soft area fill under the trend line.
+                    const fill = ctx.createLinearGradient(0, padTop, 0, height - padBottom);
+                    fill.addColorStop(0, overview.style.withAlpha(sparkline.lineColour, 0.24));
+                    fill.addColorStop(1, overview.style.withAlpha(sparkline.lineColour, 0.0));
+                    ctx.fillStyle = fill;
+                    ctx.beginPath();
+                    ctx.moveTo(xOf(0), height - padBottom);
+                    for (let i = 0; i < pts.length; ++i) {
+                        ctx.lineTo(xOf(i), yOf(pts[i]));
+                    }
+                    ctx.lineTo(xOf(pts.length - 1), height - padBottom);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Trend polyline.
+                    ctx.strokeStyle = sparkline.lineColour;
+                    ctx.lineWidth = 1.6;
+                    ctx.lineJoin = "round";
+                    ctx.lineCap = "round";
+                    ctx.beginPath();
+                    for (let i = 0; i < pts.length; ++i) {
+                        if (i === 0) {
+                            ctx.moveTo(xOf(i), yOf(pts[i]));
+                        } else {
+                            ctx.lineTo(xOf(i), yOf(pts[i]));
+                        }
+                    }
+                    ctx.stroke();
+
+                    // Today's point at the right end.
+                    const last = pts.length - 1;
+                    ctx.fillStyle = sparkline.dotColour;
+                    ctx.beginPath();
+                    ctx.arc(xOf(last), yOf(pts[last]), 2.6, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            Text {
+                Layout.alignment: Qt.AlignRight
+                text: "14D TREND"
+                color: overview.style.dim
+                font.family: overview.style.mono
+                font.pixelSize: overview.style.unit * 0.46
+                font.letterSpacing: overview.style.unit * 0.08
+            }
+        }
     }
 
     Text {
-        Layout.topMargin: -overview.style.unit * 0.6
+        Layout.topMargin: -overview.style.unit * 0.55
         textFormat: Text.StyledText
         text: {
             const late = overview.todos.lateCount > 0 ? ` · <font color="${overview.style.late}">${overview.todos.lateCount} late</font>` : "";
-            return `open · ${overview.todos.doneCount} done${late}`;
+            return `open${late}`;
         }
         color: overview.style.mid
         font.family: overview.style.mono
@@ -76,36 +193,54 @@ ColumnLayout {
         color: overview.style.hair
     }
 
-    ColumnLayout {
+    // Recent completion stats: today, this week, and the active streak.
+    RowLayout {
+        objectName: "todoStats"
         Layout.fillWidth: true
-        visible: overview.todos.nextTitle !== ""
-        spacing: overview.style.unit * 0.3
+        spacing: overview.style.unit * 0.6
 
-        Text {
-            text: "NEXT"
-            color: overview.style.dim
-            font.family: overview.style.mono
-            font.pixelSize: overview.style.unit * 0.55
-            font.letterSpacing: overview.style.unit * 0.1
-        }
+        Repeater {
+            model: [
+                {
+                    "label": "TODAY",
+                    "value": String(overview.doneToday),
+                    "active": overview.doneToday > 0
+                },
+                {
+                    "label": "WEEK",
+                    "value": String(overview.doneThisWeek),
+                    "active": overview.doneThisWeek > 0
+                },
+                {
+                    "label": "STREAK",
+                    "value": `${overview.streak}d`,
+                    "active": overview.streak > 0
+                }
+            ]
 
-        Text {
-            Layout.fillWidth: true
-            text: overview.todos.nextTitle
-            wrapMode: Text.Wrap
-            maximumLineCount: 2
-            elide: Text.ElideRight
-            color: overview.style.text
-            font.family: overview.style.geometric
-            font.pixelSize: overview.style.unit * 1.1
-        }
+            ColumnLayout {
+                required property var modelData
 
-        Text {
-            visible: text !== ""
-            text: overview.nextDue.text
-            color: overview.nextDue.colour
-            font.family: overview.style.mono
-            font.pixelSize: overview.style.unit * 0.62
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                spacing: overview.style.unit * 0.1
+
+                Text {
+                    text: parent.modelData.label
+                    color: overview.style.dim
+                    font.family: overview.style.mono
+                    font.pixelSize: overview.style.unit * 0.52
+                    font.letterSpacing: overview.style.unit * 0.08
+                }
+
+                Text {
+                    text: parent.modelData.value
+                    color: parent.modelData.active ? overview.style.text : overview.style.dim
+                    font.family: overview.style.geometric
+                    font.weight: Font.Light
+                    font.pixelSize: overview.style.unit * 1.45
+                }
+            }
         }
     }
 
@@ -113,37 +248,56 @@ ColumnLayout {
         Layout.fillHeight: true
     }
 
-    // The quiet list: small and close together, under the next todo.
     ColumnLayout {
         Layout.fillWidth: true
         spacing: overview.style.unit * 0.35
 
-        Repeater {
-            model: overview.quiet
+        Text {
+            text: "DONE · 26 WEEKS"
+            color: overview.style.dim
+            font.family: overview.style.mono
+            font.pixelSize: overview.style.unit * 0.52
+            font.letterSpacing: overview.style.unit * 0.1
+        }
 
-            RowLayout {
-                id: quietRow
+        // The done dots: one column per week, Monday at the top, today ringed.
+        Grid {
+            id: dots
 
-                required property string modelData
+            readonly property real cell: Math.min(overview.style.unit * 0.72, Math.max(1, overview.width / 26))
+            readonly property int todayIndex: overview.todayIndex
 
-                Layout.fillWidth: true
-                spacing: overview.style.unit * 0.55
+            // The shade of a day with `count` done todos: 1, 2–3, 4–5, 6 or more.
+            function alphaOf(count: int): real {
+                return count >= 6 ? 1 : count >= 4 ? 0.75 : count >= 2 ? 0.55 : 0.35;
+            }
 
-                Rectangle {
-                    implicitWidth: Math.round(overview.style.unit * 0.4)
-                    implicitHeight: implicitWidth
-                    radius: width / 2
-                    color: "transparent"
-                    border.color: overview.style.dim
-                }
+            objectName: "doneDots"
+            rows: 7
+            flow: Grid.TopToBottom
 
-                Text {
-                    Layout.fillWidth: true
-                    text: quietRow.modelData
-                    elide: Text.ElideRight
-                    color: overview.style.mid
-                    font.family: overview.style.mono
-                    font.pixelSize: overview.style.unit * 0.68
+            Repeater {
+                model: overview.todos.doneWeeks
+
+                Item {
+                    id: dot
+
+                    required property int index
+                    required property int modelData
+
+                    width: dots.cell
+                    height: dots.cell
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        visible: dot.modelData >= 0
+                        width: dots.cell * 0.72
+                        height: width
+                        radius: width / 2
+                        color: dot.modelData > 0 ? overview.style.withAlpha(overview.style.positive, dots.alphaOf(dot.modelData)) : overview.style.hair
+                        border.width: dot.index === dots.todayIndex ? 1.5 : 0
+                        border.color: overview.style.accent
+                    }
                 }
             }
         }

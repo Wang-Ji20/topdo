@@ -101,6 +101,7 @@ QVariantList DeadlineModel::nearest() const {
         nearest.append(QVariantMap{
             {QStringLiteral("title"), deadline.title},
             {QStringLiteral("days"), static_cast<int>(today.daysTo(next))},
+            {QStringLiteral("projects"), deadline.projects},
         });
     }
     return nearest;

@@ -203,13 +203,6 @@ Item {
             compare(column.hourOf(new Date(2026, 10, 20, 22, 0)), 0, "yesterday starts the day");
         }
 
-        function test_doneDotsCountToday() {
-            const dots = findChild(column, "doneDots");
-            compare(todoModel.doneWeeks.length, 26 * 7);
-            compare(todoModel.doneWeeks[dots.todayIndex], 1, "Pay rent, done today");
-            compare(dots.todayIndex % 7, (new Date().getDay() + 6) % 7, "Monday at the top");
-        }
-
         function test_listsTheDaysTodos() {
             compare(todoModel.todayTodos.map(todo => todo.title), ["Write report", "Call the bank"], "planned first, then due");
         }
@@ -460,6 +453,10 @@ Item {
             verify(nearest.visible);
             compare(deadlineModel.nearest[0].title, "CVPR submission");
             compare(deadlineModel.nearest[0].days, 3);
+            const block0 = findChild(nearest, "deadlineBlock-0");
+            verify(block0 !== null);
+            compare(findChild(block0, "deadlineCount").text, "3");
+            compare(findChild(block0, "deadlinePrimary").text, "CVPR submission");
             compare(column.style.deadlineLabel(3, true).text, "3 days");
             compare(column.style.deadlineLabel(0, true).colour, column.style.late);
             compare(column.style.deadlineLabel(-2, true).text, "2 days late");

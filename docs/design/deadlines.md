@@ -24,9 +24,10 @@ The today column at rest, on 2026-11-25:
 
 ```
 DEADLINES
-Group meeting slides     9 days
-CVPR 2027 submission     13 days
-TOEFL                    25 days
+┃ Group meeting slides             9 d
+┃ ● AidWalk
+┃ CVPR 2027 submission            13 d
+┃ TOEFL                           25 d
 ```
 
 ## Rules
@@ -65,9 +66,11 @@ TOEFL                    25 days
 
 ## In the panel
 
-- **At rest**, the today column shows the 3 nearest open deadlines with
-  the days left: within 7 days in the soon colour, from the day itself
-  on in the late colour. `today`, `tomorrow`, then `5 days`.
+- **At rest**, the today column shows the 3 nearest open deadlines as
+  horizontal bars, each with a coloured left edge, its `+project` and
+  title on the left, and a large day countdown on the right: within 14
+  days with a soft soon tint, within 7 days in the soon colour, and from
+  the day itself on in the late colour.
 - **Open**, the today column has a DEADLINES section under the day's
   todos, with an input line of its own:
 

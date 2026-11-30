@@ -45,29 +45,33 @@ large, built from circle, square and line.
 ╭─────────────────────────────────────────────────────────────────────╮
 │ ■ 01 TODO          │ □ 02 PROJECT        │ □ 03 TODAY              │
 │                    │                     │                         │
-│  ◔  5              │  topdo              │  15:00                  │
-│ open · 2 done      │  ■ ■ ▣ □ □ □        │  Review                 │
-│ ────────────────── │ ─────────────────── │  in 28 min · with Mia   │
-│ NEXT               │ MILESTONE 3 OF 6    │                         │
-│ Book hotel         │ Plasma widget       │                         │
-│ yesterday          │ Experiment: frame   │                         │
-│                    │                     │                         │
-│ ○ Buy milk         │                     │  ━━ ━ ━━━  ●━  ━  ━━    │
-│ ○ Write report     │                     │  08     14      20      │
+│  ◔  5              │ THIS WEEK · 11h 40  │  15:00                  │
+│ open · 2 done      │ ┌─────┐┌─────┐┌────┐│  Review                 │
+│ ────────────────── │ │AidWk││topdo││Ths ││  in 28 min · with Mia   │
+│ TODAY  WEEK  STRK  │ │█████││████ ││██  ││                         │
+│   3     14    5d   │ └─────┘└─────┘└────┘│  DEADLINES              │
+│                    │                     │  ┃ ● AidWalk · CVPR 12d │
+│ DONE · 26 WEEKS    │                     │  ┃ ● Thesis · Draft  3d │
+│ · ● · ● · ● · ● ◉  │ ─────────────────── │  ┃ TOEFL            25d │
+│ · · ● · ● · · ● ·  │ INBOX 3 · NEXT 7    │                         │
+│ ● · · ● · ● · ● ·  │ review 2 days ago   │  ━━ ━ ━━━  ●━  ━  ━━    │
 ├─────────────────────────────────────────────────────────────────────┤
 │ ← → pick   1 2 3 open   ↵ open   esc close                         │
 ╰─────────────────────────────────────────────────────────────────────╯
 ```
 
-- **One focal element per column**, set large in a geometric face: the
-  number of open todos (with a ring for the share done), the project's
-  name, the today column's focus: a near event, today's plan or the
-  timer ([today-focus.md](today-focus.md)). The eye lands there first.
-- **Then one "next" item** under a hairline: the most urgent todo (late,
-  then due today, then the first), the current milestone, the near
-  event's name and countdown.
-- **Then quiet details**, small and dim: a few more todos, milestone
-  squares, the day as a strip from 00:00 to 24:00 with a circle at now.
+- **Todo:** the number of open todos large beside a 14-day completion
+  trend sparkline, then recent completion stats (today, this week,
+  active streak), then the 26-week done-dot matrix with today ringed.
+- **Project:** a squarified treemap filling the column above the footer,
+  one tile per active project whose area grows with this week's time in
+  the project's colour (with a floor size so quiet projects stay
+  readable); the GTD list counts and weekly review age sit pinned at the
+  bottom ([gtd.md](gtd.md)).
+- **Today:** the column's focus (a near event, today's plan or the
+  timer, [today-focus.md](today-focus.md)), then up to 3 deadline blocks
+  with a large countdown and their project ([deadlines.md](deadlines.md)),
+  then the day as a strip from 00:00 to 24:00 with a circle at now.
 - Nothing is editable here. **← →**, **Tab** or **1 2 3** pick a column
   (every open column has an input line, so there digits go into the
   input and only Tab and ← → switch);

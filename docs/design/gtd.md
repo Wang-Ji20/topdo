@@ -62,24 +62,30 @@ it shows under Someday/Maybe, not among the active projects.
 
 ```
 □ 02 PROJECT
-AidWalk                         <- focal: the project with the nearest deadline
-CVPR in 12 days · 8 left        <- then the most recently touched one
-▕██████████░░░░▏ 23/31
-NEXT  Run ablation   @computer
+THIS WEEK · 11 h 40
+┌──────────────┬───────────┐
+│ AidWalk      │ topdo     │
+│              │     2h 30 │
+│              ├─────┬─────┤
+│              │Ths  │Blog │
+│        4h 10 │1h20 │  —  │
+└──────────────┴─────┴─────┘
 ───────────────────────────
-INBOX 3 · NEXT 7 · WAITING 2 · 1 due
+INBOX 3 · NEXT 7 · WAITING 2 · SOMEDAY 1
 review 8 days ago
 ```
 
-- The focal project is the active project with the nearest open
-  deadline (a deadline in `ddl.txt` that names it with `+Project`); with
-  no deadlines, the one with the latest completion date.
-- Under it: its deadline and open count, a progress bar, its next action.
-- A line of counts: the inbox, the next actions, the waiting todos and
-  how many of them are past their follow-up date (in the warning
-  colour).
-- How long ago the last weekly review was, in the warning colour after 7
-  days.
+- A squarified treemap fills the space above the footer, one tile per
+  active project (up to 12, most weekly time first): tile area grows
+  with this week's time (from the timer, or the ActivityWatch guess
+  with `~`), with a floor weight so zero-time projects stay readable.
+  Each timed tile is shaded in its project colour; a running timer
+  highlights its border with `▶`. Clicking a tile opens the column
+  straight into that project.
+- Pinned to the bottom under a hairline: the sizes of the GTD lists
+  (waiting todos past their follow-up date in the warning colour) and
+  how long ago the last weekly review was (in the warning colour after
+  7 days).
 
 ## The open column
 

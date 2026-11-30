@@ -23,7 +23,8 @@ class DeadlineModel : public QAbstractListModel {
 
     // The deadlines file; by default ddl.txt in the configured todo folder.
     Q_PROPERTY(QString path READ path WRITE setPath NOTIFY pathChanged)
-    // The 3 nearest upcoming deadlines, each a map: title and days (until it, negative when late).
+    // The 3 nearest upcoming deadlines, each a map: title, days (until it, negative when late)
+    // and projects (without the "+").
     Q_PROPERTY(QVariantList nearest READ nearest NOTIFY deadlinesChanged)
     // Every upcoming deadline (isUpcoming()), nearest first, each a map: title, key (the
     // "yyyy-MM-dd" day it counts down to), days, and projects (without the "+"). For the month and

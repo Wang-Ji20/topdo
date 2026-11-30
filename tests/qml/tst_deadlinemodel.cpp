@@ -50,8 +50,8 @@ class TestDeadlineModel : public QObject {
     void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
 
     void listsNearestFirst() {
-        const Fixture fixture(day(30) + " later @exam\n" + "someday\n" + day(2) + " soon\n" + "x " +
-                              day(1) + " done\n");
+        const Fixture fixture(day(30) + " later @exam\n" + "someday\n" + day(2) +
+                              " soon +Thesis\n" + "x " + day(1) + " done\n");
 
         QCOMPARE(fixture.model.rowCount(), 4);
         QCOMPARE(fixture.role(0, DeadlineModel::TitleRole).toString(), QString("soon"));
@@ -62,6 +62,7 @@ class TestDeadlineModel : public QObject {
         const QVariantList nearest = fixture.model.nearest();
         QCOMPARE(nearest.size(), 2);
         QCOMPARE(nearest.first().toMap().value("title").toString(), QString("soon"));
+        QCOMPARE(nearest.first().toMap().value("projects").toStringList(), QStringList{"Thesis"});
     }
 
     void listsEveryUpcomingWithItsDay() {

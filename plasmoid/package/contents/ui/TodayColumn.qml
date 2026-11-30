@@ -304,52 +304,137 @@ ColumnLayout {
         }
     }
 
-    // At rest: the nearest deadlines with the days left.
+    // At rest: up to 3 nearest deadlines as horizontal bars, each with its project and full title
+    // on the left and a large countdown on the right. See docs/design/deadlines.md.
     ColumnLayout {
         objectName: "nearestDeadlines"
         Layout.fillWidth: true
-        Layout.topMargin: today.style.unit * 0.4
+        Layout.fillHeight: true
+        Layout.topMargin: today.style.unit * 0.2
         visible: !today.open && today.deadlines.nearest.length > 0
-        spacing: today.style.unit * 0.15
+        spacing: today.style.unit * 0.4
 
         SectionLabel {
+            Layout.topMargin: 0
             text: "DEADLINES"
         }
 
         Repeater {
             model: today.deadlines.nearest
 
-            RowLayout {
-                id: deadline
+            Rectangle {
+                id: block
 
+                required property int index
                 required property var modelData
-                readonly property var label: today.style.deadlineLabel(modelData.days, true)
+                readonly property string project: modelData.projects && modelData.projects.length > 0 ? modelData.projects[0] : ""
+                readonly property int days: modelData.days
+                // Soft warm-orange emphasis for approaching deadlines (8–14 days).
+                readonly property color approachingColour: Qt.tint(today.style.text, today.style.withAlpha(today.style.soon, 0.45))
+                readonly property color countColour: days <= 0 ? today.style.late : days <= 7 ? today.style.soon : days <= 14 ? approachingColour : today.style.text
+                readonly property color unitColour: days <= 0 ? today.style.late : days <= 7 ? today.style.soon : days <= 14 ? today.style.withAlpha(today.style.soon, 0.75) : today.style.dim
+                readonly property color accentColour: days <= 0 ? today.style.late : days <= 7 ? today.style.soon : days <= 14 ? today.style.withAlpha(today.style.soon, 0.65) : project !== "" ? today.style.projectColour(today.timer.hue(project)) : today.style.mid
 
+                objectName: "deadlineBlock-" + index
                 Layout.fillWidth: true
-                spacing: today.style.unit * 0.6
+                Layout.fillHeight: true
+                Layout.minimumHeight: today.style.unit * 2.5
+                Layout.maximumHeight: today.style.unit * 3.8
+                implicitHeight: today.style.unit * 3.1
+                radius: today.style.unit * 0.4
+                color: today.style.withAlpha(today.style.text, 0.05)
+                border.width: 1
+                border.color: today.style.hair
+                clip: true
 
-                Text {
-                    Layout.fillWidth: true
-                    text: deadline.modelData.title
-                    elide: Text.ElideRight
-                    color: today.style.text
-                    font.family: today.style.geometric
-                    font.pixelSize: today.style.unit * 0.75
+                Rectangle {
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: 4
+                    color: block.accentColour
                 }
 
-                Text {
-                    text: deadline.label.text
-                    color: deadline.label.colour
-                    font.family: today.style.mono
-                    font.pixelSize: today.style.unit * 0.58
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: today.style.unit * 0.75
+                    anchors.rightMargin: today.style.unit * 0.65
+                    spacing: today.style.unit * 0.6
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: today.style.unit * 0.12
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            visible: block.project !== ""
+                            spacing: today.style.unit * 0.3
+
+                            Rectangle {
+                                implicitWidth: today.style.unit * 0.36
+                                implicitHeight: implicitWidth
+                                radius: width / 2
+                                color: block.project !== "" ? today.style.projectColour(today.timer.hue(block.project)) : "transparent"
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: block.project
+                                elide: Text.ElideRight
+                                color: today.style.mid
+                                font.family: today.style.mono
+                                font.pixelSize: today.style.unit * 0.56
+                            }
+                        }
+
+                        Text {
+                            objectName: "deadlinePrimary"
+                            Layout.fillWidth: true
+                            text: block.modelData.title
+                            elide: Text.ElideRight
+                            color: today.style.text
+                            font.family: today.style.geometric
+                            font.pixelSize: today.style.unit * (block.project !== "" ? 0.84 : 0.9)
+                        }
+                    }
+
+                    Row {
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: today.style.unit * 0.15
+
+                        Text {
+                            id: countText
+
+                            objectName: "deadlineCount"
+                            text: block.days < 0 ? String(-block.days) : String(block.days)
+                            color: block.countColour
+                            font.family: today.style.geometric
+                            font.weight: Font.Light
+                            font.pixelSize: today.style.unit * 1.95
+                        }
+
+                        Text {
+                            anchors.baseline: countText.baseline
+                            text: block.days < 0 ? "late" : block.days === 0 ? "today" : "d"
+                            color: block.unitColour
+                            font.family: today.style.mono
+                            font.pixelSize: today.style.unit * 0.56
+                        }
+                    }
                 }
             }
+        }
+
+        Item {
+            Layout.fillHeight: true
+            visible: today.deadlines.nearest.length < 3
         }
     }
 
     Item {
         Layout.fillHeight: true
-        visible: !today.open
+        visible: !today.open && today.deadlines.nearest.length === 0
     }
 
     // Open: the day as planned and as it happened, and a summary beside it; with touch, below it.
@@ -668,52 +753,6 @@ ColumnLayout {
                     deadlines: today.deadlines
                     todos: today.todos
                     onLeftUp: sessionList.enterFromBelow()
-                }
-
-                SectionLabel {
-                    text: "DONE · 26 WEEKS"
-                }
-
-                // The done dots: one column per week, Monday at the top, today ringed.
-                Grid {
-                    id: dots
-
-                    readonly property real cell: Math.min(today.style.unit * 0.75, parent.width / 26)
-                    readonly property int todayIndex: today.todayIndex
-
-                    // The shade of a day with `count` done todos: 1, 2–3, 4–5, 6 or more.
-                    function alphaOf(count: int): real {
-                        return count >= 6 ? 1 : count >= 4 ? 0.75 : count >= 2 ? 0.55 : 0.35;
-                    }
-
-                    objectName: "doneDots"
-                    rows: 7
-                    flow: Grid.TopToBottom
-
-                    Repeater {
-                        model: today.todos.doneWeeks
-
-                        Item {
-                            id: dot
-
-                            required property int index
-                            required property int modelData
-
-                            width: dots.cell
-                            height: dots.cell
-
-                            Rectangle {
-                                anchors.centerIn: parent
-                                visible: dot.modelData >= 0
-                                width: dots.cell * 0.72
-                                height: width
-                                radius: width / 2
-                                color: dot.modelData > 0 ? today.style.withAlpha(today.style.positive, dots.alphaOf(dot.modelData)) : today.style.hair
-                                border.width: dot.index === dots.todayIndex ? 1.5 : 0
-                                border.color: today.style.accent
-                            }
-                        }
-                    }
                 }
             }
         }

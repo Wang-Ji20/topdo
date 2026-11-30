@@ -81,12 +81,29 @@ Item {
             return findChild(panel, "projectColumn");
         }
 
-        function test_atRestLeadsWithAProject() {
-            compare(findChild(column(), "focalProject").text, "AidWalk", "the latest progress");
-            compare(column().focal.next, "Write discussion");
-            deadlineModel.add("2030-01-01 Report due +Work");
-            compare(findChild(column(), "focalProject").text, "Work", "a deadline leads");
-            verify(findChild(column(), "focalDeadline").text.startsWith("Report due"));
+        function test_atRestShowsProjectTimeSquares() {
+            const squares = findChild(column(), "projectSquares");
+            verify(squares.visible);
+            compare(column().weekSquares.map(square => {
+                return square.name;
+            }), ["AidWalk", "Work"]);
+            const today = Qt.formatDate(new Date(), "yyyy-MM-dd");
+            timerModel.path = Fixture.write(`${today} 09:00-11:00 +Work\n${today} 13:00-13:30 +AidWalk\n`);
+            compare(column().weekSquares.map(square => {
+                return square.name;
+            }), ["Work", "AidWalk"], "most weekly time first");
+            const workSquare = findChild(column(), "projectSquare-Work");
+            verify(workSquare !== null);
+            compare(findChild(workSquare, "squareTime").text, "2h");
+            const aidSquare = findChild(column(), "projectSquare-AidWalk");
+            compare(findChild(aidSquare, "squareTime").text, "30m");
+            verify(workSquare.width * workSquare.height > aidSquare.width * aidSquare.height, "more weekly time gets more area");
+            verify(aidSquare.width > 0 && aidSquare.height > 0, "floor size keeps smaller projects visible");
+            const listSizes = findChild(column(), "listSizes");
+            verify(listSizes.mapToItem(column(), 0, 0).y > squares.mapToItem(column(), 0, squares.height).y, "GTD counts sit below the squares");
+            mouseClick(aidSquare);
+            compare(panel.openColumn, 1);
+            compare(column().opened, "AidWalk", "clicking a tile opens straight into that project");
         }
 
         function type(text: string) {
@@ -103,7 +120,9 @@ Item {
             keyClick(Qt.Key_2);
             const cards = findChild(panel, "projectCards");
             verify(cards !== null);
-            compare(projectModel.cards.map(card => card.name), ["AidWalk", "Work"]);
+            compare(projectModel.cards.map(card => {
+                return card.name;
+            }), ["AidWalk", "Work"]);
             keyClick(Qt.Key_Return); // opens AidWalk
             compare(column().opened, "AidWalk");
             compare(shownList().todos.view, "+AidWalk");
@@ -224,7 +243,9 @@ Item {
             keyClick(Qt.Key_Return); // opens AidWalk
             const time = findChild(panel, "projectTime");
             verify(time !== null && time.visible);
-            const sessions = time.children.filter(child => child.objectName === "recentSession");
+            const sessions = time.children.filter(child => {
+                return child.objectName === "recentSession";
+            });
             compare(sessions.length, 3);
             const head = time.parent;
             verify(head.implicitHeight <= column().height / 3, `${head.implicitHeight} fits in ${column().height / 3}, unclipped`);
@@ -282,8 +303,8 @@ Item {
             column().openProject("AidWalk"); // as a tap on its card
             verify(shownList().touch);
             const spy = signalSpy.createObject(root, {
-                target: column(),
-                signalName: "held"
+                "target": column(),
+                "signalName": "held"
             });
             shownList().held();
             compare(spy.count, 1);

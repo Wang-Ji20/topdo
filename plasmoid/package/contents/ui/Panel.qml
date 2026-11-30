@@ -314,6 +314,12 @@ FocusScope {
                             color: theme.hair
                         }
 
+                        MouseArea {
+                            anchors.fill: parent
+                            enabled: panel.openColumn !== column.index
+                            onClicked: panel.open(column.index)
+                        }
+
                         Loader {
                             anchors.fill: parent
                             anchors.margins: theme.unit * 1.4
@@ -338,12 +344,6 @@ FocusScope {
                                 duration: 120
                                 easing.type: Easing.OutQuad
                             }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            enabled: panel.openColumn !== column.index
-                            onClicked: panel.open(column.index)
                         }
 
                         Component {
@@ -380,6 +380,8 @@ FocusScope {
                             id: projectColumn
 
                             ProjectColumn {
+                                id: projectView
+
                                 focus: true
                                 style: theme
                                 todos: panel.todos
@@ -387,6 +389,10 @@ FocusScope {
                                 deadlines: panel.deadlines
                                 timer: panel.timer
                                 onTold: message => panel.tell(message)
+                                onProjectPicked: name => {
+                                    panel.open(column.index);
+                                    projectView.openProject(name);
+                                }
                                 active: column.picked
                                 open: panel.openColumn === column.index
                             }

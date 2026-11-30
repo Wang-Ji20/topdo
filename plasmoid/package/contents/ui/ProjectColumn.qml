@@ -4,8 +4,8 @@ import QtQuick
 import QtQuick.Layouts
 import io.github.wangji20.topdo
 
-// The project column. At rest, the project with the nearest deadline (or the latest progress):
-// its progress and next action, and the sizes of the GTD lists. Open, a GTD system: Page Up and Page Down step
+// The project column. At rest, one square per active project visualizing this week's time on it,
+// and the sizes of the GTD lists pinned to the bottom. Open, a GTD system: Page Up and Page Down step
 // through the views (the project cards, next actions, waiting, someday, the inbox, the weekly
 // review), each but the cards and the review a list
 // that works like the todo column; Enter on a card opens that project's list, Esc comes back.
@@ -69,11 +69,25 @@ FocusScope {
     readonly property string listView: opened !== "" ? "+" + opened : views[view].name
     readonly property bool showsCards: view === 0 && opened === ""
     readonly property bool showsReview: view === 5
-    // The project the column at rest shows: the first card.
-    readonly property var focal: project.cards.length > 0 ? project.cards[0] : null
-    readonly property var focalDeadline: focal && focal.deadline.title !== undefined ? focal.deadline : null
-    // The timer's time on the focal project and on the opened one, or null without a session.
-    readonly property var focalTimes: focal ? timer.projectTimes[focal.name] ?? null : null
+    // Active projects with this week's time, most time first, for the overview squares.
+    readonly property var weekSquares: {
+        const items = project.cards.map(card => {
+            const times = timer.projectTimes[card.name] ?? null;
+            const guess = times === null && card.weekSeconds !== undefined;
+            const minutes = times !== null ? times.week : (guess ? Math.round(card.weekSeconds / 60) : 0);
+            return {
+                "name": card.name,
+                "minutes": minutes,
+                "guess": guess,
+                "running": timer.running && timer.runningProject === card.name,
+                "hue": timer.hue(card.name)
+            };
+        });
+        items.sort((a, b) => b.minutes - a.minutes);
+        return items;
+    }
+    readonly property int weekTotalMinutes: weekSquares.reduce((sum, item) => sum + item.minutes, 0)
+    readonly property int weekMaxMinutes: Math.max(1, ...weekSquares.map(item => item.minutes))
     // The timer's time on the opened project, or null without a session.
     readonly property var openedTimes: timer.projectTimes[opened] ?? null
     // The opened project's card, or null for one without open todos.
@@ -85,6 +99,116 @@ FocusScope {
     signal told(string message)
     // Touch (the phone): a row of a view's list was held; the app shows its menu for that list.
     signal held(TodoOpen list)
+    // A project tile in the overview was clicked: the panel opens the column straight into it.
+    signal projectPicked(string name)
+
+    // Short weekly duration for a project tile: "4h 10", "45m", or "—".
+    function squareDuration(minutes: int, guess: bool): string {
+        if (minutes <= 0) {
+            return "—";
+        }
+        const prefix = guess ? "~" : "";
+        if (minutes < 60) {
+            return `${prefix}${minutes}m`;
+        }
+        const hours = Math.floor(minutes / 60);
+        const rem = minutes % 60;
+        return rem > 0 ? `${prefix}${hours}h ${String(rem).padStart(2, "0")}` : `${prefix}${hours}h`;
+    }
+
+    // Worst aspect ratio of a squarified-treemap strip of scaled areas along a side of length `side`.
+    function stripWorst(areas: var, side: real): real {
+        let sum = 0;
+        let maxArea = 0;
+        let minArea = Infinity;
+        for (let i = 0; i < areas.length; ++i) {
+            const a = areas[i];
+            sum += a;
+            if (a > maxArea) {
+                maxArea = a;
+            }
+            if (a < minArea) {
+                minArea = a;
+            }
+        }
+        if (sum <= 0 || minArea <= 0 || side <= 0) {
+            return Infinity;
+        }
+        const side2 = side * side;
+        const sum2 = sum * sum;
+        return Math.max((side2 * maxArea) / sum2, sum2 / (side2 * minArea));
+    }
+
+    // Squarified treemap (Bruls et al.): fills `width × height` with one rectangle per project.
+    // Reserves a guaranteed floor area for every tile so quiet projects always show their full
+    // label, then distributes the remaining area in proportion to weekly time.
+    function layoutTreemap(items: var, width: real, height: real): var {
+        if (items.length === 0 || width <= 0 || height <= 0) {
+            return [];
+        }
+        const totalArea = width * height;
+        const totalMinutes = items.reduce((sum, item) => sum + item.minutes, 0);
+        const minTileArea = column.style.unit * 4.4 * column.style.unit * 3.0;
+        const minShare = Math.min(0.85 / items.length, Math.max(0.45 / items.length, minTileArea / totalArea));
+        const floorArea = totalMinutes > 0 ? totalArea * minShare : totalArea / items.length;
+        const extraArea = Math.max(0, totalArea - floorArea * items.length);
+        const areas = items.map(item => totalMinutes > 0 ? floorArea + extraArea * (item.minutes / totalMinutes) : floorArea);
+
+        const rects = [];
+        let rx = 0;
+        let ry = 0;
+        let rw = width;
+        let rh = height;
+        let i = 0;
+
+        while (i < items.length) {
+            const vertical = rw >= rh;
+            const side = vertical ? rh : rw;
+            const row = [i];
+            const rowAreas = [areas[i]];
+            let best = stripWorst(rowAreas, side);
+            ++i;
+            while (i < items.length) {
+                rowAreas.push(areas[i]);
+                const nextWorst = stripWorst(rowAreas, side);
+                if (nextWorst <= best) {
+                    row.push(i);
+                    best = nextWorst;
+                    ++i;
+                } else {
+                    rowAreas.pop();
+                    break;
+                }
+            }
+            const rowSum = rowAreas.reduce((sum, a) => sum + a, 0);
+            const thickness = side > 0 ? rowSum / side : 0;
+            let offset = 0;
+            for (let j = 0; j < row.length; ++j) {
+                const len = thickness > 0 ? rowAreas[j] / thickness : 0;
+                const item = items[row[j]];
+                rects.push({
+                    "name": item.name,
+                    "minutes": item.minutes,
+                    "guess": item.guess,
+                    "running": item.running,
+                    "hue": item.hue,
+                    "x": vertical ? rx : rx + offset,
+                    "y": vertical ? ry + offset : ry,
+                    "w": vertical ? thickness : len,
+                    "h": vertical ? len : thickness
+                });
+                offset += len;
+            }
+            if (vertical) {
+                rx += thickness;
+                rw -= thickness;
+            } else {
+                ry += thickness;
+                rh -= thickness;
+            }
+        }
+        return rects;
+    }
 
     function stepView(by: int) {
         column.show((column.view + by + column.views.length) % column.views.length);
@@ -155,12 +279,12 @@ FocusScope {
         view: column.listView
     }
 
-    // At rest: the project with the nearest deadline, or else the latest progress (the first
-    // card), and the sizes of the GTD lists. See "The column at rest" in docs/design/gtd.md.
+    // At rest: one square per active project visualizing this week's time, with the GTD list
+    // counts pinned to the bottom. See "The column at rest" in docs/design/gtd.md.
     ColumnLayout {
         anchors.fill: parent
         visible: !column.open
-        spacing: column.style.unit * 0.7
+        spacing: column.style.unit * 0.65
 
         ColumnLabel {
             Layout.fillWidth: true
@@ -171,19 +295,37 @@ FocusScope {
         }
 
         Text {
-            objectName: "focalProject"
+            objectName: "weekSummary"
             Layout.fillWidth: true
-            text: column.focal ? column.focal.name : "no project"
+            visible: column.weekSquares.length > 0
+            text: {
+                const count = `${column.weekSquares.length} ${column.weekSquares.length === 1 ? "project" : "projects"}`;
+                const extra = column.weekSquares.length > 12 ? ` (+${column.weekSquares.length - 12})` : "";
+                if (column.weekTotalMinutes > 0) {
+                    return `THIS WEEK · ${column.style.duration(column.weekTotalMinutes * 60)}${extra}`;
+                }
+                return `${count}${extra}`;
+            }
             elide: Text.ElideRight
-            color: column.focal ? column.style.text : column.style.dim
-            font.family: column.style.geometric
-            font.weight: Font.Light
-            font.pixelSize: column.style.unit * 2.9
+            color: column.style.dim
+            font.family: column.style.mono
+            font.pixelSize: column.style.unit * 0.54
+            font.letterSpacing: column.style.unit * 0.08
         }
 
         Text {
             Layout.fillWidth: true
-            visible: column.focal === null
+            visible: column.weekSquares.length === 0
+            text: "no project"
+            color: column.style.dim
+            font.family: column.style.geometric
+            font.weight: Font.Light
+            font.pixelSize: column.style.unit * 2.2
+        }
+
+        Text {
+            Layout.fillWidth: true
+            visible: column.weekSquares.length === 0
             text: "Add +Name to a todo to start a project."
             wrapMode: Text.Wrap
             color: column.style.dim
@@ -191,126 +333,147 @@ FocusScope {
             font.pixelSize: column.style.unit * 0.62
         }
 
-        Text {
-            objectName: "focalDeadline"
+        Item {
+            id: treemap
+
+            readonly property real gap: column.style.unit * 0.35
+            readonly property var tiles: column.layoutTreemap(column.weekSquares.slice(0, 12), width + gap, height + gap)
+
+            objectName: "projectSquares"
+            visible: column.weekSquares.length > 0
             Layout.fillWidth: true
-            visible: column.focal !== null
-            text: !column.focal ? "" : column.focalDeadline ? `${column.focalDeadline.title} · ${column.style.deadlineLabel(column.focalDeadline.days, true).text} · ${column.focal.total - column.focal.done} left` : `${column.focal.total - column.focal.done} left`
-            elide: Text.ElideRight
-            color: column.focalDeadline ? column.style.deadlineLabel(column.focalDeadline.days, true).colour : column.style.mid
-            font.family: column.style.mono
-            font.pixelSize: column.style.unit * 0.62
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            visible: column.focal !== null
-            spacing: column.style.unit * 0.6
-
-            Item {
-                Layout.fillWidth: true
-                implicitHeight: column.style.unit * 0.4
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: height / 2
-                    color: column.style.hair
-                }
-
-                Rectangle {
-                    width: column.focal ? parent.width * column.focal.done / Math.max(1, column.focal.total) : 0
-                    height: parent.height
-                    radius: height / 2
-                    color: column.style.positive
-                }
-            }
-
-            Text {
-                text: column.focal ? `${column.focal.done}/${column.focal.total}` : ""
-                color: column.style.mid
-                font.family: column.style.mono
-                font.pixelSize: column.style.unit * 0.6
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-            visible: column.focal !== null
-            spacing: column.style.unit * 0.5
-
-            Text {
-                text: column.focal && column.focal.stalled ? "STALLED" : "NEXT"
-                color: column.focal && column.focal.stalled ? column.style.late : column.style.dim
-                font.family: column.style.mono
-                font.pixelSize: column.style.unit * 0.55
-                font.letterSpacing: column.style.unit * 0.08
-            }
-
-            Text {
-                Layout.fillWidth: true
-                text: !column.focal ? "" : column.focal.stalled ? "everything left is waiting" : column.focal.next
-                elide: Text.ElideRight
-                color: column.style.text
-                font.family: column.style.geometric
-                font.pixelSize: column.style.unit * 0.95
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            Layout.topMargin: column.style.unit * 0.3
-            implicitHeight: 1
-            color: column.style.hair
-        }
-
-        // The sizes of the GTD lists; waiting todos past their follow-up date in the late colour.
-        Row {
-            objectName: "listSizes"
-            spacing: column.style.unit * 0.8
+            Layout.fillHeight: true
 
             Repeater {
-                model: [["INBOX", column.project.inboxCount], ["NEXT", column.project.nextCount], ["WAITING", column.project.waitingCount], ["SOMEDAY", column.project.somedayCount]]
+                model: treemap.tiles
 
-                Text {
+                Rectangle {
+                    id: tile
+
                     required property var modelData
+                    readonly property color colour: column.style.projectColour(modelData.hue)
+                    readonly property real ratio: modelData.minutes > 0 ? modelData.minutes / column.weekMaxMinutes : 0
+                    readonly property real minSide: Math.min(width, height)
 
-                    text: `${modelData[0]} ${modelData[1]}`
-                    color: column.style.dim
-                    font.family: column.style.mono
-                    font.pixelSize: column.style.unit * 0.55
-                    font.letterSpacing: column.style.unit * 0.08
+                    objectName: "projectSquare-" + modelData.name
+                    x: modelData.x
+                    y: modelData.y
+                    width: Math.max(0, modelData.w - treemap.gap)
+                    height: Math.max(0, modelData.h - treemap.gap)
+                    radius: column.style.unit * 0.35
+                    color: modelData.minutes > 0 ? column.style.withAlpha(colour, (tileMouse.containsMouse ? 0.28 : 0.2) + 0.22 * ratio) : column.style.withAlpha(column.style.text, tileMouse.containsMouse ? 0.09 : 0.04)
+                    border.width: modelData.running ? 1.5 : 1
+                    border.color: modelData.running || tileMouse.containsMouse ? colour : modelData.minutes > 0 ? column.style.withAlpha(colour, 0.5) : column.style.hair
+                    clip: true
+
+                    MouseArea {
+                        id: tileMouse
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: column.projectPicked(tile.modelData.name)
+                    }
+
+                    ColumnLayout {
+                        anchors.fill: parent
+                        anchors.margins: Math.max(column.style.unit * 0.25, Math.min(column.style.unit * 0.45, tile.minSide * 0.1))
+                        spacing: column.style.unit * 0.1
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: column.style.unit * 0.2
+
+                            Text {
+                                visible: tile.modelData.running
+                                text: "▶"
+                                color: tile.colour
+                                font.family: column.style.mono
+                                font.pixelSize: column.style.unit * 0.48
+                            }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: tile.modelData.name
+                                wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                                maximumLineCount: tile.height > column.style.unit * 5 ? 3 : 2
+                                elide: Text.ElideRight
+                                color: column.style.text
+                                font.family: column.style.geometric
+                                font.pixelSize: Math.max(column.style.unit * 0.56, Math.min(column.style.unit * 0.95, tile.minSide * 0.16))
+                            }
+                        }
+
+                        Item {
+                            Layout.fillHeight: true
+                            Layout.minimumHeight: 0
+                        }
+
+                        Text {
+                            objectName: "squareTime"
+                            Layout.fillWidth: true
+                            text: column.squareDuration(tile.modelData.minutes, tile.modelData.guess)
+                            elide: Text.ElideRight
+                            color: tile.modelData.minutes > 0 ? column.style.text : column.style.dim
+                            font.family: column.style.mono
+                            font.pixelSize: Math.max(column.style.unit * 0.5, Math.min(column.style.unit * 0.8, tile.minSide * 0.13))
+                        }
+                    }
                 }
             }
-
-            Text {
-                visible: column.project.waitingPastCount > 0
-                text: `${column.project.waitingPastCount} to follow up`
-                color: column.style.late
-                font.family: column.style.mono
-                font.pixelSize: column.style.unit * 0.55
-            }
-        }
-
-        Text {
-            objectName: "reviewAge"
-            text: column.project.reviewDays < 0 ? "no weekly review yet" : column.project.reviewDays === 0 ? "reviewed today" : `review ${column.project.reviewDays} days ago`
-            color: column.project.reviewDays < 0 || column.project.reviewDays > 7 ? column.style.late : column.style.dim
-            font.family: column.style.mono
-            font.pixelSize: column.style.unit * 0.55
-        }
-
-        // This week's time on the focal project: the timer's, or the window titles' guess.
-        Text {
-            objectName: "focalTime"
-            visible: column.focalTimes !== null || (column.focal !== null && column.focal.weekSeconds !== undefined)
-            text: !visible ? "" : column.focalTimes ? `${column.style.duration(column.focalTimes.week * 60)} on ${column.focal.name} this week` : `~${column.style.duration(column.focal.weekSeconds)} on ${column.focal.name} this week`
-            color: column.style.dim
-            font.family: column.style.mono
-            font.pixelSize: column.style.unit * 0.55
         }
 
         Item {
+            visible: column.weekSquares.length === 0
             Layout.fillHeight: true
+        }
+
+        // GTD list counts and review age, pinned tightly to the bottom.
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: column.style.unit * 0.3
+
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 1
+                color: column.style.hair
+            }
+
+            Flow {
+                objectName: "listSizes"
+                Layout.fillWidth: true
+                spacing: column.style.unit * 0.65
+
+                Repeater {
+                    model: [["INBOX", column.project.inboxCount], ["NEXT", column.project.nextCount], ["WAITING", column.project.waitingCount], ["SOMEDAY", column.project.somedayCount]]
+
+                    Text {
+                        required property var modelData
+
+                        text: `${modelData[0]} ${modelData[1]}`
+                        color: column.style.dim
+                        font.family: column.style.mono
+                        font.pixelSize: column.style.unit * 0.54
+                        font.letterSpacing: column.style.unit * 0.08
+                    }
+                }
+
+                Text {
+                    visible: column.project.waitingPastCount > 0
+                    text: `${column.project.waitingPastCount} to follow up`
+                    color: column.style.late
+                    font.family: column.style.mono
+                    font.pixelSize: column.style.unit * 0.54
+                }
+            }
+
+            Text {
+                objectName: "reviewAge"
+                text: column.project.reviewDays < 0 ? "no weekly review yet" : column.project.reviewDays === 0 ? "reviewed today" : `review ${column.project.reviewDays} days ago`
+                color: column.project.reviewDays < 0 || column.project.reviewDays > 7 ? column.style.late : column.style.dim
+                font.family: column.style.mono
+                font.pixelSize: column.style.unit * 0.54
+            }
         }
     }
 
