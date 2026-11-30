@@ -6,11 +6,11 @@ Each milestone ends in something usable. Bigger scope changes go here first.
    [PLAN.md](PLAN.md).
 2. ~~**Command line.**~~ Done. `topdo list`, `topdo add`, `topdo done`: the first way
    to use topdo for real, and a test bed for the store.
-3. **Plasma widget.** The badge in the middle of the top bar and a panel
+3. ~~**Plasma widget.**~~ Done. The badge in the middle of the top bar and a panel
    with three cards: todo (overview, then quick-add, tick off and edit),
    project and today, the last two as stubs at first. Installed and placed
    by the dotfiles.
-3a. **todo.txt** (2026-11-21). The todo file becomes a todo.txt file, so
+3a. ~~**todo.txt**~~ (2026-11-21). Done. The todo file becomes a todo.txt file, so
    other todo.txt apps share it: subtasks by `id:`/`p:` tags, groups by
    `+project`, a manual in the todo folder. See
    [docs/design/format.md](docs/design/format.md).
@@ -28,13 +28,13 @@ Each milestone ends in something usable. Bigger scope changes go here first.
    ([docs/design/timer.md](docs/design/timer.md)). Candidates:
    priorities in the panel, a global
    shortcut, more widgets in the popup.
-7. **Sync** (2026-11-22). Every device keeps a copy of todo.txt and syncs
+7. ~~**Sync**~~ (2026-11-22). Done. Every device keeps a copy of todo.txt and syncs
    it through a Cloudflare Worker and R2, with a line-by-line three-way
    merge that never drops a line. See [docs/design/sync.md](docs/design/sync.md).
 8. **Phone.** topdo as an Android app from the same core, store and QML
    columns, synced by milestone 7, with a home-screen badge. See
    [docs/design/phone.md](docs/design/phone.md).
-9. **Repeating todos** (2026-11-28). Chores on a schedule with `t:` and
+9. ~~**Repeating todos**~~ (2026-11-28). Done. Chores on a schedule with `t:` and
    `rec:`: hidden until their day, repeated when ticked. See
    [docs/design/recurring.md](docs/design/recurring.md).
 10. ~~**Project page**~~ (2026-11-28). Done. A one-line outcome per project in
@@ -44,7 +44,7 @@ Each milestone ends in something usable. Bigger scope changes go here first.
 11. ~~**Wrap-up**~~ (2026-11-28). Done. An evening pass: sort the day's pieces into
    projects and areas, look at where it went, write the day's journal.
    See [docs/design/wrapup.md](docs/design/wrapup.md).
-12. **Today's focus** (2026-11-28). The today column shows an event only
+12. ~~**Today's focus**~~ (2026-11-28). Done. The today column shows an event only
    when it is near; otherwise today's plan, the running timer, or good
    night, and its strip draws the timer's sessions. See
    [docs/design/today-focus.md](docs/design/today-focus.md).
