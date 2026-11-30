@@ -194,6 +194,7 @@ Dragging, outliner style:
 |---|---|
 | typing | filters the list |
 | ↑ ↓, Ctrl+J/K | moves the highlight |
+| Page Up, Page Down | moves the highlight a page, as many rows as the list shows less one; in the project column they step the views instead |
 | Enter | ticks or unticks the highlighted todo; on the add row, adds |
 | Ctrl+Enter | adds what you typed, whatever is highlighted |
 | Shift+Enter | starts a subtask of the highlighted todo in the input line; Enter adds it, Esc cancels |

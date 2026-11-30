@@ -18,6 +18,9 @@ FocusScope {
     // The phone: a tap on the circle ticks, a tap on the text edits, holding a row asks for the
     // menu (held), and rows don't drag, so the list scrolls. See docs/design/phone.md, "Touch".
     property bool touch: false
+    // Whether Page Up and Page Down move the highlight a page; the project column keeps them to
+    // step its views.
+    property bool pageKeys: true
     // The highlighted row: a todo of the list, or, one past them, the add row.
     property int highlight: 0
     // The number of the todo being edited in the input line, or -1.
@@ -76,6 +79,14 @@ FocusScope {
     function move(by: int) {
         column.highlight = Math.max(0, Math.min(column.highlight + by, column.rowCount - 1));
         list.positionViewAtIndex(Math.min(column.highlight, list.count - 1), ListView.Contain);
+    }
+
+    // A page of rows: as many of the highlighted row's height as fit in the list, less one, so
+    // the last row of one page is the first of the next.
+    function page(by: int) {
+        const shown = list.itemAtIndex(Math.min(column.highlight, list.count - 1));
+        const rows = shown ? Math.max(1, Math.floor(list.height / shown.height) - 1) : 1;
+        column.move(by * rows);
     }
 
     function add() {
@@ -350,6 +361,10 @@ FocusScope {
                             column.move(1);
                         } else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) {
                             column.move(-1);
+                        } else if (column.pageKeys && event.key === Qt.Key_PageDown) {
+                            column.page(1);
+                        } else if (column.pageKeys && event.key === Qt.Key_PageUp) {
+                            column.page(-1);
                         } else if (enter && ctrl) {
                             column.add();
                         } else if (enter && shift) {

@@ -499,6 +499,7 @@ FocusScope {
 
             focus: true
             touch: column.touch
+            pageKeys: false // Page Up and Page Down step the views
             style: column.style
             todos: viewTodos
             timer: column.timer

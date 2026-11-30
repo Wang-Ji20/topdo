@@ -417,6 +417,35 @@ Item {
             compare(list.contentY, scrolled, "showing the done todo again keeps it too");
         }
 
+        function test_pageKeysMoveAPage() {
+            let lines = "";
+            for (let i = 1; i <= 80; ++i) {
+                lines += `Todo ${i}\n`;
+            }
+            root.path = Fixture.write(lines);
+            todoModel.path = root.path;
+            const list = findChild(panel, "todoList");
+            const column = list.parent.parent;
+            // The view reports its new rows on its next layout, as a user's key press always finds.
+            tryVerify(() => column.rowCount === 80 && list.itemAtIndex(0) !== null);
+            const page = Math.floor(list.height / list.itemAtIndex(0).height) - 1;
+            keyClick(Qt.Key_PageDown);
+            compare(column.highlight, page, "a page down: as many rows as fit, less one");
+            verify(page > 1);
+            keyClick(Qt.Key_PageDown);
+            compare(column.highlight, 2 * page);
+            verify(list.contentY > 0, "the list scrolled with it");
+            for (let i = 0; i < 20; ++i) {
+                keyClick(Qt.Key_PageDown);
+            }
+            compare(column.highlight, 79, "the last todo");
+            for (let i = 0; i < 20; ++i) {
+                keyClick(Qt.Key_PageUp);
+            }
+            compare(column.highlight, 0, "back at the first");
+            compare(list.contentY, list.originY);
+        }
+
         function test_leavingClearsTheFilter() {
             type("milk");
             keyClick(Qt.Key_Tab);
