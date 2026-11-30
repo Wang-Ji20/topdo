@@ -13,7 +13,7 @@ Item {
     readonly property var groups: [
         {
             name: "PLAIN",
-            keys: [["typing", "filter, or write a todo"], ["↑ ↓", "pick"], ["⇞ ⇟", "a page"], ["↵", "tick; on the add row, add"], ["← →", "other column (empty input)"], ["⇥", "next column"], ["esc", "clear, then back"], ["?", "this sheet"]]
+            keys: [["typing", "filter, or write a todo"], ["↑ ↓", "pick"], ["⇞ ⇟", "a page"], ["↵", "tick; on the add row, add"], ["← →", "other column (empty input)"], ["⇥", "complete +/@, else next column"], ["esc", "clear, then back"], ["?", "this sheet"]]
         },
         {
             name: "CTRL",

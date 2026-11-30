@@ -354,7 +354,8 @@ The `theme` key of `~/.config/topdo/topdo.conf` picks the panel's look
   screen near an edge, as a transparent, blurred slab with our border.
 - **The panel's QML:** `Panel.qml` draws the slab, the columns and the
   hint line and handles the keys; each column is its own file
-  (`TodoOverview.qml` and, when open, `TodoOpen.qml`; `ProjectColumn.qml`,
+  (`TodoOverview.qml` and, when open, `TodoOpen.qml`, whose input line
+  with its preview line is `TodoInput.qml`; `ProjectColumn.qml`,
   `TodayColumn.qml`, with `DeadlineList.qml` for its deadlines), and
   `Style.qml` holds the colours, typefaces, sizes and the due-date label.
   `Style` knows nothing of Plasma; `PlasmaStyle.qml` gives it the Plasma

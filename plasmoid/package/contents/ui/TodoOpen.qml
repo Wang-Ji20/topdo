@@ -44,6 +44,9 @@ FocusScope {
     readonly property real indent: style.unit * 1.1
 
     readonly property string typed: input.text.trim()
+    // How Enter will read what is typed, for the preview line; empty for plain words. See
+    // docs/design/completion.md.
+    readonly property var reading: column.todos.preview(input.text, column.subtaskOf, column.editing)
     readonly property bool hasAddRow: !busy && typed !== ""
     readonly property int rowCount: list.count + (hasAddRow ? 1 : 0)
     // The keys that, with Alt, move the highlighted todo.
@@ -67,14 +70,14 @@ FocusScope {
     // soft keyboard would open after every tap.
     function refocus() {
         if (!column.touch) {
-            input.forceActiveFocus();
+            input.focusInput();
         }
     }
 
     // On the phone, the soft keyboard closes once an edit or a subtask is done.
     function closeKeyboard() {
         if (column.touch) {
-            input.focus = false;
+            input.releaseFocus();
         }
     }
 
@@ -154,7 +157,7 @@ FocusScope {
         column.subtaskOf = column.roleAt(column.highlight, TodoModel.NumberRole);
         input.clear();
         if (column.touch) {
-            input.forceActiveFocus(); // from the menu: opens the soft keyboard
+            input.focusInput(); // from the menu: opens the soft keyboard
         }
     }
 
@@ -218,7 +221,7 @@ FocusScope {
         column.dragNumber = -1;
         column.dropDepth = -1;
         list.currentIndex = -1;
-        input.forceActiveFocus();
+        input.focusInput();
     }
 
     // Ctrl+T: plans the highlighted todo for today, or unplans it.
@@ -263,6 +266,136 @@ FocusScope {
         column.move(0);
     }
 
+    // The preview line's small parts of a reading: the group, tags, priority, dates and repeat.
+    function readingParts(reading: var): var {
+        if (reading.title === undefined) {
+            return [];
+        }
+        const day = date => Qt.locale().toString(date, "ddd MM-dd");
+        const isToday = date => Qt.locale().toString(date, "yyyy-MM-dd") === Qt.locale().toString(new Date(), "yyyy-MM-dd");
+        const parts = [];
+        if (reading.group !== "") {
+            parts.push(reading.group.toUpperCase());
+        }
+        parts.push(...reading.tags);
+        if (reading.priority !== "") {
+            parts.push(reading.priority);
+        }
+        if (reading.due) {
+            parts.push(`due ${day(reading.due)}`);
+        }
+        if (reading.start) {
+            parts.push(`starts ${day(reading.start)}`);
+        }
+        if (reading.planned) {
+            parts.push(isToday(reading.planned) ? "for today" : `for ${day(reading.planned)}`);
+        }
+        if (reading.followUp) {
+            parts.push(`follow up ${day(reading.followUp)}`);
+        }
+        if (reading.repeat !== "") {
+            parts.push(reading.repeat);
+        }
+        return parts;
+    }
+
+    // The keys of the column, which the input line hands on; see the table in widget.md.
+    function handleKey(event: KeyEvent) {
+        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
+        const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
+        const alt = (event.modifiers & Qt.AltModifier) !== 0;
+        if (column.dragNumber >= 0 && event.key === Qt.Key_Escape) {
+            column.endDrag(false);
+            event.accepted = true;
+            return;
+        }
+        // Any key closes the key sheet and does nothing else.
+        if (column.keysShown) {
+            column.keysShown = false;
+            event.accepted = true;
+            return;
+        }
+        const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
+        if (column.editing >= 0) {
+            if (enter) {
+                column.stopEditing(true);
+            } else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) {
+                column.stopEditing(false);
+            } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                // no switching columns in the middle of an edit
+            } else {
+                return;
+            }
+        } else if (column.subtaskOf >= 0) {
+            if (enter) {
+                column.stopSubtask(true);
+            } else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) {
+                column.stopSubtask(false);
+            } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+                // no switching columns in the middle of a new subtask
+            } else {
+                return;
+            }
+        } else if (event.text === "?" && input.text === "" && !column.touch) {
+            column.keysShown = true;
+        } else if (alt && input.text === "" && column.nudges[event.key] !== undefined) {
+            column.nudge(column.nudges[event.key]);
+        } else if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) {
+            column.move(1);
+        } else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) {
+            column.move(-1);
+        } else if (column.pageKeys && event.key === Qt.Key_PageDown) {
+            column.page(1);
+        } else if (column.pageKeys && event.key === Qt.Key_PageUp) {
+            column.page(-1);
+        } else if (enter && ctrl) {
+            column.add();
+        } else if (enter && shift) {
+            column.startSubtask();
+        } else if (enter) {
+            column.activate();
+        } else if (ctrl && event.key === Qt.Key_E) {
+            column.startEditing();
+        } else if (shift && event.key === Qt.Key_Delete) {
+            column.remove();
+        } else if (shift && event.key === Qt.Key_Backspace && input.text === "") {
+            // For keyboards without Delete. With text typed, it deletes a character:
+            // Shift is often still down from typing a capital.
+            column.remove();
+        } else if (ctrl && event.key === Qt.Key_Z) {
+            // Undoes a removal, not typing: the input holds a few words at most.
+            column.todos.undoRemove();
+            column.move(0);
+        } else if (ctrl && event.key === Qt.Key_Left && input.text === "") {
+            column.todos.fold(column.highlight);
+            column.move(0);
+        } else if (ctrl && event.key === Qt.Key_Right && input.text === "") {
+            column.todos.unfold(column.highlight);
+            column.move(0);
+        } else if (ctrl && event.key === Qt.Key_T) {
+            column.togglePlanned();
+        } else if (ctrl && !shift && event.key === Qt.Key_S) {
+            column.toggleTimer();
+        } else if (ctrl && event.key === Qt.Key_W) {
+            column.toggleWaiting();
+        } else if (ctrl && event.key === Qt.Key_M) {
+            column.toggleSomeday();
+        } else if (ctrl && event.key === Qt.Key_H) {
+            column.todos.showDone = !column.todos.showDone;
+        } else if (ctrl && event.key === Qt.Key_L) {
+            column.todos.showLater = !column.todos.showLater;
+        } else if (event.key === Qt.Key_Escape && input.text !== "") {
+            input.clear();
+        } else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && input.text !== "") {
+            // With text typed, the arrows belong to the cursor, even at either end.
+            const by = event.key === Qt.Key_Left ? -1 : 1;
+            input.cursorPosition = Math.max(0, Math.min(input.cursorPosition + by, input.length));
+        } else {
+            return; // on to the text, or up to the panel
+        }
+        event.accepted = true;
+    }
+
     // The title with the filter text underlined.
     function marked(title: string): string {
         const escaped = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -288,163 +421,30 @@ FocusScope {
         anchors.fill: parent
         spacing: column.style.unit * 0.8
 
-        // The input line.
-        Rectangle {
+        TodoInput {
+            id: input
+
             Layout.fillWidth: true
-            implicitHeight: prompt.implicitHeight + column.style.unit * 1.2
-            radius: column.style.unit * 0.55
-            color: column.style.withAlpha("black", 0.22)
-            border.color: column.style.withAlpha(column.style.text, 0.08)
-
-            RowLayout {
-                id: prompt
-
-                anchors.fill: parent
-                anchors.leftMargin: column.style.unit * 0.8
-                anchors.rightMargin: column.style.unit * 0.8
-                spacing: column.style.unit * 0.65
-
-                // Its mode: a circle for todos, a square while editing one.
-                Rectangle {
-                    implicitWidth: column.style.unit * 0.55
-                    implicitHeight: implicitWidth
-                    radius: column.editing < 0 ? width / 2 : 0 // a subtask is a todo: a circle
-                    color: "transparent"
-                    border.width: 2
-                    border.color: column.style.accent
-                }
-
-                TextInput {
-                    id: input
-
-                    objectName: "input"
-
-                    Layout.fillWidth: true
-                    focus: !column.touch // on the phone, a tap opens the keyboard
-                    clip: true
-                    color: column.style.text
-                    selectionColor: column.style.accent
-                    font.family: column.style.geometric
-                    font.pixelSize: column.style.unit * 0.95
-
-                    Keys.onPressed: event => {
-                        const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
-                        const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
-                        const alt = (event.modifiers & Qt.AltModifier) !== 0;
-                        if (column.dragNumber >= 0 && event.key === Qt.Key_Escape) {
-                            column.endDrag(false);
-                            event.accepted = true;
-                            return;
-                        }
-                        // Any key closes the key sheet and does nothing else.
-                        if (column.keysShown) {
-                            column.keysShown = false;
-                            event.accepted = true;
-                            return;
-                        }
-                        const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
-                        if (column.editing >= 0) {
-                            if (enter) {
-                                column.stopEditing(true);
-                            } else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) {
-                                column.stopEditing(false);
-                            } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-                                // no switching columns in the middle of an edit
-                            } else {
-                                return;
-                            }
-                        } else if (column.subtaskOf >= 0) {
-                            if (enter) {
-                                column.stopSubtask(true);
-                            } else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) {
-                                column.stopSubtask(false);
-                            } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-                                // no switching columns in the middle of a new subtask
-                            } else {
-                                return;
-                            }
-                        } else if (event.text === "?" && input.text === "" && !column.touch) {
-                            column.keysShown = true;
-                        } else if (alt && input.text === "" && column.nudges[event.key] !== undefined) {
-                            column.nudge(column.nudges[event.key]);
-                        } else if (event.key === Qt.Key_Down || (ctrl && event.key === Qt.Key_J)) {
-                            column.move(1);
-                        } else if (event.key === Qt.Key_Up || (ctrl && event.key === Qt.Key_K)) {
-                            column.move(-1);
-                        } else if (column.pageKeys && event.key === Qt.Key_PageDown) {
-                            column.page(1);
-                        } else if (column.pageKeys && event.key === Qt.Key_PageUp) {
-                            column.page(-1);
-                        } else if (enter && ctrl) {
-                            column.add();
-                        } else if (enter && shift) {
-                            column.startSubtask();
-                        } else if (enter) {
-                            column.activate();
-                        } else if (ctrl && event.key === Qt.Key_E) {
-                            column.startEditing();
-                        } else if (shift && event.key === Qt.Key_Delete) {
-                            column.remove();
-                        } else if (shift && event.key === Qt.Key_Backspace && input.text === "") {
-                            // For keyboards without Delete. With text typed, it deletes a character:
-                            // Shift is often still down from typing a capital.
-                            column.remove();
-                        } else if (ctrl && event.key === Qt.Key_Z) {
-                            // Undoes a removal, not typing: the input holds a few words at most.
-                            column.todos.undoRemove();
-                            column.move(0);
-                        } else if (ctrl && event.key === Qt.Key_Left && input.text === "") {
-                            column.todos.fold(column.highlight);
-                            column.move(0);
-                        } else if (ctrl && event.key === Qt.Key_Right && input.text === "") {
-                            column.todos.unfold(column.highlight);
-                            column.move(0);
-                        } else if (ctrl && event.key === Qt.Key_T) {
-                            column.togglePlanned();
-                        } else if (ctrl && !shift && event.key === Qt.Key_S) {
-                            column.toggleTimer();
-                        } else if (ctrl && event.key === Qt.Key_W) {
-                            column.toggleWaiting();
-                        } else if (ctrl && event.key === Qt.Key_M) {
-                            column.toggleSomeday();
-                        } else if (ctrl && event.key === Qt.Key_H) {
-                            column.todos.showDone = !column.todos.showDone;
-                        } else if (ctrl && event.key === Qt.Key_L) {
-                            column.todos.showLater = !column.todos.showLater;
-                        } else if (event.key === Qt.Key_Escape && input.text !== "") {
-                            input.clear();
-                        } else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && input.text !== "") {
-                            // With text typed, the arrows belong to the cursor, even at either end.
-                            const by = event.key === Qt.Key_Left ? -1 : 1;
-                            input.cursorPosition = Math.max(0, Math.min(input.cursorPosition + by, input.length));
-                        } else {
-                            return; // on to the text, or up to the panel
-                        }
-                        event.accepted = true;
-                    }
-
-                    Text {
-                        anchors.fill: parent
-                        visible: input.text === ""
-                        text: "filter, or write a new todo"
-                        color: column.style.dim
-                        font: input.font
-                        verticalAlignment: Text.AlignVCenter
-                    }
-                }
-
-                // What the input line holds. With touch an edit happens in its row, not here.
-                Text {
-                    objectName: "inputMode"
-
-                    visible: column.subtaskOf >= 0 || (column.editing >= 0 && !column.touch)
-                    text: column.editing >= 0 ? `EDITING ${column.editing}` : `SUBTASK OF ${column.subtaskOf}`
-                    color: column.style.dim
-                    font.family: column.style.mono
-                    font.pixelSize: column.style.unit * 0.55
-                    font.letterSpacing: column.style.unit * 0.08
-                }
+            focus: true
+            style: column.style
+            touch: column.touch
+            placeholder: "filter, or write a new todo"
+            // With touch an edit happens in its row, not here.
+            label: column.subtaskOf >= 0 ? `SUBTASK OF ${column.subtaskOf}` : column.editing >= 0 && !column.touch ? `EDITING ${column.editing}` : ""
+            // Its mode: a circle for todos, a square while editing one.
+            mark: Rectangle {
+                implicitWidth: column.style.unit * 0.55
+                implicitHeight: implicitWidth
+                radius: column.editing < 0 ? width / 2 : 0 // a subtask is a todo: a circle
+                color: "transparent"
+                border.width: 2
+                border.color: column.style.accent
             }
+            suggestions: input.word === "" ? [] : column.todos.completions(input.word)
+            previewTitle: column.reading.title ?? ""
+            previewParts: column.readingParts(column.reading)
+            previewWarnings: (column.reading.notDates ?? []).map(word => `${word} is not a date`)
+            onKeyPressed: event => column.handleKey(event)
         }
 
         KeySheet {

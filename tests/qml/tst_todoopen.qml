@@ -468,6 +468,74 @@ Item {
             compare(todoModel.filter, "", "the overview gets the whole list back");
         }
 
+        // docs/design/completion.md.
+        function test_tabCompletesAndStepsThroughSuggestions() {
+            const input = findChild(panel, "input");
+            type("Pack +");
+            verify(findChild(panel, "suggestions").visible);
+            keyClick(Qt.Key_Tab);
+            compare(input.text, "Pack +Holiday ", "the project on the most open todos first");
+            keyClick(Qt.Key_Tab);
+            compare(input.text, "Pack +Work ");
+            keyClick(Qt.Key_Backtab, Qt.ShiftModifier);
+            compare(input.text, "Pack +Holiday ");
+            compare(panel.openColumn, 0, "Tab didn't switch columns");
+            type("@");
+            keyClick(Qt.Key_Tab);
+            compare(input.text, "Pack +Holiday @phone ");
+            keyClick(Qt.Key_Tab);
+            compare(input.text, "Pack +Holiday @phone ", "the only suggestion again");
+            type("x");
+            keyClick(Qt.Key_Tab);
+            compare(panel.openColumn, 1, "without suggestions, Tab switches columns");
+        }
+
+        function test_escapeHidesTheSuggestions() {
+            const input = findChild(panel, "input");
+            type("+W");
+            keyClick(Qt.Key_Escape);
+            verify(!findChild(panel, "suggestions").visible);
+            compare(input.text, "+W");
+            keyClick(Qt.Key_Tab);
+            compare(panel.openColumn, 1, "hidden: Tab switches columns");
+        }
+
+        function test_enterNeverTakesASuggestion() {
+            type("Pay +Ho");
+            keyClick(Qt.Key_Return);
+            compare(file(), root.example + "Pay +Ho\n");
+        }
+
+        function test_aCompleteWordHasNoSuggestions() {
+            type("+Work");
+            verify(!findChild(panel, "suggestions").visible);
+        }
+
+        function test_previewReadsTheLine() {
+            const line = findChild(panel, "previewLine");
+            const preview = findChild(panel, "preview");
+            type("Pack");
+            verify(!line.visible, "plain words: no preview");
+            type(" +Holiday due:tom");
+            verify(line.visible);
+            verify(preview.text.startsWith("Pack"), preview.text);
+            verify(preview.text.includes("HOLIDAY"), preview.text);
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            verify(preview.text.includes(`due ${Qt.locale().toString(tomorrow, "ddd MM-dd")}`), preview.text);
+            type(" t:frii");
+            verify(preview.text.includes("t:frii is not a date"), preview.text);
+        }
+
+        function test_aSubtaskPreviewsItsParentsGroup() {
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Down); // Plan trip, +Holiday
+            keyClick(Qt.Key_Return, Qt.ShiftModifier);
+            type("Visa +Work");
+            const preview = findChild(panel, "preview");
+            verify(preview.text.includes("HOLIDAY") && preview.text.includes("+Work"), preview.text);
+        }
+
         name: "TodoOpen"
         when: windowShown
     }

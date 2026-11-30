@@ -119,7 +119,7 @@ long term.
 - [x] Decide completion and the preview:
       [docs/design/completion.md](docs/design/completion.md).
 - [x] `core`: `completions()` and `readInput()`, with property tests.
-- [ ] The input line: Tab completes `+projects` and `@contexts`; the
+- [x] The input line: Tab completes `+projects` and `@contexts`; the
       preview line under it.
 - [ ] The deadline input: completion and the preview of its date.
 - [x] Deploy the Worker again (`npx wrangler deploy` in `worker/`), so that
