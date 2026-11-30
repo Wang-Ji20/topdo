@@ -68,19 +68,30 @@ void Sync::setJournal(bool journal) {
     start();
 }
 
-// A client for the file or the journal, once the path is known and a server is configured.
+void Sync::setPhone(bool phone) {
+    if (phone == m_phone) {
+        return;
+    }
+    m_phone = phone;
+    Q_EMIT changed();
+    start();
+}
+
+// A client for the file or folder, once the path is known and a server is configured.
 void Sync::start() {
     m_client.reset();
     m_journalClient.reset();
     if (m_path.isEmpty() || m_server.isEmpty() || m_token.isEmpty()) {
         return;
     }
-    if (m_journal) {
+    if (m_journal || m_phone) {
         m_journalClient = std::make_unique<JournalSync>(JournalSyncSettings{
             .server = QUrl(m_server),
             .token = m_token,
             .journalDir = m_path,
             .stateDir = defaultStateDir(),
+            .prefix = m_phone ? QStringLiteral("phone") : QStringLiteral("journal"),
+            .extension = m_phone ? QStringLiteral(".txt") : QStringLiteral(".md"),
         });
         connect(m_journalClient.get(), &JournalSync::finished, this, &Sync::finished);
     } else {
@@ -121,7 +132,7 @@ void Sync::finished(const SyncResult &result) {
 // An atomic save replaces the file, which ends the watch on the old one; the folder's watch sees
 // the new one arrive. The journal's folder is watched itself: its days are saved atomically too.
 void Sync::watch() {
-    if (m_journal) {
+    if (m_journal || m_phone) {
         if (!m_watcher.directories().contains(m_path) && QFileInfo::exists(m_path)) {
             m_watcher.addPath(m_path);
         }

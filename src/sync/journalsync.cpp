@@ -23,30 +23,34 @@ int statusOf(const QNetworkReply *reply) {
     return reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
 }
 
-bool isDay(const QString &name) {
-    static const QRegularExpression day(QStringLiteral(R"(^\d{4}-\d{2}-\d{2}\.md$)"));
-    return day.match(name).hasMatch();
+bool isDay(const QString &name, const QString &extension) {
+    if (!name.endsWith(extension)) {
+        return false;
+    }
+    const QString stem = name.left(name.size() - extension.size());
+    static const QRegularExpression date(QStringLiteral(R"(^\d{4}-\d{2}-\d{2}$)"));
+    return date.match(stem).hasMatch();
 }
 
-QString serverName(const QString &day) { return u"journal/"_s + day; }
+QString serverName(const QString &prefix, const QString &day) { return prefix + u'/' + day; }
 
 // "2026-11-28.md "v1"" lines: the server's days and their versions.
-QHash<QString, QByteArray> parseList(const QByteArray &body) {
+QHash<QString, QByteArray> parseList(const QByteArray &body, const QString &extension) {
     QHash<QString, QByteArray> days;
     for (const QByteArray &line : body.split('\n')) {
         const qsizetype space = line.indexOf(' ');
         const QString name = QString::fromUtf8(line.left(space));
-        if (space > 0 && isDay(name)) {
+        if (space > 0 && isDay(name, extension)) {
             days.insert(name, line.mid(space + 1).trimmed());
         }
     }
     return days;
 }
 
-QStringList localDays(const QString &journalDir) {
+QStringList localDays(const QString &dir, const QString &extension) {
     QStringList days;
-    for (const QString &name : QDir(journalDir).entryList({u"*.md"_s}, QDir::Files)) {
-        if (isDay(name)) {
+    for (const QString &name : QDir(dir).entryList({u"*"_s + extension}, QDir::Files)) {
+        if (isDay(name, extension)) {
             days.append(name);
         }
     }
@@ -68,7 +72,7 @@ void JournalSync::sync() {
     if (!path.endsWith(u'/')) {
         path += u'/';
     }
-    url.setPath(path + u"journal/"_s);
+    url.setPath(path + m_settings.prefix + u'/');
     QNetworkRequest request(url);
     request.setRawHeader("Authorization", "Bearer " + m_settings.token.toUtf8());
     request.setTransferTimeout(Timeout);
@@ -78,7 +82,8 @@ void JournalSync::sync() {
 
 // Whether a day needs no sync: its base has the server's version, and the file its base's text.
 bool JournalSync::unchanged(const QString &day, const QByteArray &version) const {
-    const std::expected<SyncBase, QString> base = loadBase(m_settings.stateDir, serverName(day));
+    const std::expected<SyncBase, QString> base =
+        loadBase(m_settings.stateDir, serverName(m_settings.prefix, day));
     if (!base || !base->version || *base->version != version) {
         return false;
     }
@@ -95,13 +100,13 @@ void JournalSync::listed(QNetworkReply *reply) {
     }
     if (status != 200) {
         finish(SyncOutcome::Failed,
-               QStringLiteral("the sync server answered %1 for the journal; deploy the Worker "
-                              "again")
-                   .arg(status));
+               QStringLiteral("the sync server answered %1 for %2; deploy the Worker again")
+                   .arg(status)
+                   .arg(m_settings.prefix));
         return;
     }
-    const QHash<QString, QByteArray> remote = parseList(reply->readAll());
-    QStringList days = localDays(m_settings.journalDir);
+    const QHash<QString, QByteArray> remote = parseList(reply->readAll(), m_settings.extension);
+    QStringList days = localDays(m_settings.journalDir, m_settings.extension);
     for (const QString &day : remote.keys()) {
         if (!days.contains(day)) {
             days.append(day);
@@ -128,7 +133,7 @@ void JournalSync::next() {
         .token = m_settings.token,
         .file = m_settings.journalDir + u'/' + day,
         .stateDir = m_settings.stateDir,
-        .name = serverName(day),
+        .name = serverName(m_settings.prefix, day),
     });
     connect(m_client.get(), &SyncClient::finished, this, [this](const SyncResult &result) {
         if (result.outcome != SyncOutcome::Synced) {

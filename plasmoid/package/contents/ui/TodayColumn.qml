@@ -530,20 +530,20 @@ ColumnLayout {
                 }
             }
 
-            RowLayout {
+            Item {
                 Layout.fillWidth: true
-                Layout.leftMargin: dayView.rulerWidth
-                spacing: today.style.unit * 0.8
+                implicitHeight: today.style.unit * 0.9
 
                 Repeater {
-                    model: dayView.planned ? ["PLANNED", "ACTUAL"] : ["ACTUAL"]
+                    model: dayView.laneHeaders
 
                     Text {
-                        required property string modelData
+                        required property var modelData
 
-                        Layout.fillWidth: true
-                        Layout.preferredWidth: 1
-                        text: modelData
+                        x: modelData.x
+                        width: modelData.width
+                        text: modelData.label
+                        elide: Text.ElideRight
                         color: today.style.dim
                         font.family: today.style.mono
                         font.pixelSize: today.style.unit * 0.55
@@ -655,6 +655,63 @@ ColumnLayout {
                             Layout.preferredWidth: today.style.unit * 3.6
                             horizontalAlignment: Text.AlignRight
                             text: today.style.duration(app.modelData.seconds)
+                            color: today.style.dim
+                            font.family: today.style.mono
+                            font.pixelSize: today.style.unit * 0.55
+                        }
+                    }
+                }
+
+                // Synced phone usage summary on the desktop, kept apart from computer time so
+                // overlapping use isn't double-counted.
+                Text {
+                    visible: !today.touch && (today.day.phoneSeconds ?? 0) > 0
+                    text: `${today.style.duration(today.day.phoneSeconds ?? 0)} on the phone`
+                    color: today.style.text
+                    font.family: today.style.geometric
+                    font.pixelSize: today.style.unit * 0.85
+                }
+
+                Repeater {
+                    model: today.touch ? [] : (today.day.phoneApps ?? []).slice(0, 5)
+
+                    RowLayout {
+                        id: phoneApp
+
+                        required property var modelData
+
+                        Layout.fillWidth: true
+                        spacing: today.style.unit * 0.6
+
+                        Text {
+                            Layout.preferredWidth: today.style.unit * 6
+                            text: phoneApp.modelData.app
+                            elide: Text.ElideRight
+                            color: today.style.mid
+                            font.family: today.style.geometric
+                            font.pixelSize: today.style.unit * 0.65
+                        }
+
+                        Item {
+                            Layout.fillWidth: true
+                            implicitHeight: today.style.unit * 0.3
+
+                            Rectangle {
+                                width: parent.width * phoneApp.modelData.seconds / Math.max(1, (today.day.phoneApps ?? [
+                                        {
+                                            "seconds": 1
+                                        }
+                                    ])[0].seconds)
+                                height: parent.height
+                                radius: height / 2
+                                color: today.style.appColour(phoneApp.modelData.colour)
+                            }
+                        }
+
+                        Text {
+                            Layout.preferredWidth: today.style.unit * 3.6
+                            horizontalAlignment: Text.AlignRight
+                            text: today.style.duration(phoneApp.modelData.seconds)
                             color: today.style.dim
                             font.family: today.style.mono
                             font.pixelSize: today.style.unit * 0.55

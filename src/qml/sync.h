@@ -24,6 +24,8 @@ class Sync : public QObject {
     Q_PROPERTY(QString path READ path WRITE setPath NOTIFY changed)
     // Whether `path` is the journal's folder, synced a file a day (JournalSync).
     Q_PROPERTY(bool journal READ journal WRITE setJournal NOTIFY changed)
+    // Whether `path` is the phone activity folder (phone/YYYY-MM-DD.txt).
+    Q_PROPERTY(bool phone READ phone WRITE setPhone NOTIFY changed)
     // "off" (no server configured), "syncing", "synced", "offline" or "failed".
     Q_PROPERTY(QString state READ state NOTIFY changed)
     // Why the last sync was offline or failed.
@@ -36,6 +38,8 @@ class Sync : public QObject {
     void setPath(const QString &path);
     [[nodiscard]] bool journal() const { return m_journal; }
     void setJournal(bool journal);
+    [[nodiscard]] bool phone() const { return m_phone; }
+    void setPhone(bool phone);
     [[nodiscard]] QString state() const { return m_state; }
     [[nodiscard]] QString message() const { return m_message; }
 
@@ -58,6 +62,7 @@ class Sync : public QObject {
     QString m_state = QStringLiteral("off");
     QString m_message;
     bool m_journal = false;
+    bool m_phone = false;
     std::unique_ptr<SyncClient> m_client;
     std::unique_ptr<JournalSync> m_journalClient;
     QFileSystemWatcher m_watcher;

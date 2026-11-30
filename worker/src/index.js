@@ -7,6 +7,8 @@
 const Keys = ["todo.txt", "ddl.txt", "time.txt", "projects.txt"];
 // A day's journal: journal/2026-11-28.md.
 const JournalKey = /^journal\/\d{4}-\d{2}-\d{2}\.md$/;
+// A day's phone usage: phone/2026-11-28.txt.
+const PhoneKey = /^phone\/\d{4}-\d{2}-\d{2}\.txt$/;
 // A todo list is a few kilobytes; anything near this is not one.
 const MaxBytes = 1024 * 1024;
 
@@ -70,15 +72,15 @@ async function write(request, env, key) {
   return answer(200, "saved", { ETag: written.httpEtag });
 }
 
-// The journal's files, one "2026-11-28.md <version>" line each, the version as a GET's ETag.
-async function listJournal(env) {
+// The folder's files, one "2026-11-28.md <version>" line each, the version as a GET's ETag.
+async function listFolder(env, prefix, pattern) {
   const lines = [];
   let cursor;
   do {
-    const page = await env.BUCKET.list({ prefix: "journal/", cursor });
+    const page = await env.BUCKET.list({ prefix, cursor });
     for (const file of page.objects) {
-      if (JournalKey.test(file.key)) {
-        lines.push(`${file.key.slice("journal/".length)} ${file.httpEtag}`);
+      if (pattern.test(file.key)) {
+        lines.push(`${file.key.slice(prefix.length)} ${file.httpEtag}`);
       }
     }
     cursor = page.truncated ? page.cursor : undefined;
@@ -97,10 +99,15 @@ export default {
     const key = url.pathname.slice(1);
     if (key === "journal/") {
       return request.method === "GET"
-        ? listJournal(env)
+        ? listFolder(env, "journal/", JournalKey)
         : answer(405, "GET", { Allow: "GET" });
     }
-    if (!Keys.includes(key) && !JournalKey.test(key)) {
+    if (key === "phone/") {
+      return request.method === "GET"
+        ? listFolder(env, "phone/", PhoneKey)
+        : answer(405, "GET", { Allow: "GET" });
+    }
+    if (!Keys.includes(key) && !JournalKey.test(key) && !PhoneKey.test(key)) {
       return answer(404, `the files here are ${Keys.map((each) => `/${each}`).join(", ")}`);
     }
     if (request.method === "GET") {

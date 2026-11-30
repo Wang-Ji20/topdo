@@ -19,7 +19,7 @@ PlasmoidItem {
         timer: timerModel
         wrapUp: wrapUpModel
         // Trouble with any file shows: a failure before being offline.
-        syncState: [sync.state, ddlSync.state, timeSync.state, projectsSync.state, journalSync.state].includes("failed") ? "failed" : [sync.state, ddlSync.state, timeSync.state, projectsSync.state, journalSync.state].includes("offline") ? "offline" : sync.state
+        syncState: [sync.state, ddlSync.state, timeSync.state, projectsSync.state, journalSync.state, phoneSync.state].includes("failed") ? "failed" : [sync.state, ddlSync.state, timeSync.state, projectsSync.state, journalSync.state, phoneSync.state].includes("offline") ? "offline" : sync.state
         event: {
             const next = todayModel.next >= 0 ? todayModel.events[todayModel.next] : null;
             return next ? `${Qt.formatTime(next.start, "HH:mm")} ${next.title}` : "";
@@ -78,6 +78,13 @@ PlasmoidItem {
         path: wrapUpModel.journalDir
     }
 
+    Sync {
+        id: phoneSync
+
+        phone: true
+        path: todayModel.phoneDir
+    }
+
     // Today's events from the KDE calendar, for the today column and the badge.
     TodayModel {
         id: todayModel
@@ -91,6 +98,7 @@ PlasmoidItem {
 
         // The panel shows wrap-up's day in the today column too, so its blocks are that day's.
         blocks: todayModel.activity
+        phoneBlocks: todayModel.phoneActivity
         events: todayModel.shownEvents
         projects: projectModel.cards.map(card => card.name)
     }

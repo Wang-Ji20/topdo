@@ -4,6 +4,7 @@
 #include "calendar.h"
 
 #include <QDateTime>
+#include <QFileSystemWatcher>
 #include <QObject>
 #include <QQmlEngine>
 #include <QTimer>
@@ -64,6 +65,12 @@ class TodayModel : public QObject {
     Q_PROPERTY(QVariantList sessions READ sessions WRITE setSessions NOTIFY changed)
     // The seconds at the computer today, all apps together.
     Q_PROPERTY(qint64 activeSeconds READ activeSeconds NOTIFY changed)
+    // Folder holding synced phone/YYYY-MM-DD.txt files on the desktop; empty on Android.
+    Q_PROPERTY(QString phoneDir READ phoneDir WRITE setPhoneDir NOTIFY changed)
+    // The shown day's synced phone blocks, app times and total seconds (desktop only).
+    Q_PROPERTY(QVariantList phoneActivity READ phoneActivity NOTIFY changed)
+    Q_PROPERTY(QVariantList phoneApps READ phoneApps NOTIFY changed)
+    Q_PROPERTY(qint64 phoneSeconds READ phoneSeconds NOTIFY changed)
 
   public:
     explicit TodayModel(QObject *parent = nullptr);
@@ -86,6 +93,11 @@ class TodayModel : public QObject {
     [[nodiscard]] QVariantList activity() const;
     [[nodiscard]] QVariantList apps() const;
     [[nodiscard]] qint64 activeSeconds() const;
+    [[nodiscard]] QString phoneDir() const { return m_phoneDir; }
+    void setPhoneDir(const QString &dir);
+    [[nodiscard]] QVariantList phoneActivity() const;
+    [[nodiscard]] QVariantList phoneApps() const;
+    [[nodiscard]] qint64 phoneSeconds() const;
     [[nodiscard]] QVariantList sessions() const { return m_sessions; }
     void setSessions(const QVariantList &sessions);
 
@@ -103,6 +115,8 @@ class TodayModel : public QObject {
     void loadShown();
     [[nodiscard]] QVariantMap firstLater() const;
     void fetchActivity();
+    void loadPhoneActivity();
+    void watchPhone();
     void tick();
     void summarise();
 
@@ -111,6 +125,11 @@ class TodayModel : public QObject {
     QList<ActivityBlock> m_blocks;
     QList<AppTime> m_apps;
     QStringList m_appOrder; // appsInOrder() of m_blocks
+    QString m_phoneDir;
+    QFileSystemWatcher m_phoneWatcher;
+    QList<ActivityBlock> m_phoneBlocks;
+    QList<AppTime> m_phoneApps;
+    QStringList m_phoneAppOrder;
     QTimer m_clock;
     QDateTime m_now;
     QList<Event> m_events;

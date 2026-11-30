@@ -17,10 +17,12 @@ namespace topdo {
 // Where the journal syncs: the server, its token, the journal's folder on this device, and the
 // folder of the last agreed versions (each day's under journal/ in it).
 struct JournalSyncSettings {
-    QUrl server;
-    QString token;
-    QString journalDir;
-    QString stateDir;
+    QUrl server = {};
+    QString token = {};
+    QString journalDir = {};
+    QString stateDir = {};
+    QString prefix = QStringLiteral("journal");
+    QString extension = QStringLiteral(".md");
 };
 
 // Syncs the journal, one file a day, as docs/design/wrapup.md, "Sync" describes: it asks the

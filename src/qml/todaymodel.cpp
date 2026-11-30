@@ -1,5 +1,8 @@
 #include "todaymodel.h"
+#include "store.h"
 
+#include <QFile>
+#include <QFileInfo>
 #include <QLocale>
 
 #include <chrono>
@@ -96,13 +99,25 @@ QVariantMap appMap(const AppTime &time, int colour) {
 } // namespace
 
 TodayModel::TodayModel(QObject *parent)
-    : QObject(parent), m_now(QDateTime::currentDateTime()), m_shown(m_now.date()) {
+    : QObject(parent),
+#ifndef Q_OS_ANDROID
+      m_phoneDir(defaultPhoneDir()),
+#endif
+      m_now(QDateTime::currentDateTime()),
+      m_shown(m_now.date()) {
     connect(&m_calendar, &Calendar::changed, this, &TodayModel::reload);
     connect(&m_activity, &ActivitySource::changed, this, &TodayModel::summarise);
     connect(&m_clock, &QTimer::timeout, this, &TodayModel::tick);
+    connect(&m_phoneWatcher,
+            &QFileSystemWatcher::directoryChanged,
+            this,
+            &TodayModel::loadPhoneActivity);
+    connect(
+        &m_phoneWatcher, &QFileSystemWatcher::fileChanged, this, &TodayModel::loadPhoneActivity);
     m_clock.start(ClockInterval);
     reload();
     fetchActivity();
+    loadPhoneActivity();
 }
 
 QVariantList TodayModel::events() const { return eventMaps(m_events); }
@@ -120,7 +135,9 @@ void TodayModel::setSessions(const QVariantList &sessions) {
 }
 
 QVariantList TodayModel::stretches() const {
-    QList<Busy> busy = busyParts(m_shownEvents, m_blocks, m_shown, m_now);
+    QList<ActivityBlock> allBlocks = m_blocks;
+    allBlocks.append(m_phoneBlocks);
+    QList<Busy> busy = busyParts(m_shownEvents, allBlocks, m_shown, m_now);
     for (const QVariant &session : m_sessions) {
         const QVariantMap piece = session.toMap();
         constexpr double MinutesPerHour = 60;
@@ -183,6 +200,7 @@ void TodayModel::showDay(const QString &key) {
     m_shown = day;
     loadShown();
     fetchActivity();
+    loadPhoneActivity();
     Q_EMIT changed();
 }
 
@@ -212,6 +230,68 @@ qint64 TodayModel::activeSeconds() const {
         total += time.seconds;
     }
     return total;
+}
+
+void TodayModel::setPhoneDir(const QString &dir) {
+    if (dir == m_phoneDir) {
+        return;
+    }
+    m_phoneDir = dir;
+    loadPhoneActivity();
+}
+
+QVariantList TodayModel::phoneActivity() const {
+    QVariantList blocks;
+    for (const ActivityBlock &block : m_phoneBlocks) {
+        blocks.append(blockMap(block, static_cast<int>(m_phoneAppOrder.indexOf(block.app))));
+    }
+    return blocks;
+}
+
+QVariantList TodayModel::phoneApps() const {
+    QVariantList apps;
+    for (const AppTime &time : m_phoneApps) {
+        apps.append(appMap(time, static_cast<int>(m_phoneAppOrder.indexOf(time.app))));
+    }
+    return apps;
+}
+
+qint64 TodayModel::phoneSeconds() const {
+    qint64 total = 0;
+    for (const AppTime &time : m_phoneApps) {
+        total += time.seconds;
+    }
+    return total;
+}
+
+void TodayModel::watchPhone() {
+    if (m_phoneDir.isEmpty()) {
+        return;
+    }
+    if (!m_phoneWatcher.directories().contains(m_phoneDir) && QFileInfo::exists(m_phoneDir)) {
+        m_phoneWatcher.addPath(m_phoneDir);
+    }
+    const QString file = phoneFilePath(m_phoneDir, m_shown);
+    if (!m_phoneWatcher.files().contains(file) && QFileInfo::exists(file)) {
+        m_phoneWatcher.addPath(file);
+    }
+}
+
+void TodayModel::loadPhoneActivity() {
+    watchPhone();
+    m_phoneBlocks.clear();
+    m_phoneApps.clear();
+    m_phoneAppOrder.clear();
+    if (!m_phoneDir.isEmpty() && m_shown <= m_now.date()) {
+        QFile file(phoneFilePath(m_phoneDir, m_shown));
+        if (file.open(QIODevice::ReadOnly)) {
+            const QList<Span> spans = parsePhoneDay(QString::fromUtf8(file.readAll()), m_shown);
+            m_phoneBlocks = activityBlocks(spans, m_shown);
+            m_phoneApps = appTimes(spans, m_shown);
+            m_phoneAppOrder = appsInOrder(m_phoneBlocks);
+        }
+    }
+    Q_EMIT changed();
 }
 
 int TodayModel::near() const {
