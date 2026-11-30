@@ -29,9 +29,20 @@ QString configuredTheme(const QString &configFile);
 // docs/design/sync.md.
 QString configuredSyncServer(const QString &configFile);
 
+// The waking day covered by wrap-up, in minutes since midnight. Default 08:00 to 23:00.
+struct DayWindow {
+    int start = 8 * 60;
+    int end = 23 * 60;
+
+    friend bool operator==(const DayWindow &, const DayWindow &) = default;
+};
+
 // When the badge starts offering the evening wrap-up: the `wrapup` key, HH:MM; 22:00 if there is
 // none or it isn't a time. See docs/design/wrapup.md, "The config file".
 QTime configuredWrapUpTime(const QString &configFile);
+
+// The waking day for wrap-up: the `day` key, HH:MM-HH:MM; 08:00-23:00 if missing or invalid.
+DayWindow configuredDayWindow(const QString &configFile);
 
 // Wrap-up's areas, in their order: the `areas` key, words split at spaces; the six defaults if
 // there is none.
@@ -78,6 +89,11 @@ std::expected<void, QString> saveReviewDate(const QString &path, QDate day);
 // ~/.local/state/topdo/wrapup: the last day wrapped up, on this computer only, one "YYYY-MM-DD"
 // line, read and written with loadReviewDate() and saveReviewDate(). See docs/design/wrapup.md.
 QString defaultWrapUpFile();
+
+// ~/.local/state/topdo/phone: synced daily phone activity files, "YYYY-MM-DD.txt". See
+// docs/design/phone.md, "Syncing phone activity to the desktop".
+QString defaultPhoneDir();
+QString phoneFilePath(const QString &phoneDir, QDate day);
 
 // The todo file in a todo folder.
 QString todoFilePath(const QString &dir);

@@ -62,6 +62,12 @@ std::expected<QList<Span>, QString> parseReply(const QByteArray &reply);
 // docs/design/phone.md, "Activity".
 QList<Span> usageSpans(const QString &rows, const QDateTime &now);
 
+// The synced daily phone file format ("HH:MM-HH:MM <app>\n"): spans clamped to `day`, dropping
+// spans shorter than 30 seconds and merging adjacent spans of the same app within a minute.
+// See docs/design/phone.md, "Syncing phone activity to the desktop".
+QString renderPhoneDay(const QList<Span> &spans, QDate day);
+QList<Span> parsePhoneDay(const QString &text, QDate day);
+
 // The last dot-separated part of an app id, capitalised: "org.kde.konsole" is "Konsole". A last
 // part "app" says nothing, so the one before it counts: "org.kde.kdeconnect.app" is "Kdeconnect".
 QString appName(const QString &app);

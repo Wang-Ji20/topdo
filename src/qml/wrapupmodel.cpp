@@ -25,6 +25,8 @@ QString kindName(WrapUpPiece::Kind kind) {
     switch (kind) {
     case WrapUpPiece::Kind::Active:
         return QStringLiteral("active");
+    case WrapUpPiece::Kind::Phone:
+        return QStringLiteral("phone");
     case WrapUpPiece::Kind::Away:
         return QStringLiteral("away");
     case WrapUpPiece::Kind::Session:
@@ -235,7 +237,18 @@ void WrapUpModel::watch() {
 
 void WrapUpModel::refresh() {
     m_sessionPieces = sessionPieces(m_sessions, m_now);
-    m_pieces = wrapUpPieces(m_blocks, m_sessionPieces, m_shown, until(), m_cuts);
+    const DayWindow window = configuredDayWindow(m_configFile);
+    m_pieces = wrapUpPieces({
+        .blocks = m_blocks,
+        .phoneBlocks = {},
+        .sessions = m_sessionPieces,
+        .events = {},
+        .day = m_shown,
+        .until = until(),
+        .dayStart = window.start,
+        .dayEnd = window.end,
+        .cuts = m_cuts,
+    });
     Q_EMIT changed();
 }
 

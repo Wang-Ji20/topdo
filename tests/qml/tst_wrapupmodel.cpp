@@ -62,10 +62,11 @@ struct Fixture {
     WrapUpModel model;
 };
 
-// A day at the computer from 9 to 11, away until 12, and at it again until 12:30.
+// A day at the computer from 9 to 11 (overlapping Edge and VSCode), away until 12, and Okular
+// until 12:30. Waking day 08:00-23:00 adds away 8-9 and 12:30-23.
 QVariantList aDay() {
     return {
-        block("Edge", at(28, 9), at(28, 10)),
+        block("Edge", at(28, 9), at(28, 10, 15)),
         block("VSCode", at(28, 10), at(28, 11)),
         block("Okular", at(28, 12), at(28, 12, 30)),
     };
@@ -127,22 +128,22 @@ class TestWrapUpModel : public QObject {
     void sortingAPieceWritesASession() {
         Fixture fixture;
         fixture.model.setBlocks(aDay());
-        QCOMPARE(fixture.model.pieces().size(), 4); // 9-11, away 11-12, 12-12:30, away to 23
+        QCOMPARE(fixture.model.pieces().size(), 5); // away 8-9, 9-11, away 11-12, 12-12:30, away 23
 
-        QVERIFY(fixture.model.sort({0}, 0));
-        QVERIFY(fixture.model.sort({1}, 2));
+        QVERIFY(fixture.model.sort({1}, 0));
+        QVERIFY(fixture.model.sort({2}, 2));
 
         QCOMPARE(fixture.time(),
                  QString("2026-11-28 09:00-11:00 +AidWalk\n2026-11-28 11:00-12:00 @body\n"));
-        QCOMPARE(fixture.piece(0).value("kind"), QString("session"));
-        QCOMPARE(fixture.piece(0).value("tray"), QString("AidWalk"));
-        QCOMPARE(fixture.piece(1).value("area"), true);
+        QCOMPARE(fixture.piece(1).value("kind"), QString("session"));
+        QCOMPARE(fixture.piece(1).value("tray"), QString("AidWalk"));
+        QCOMPARE(fixture.piece(2).value("area"), true);
         QCOMPARE(fixture.model.sortedMinutes(), 180);
-        QCOMPARE(fixture.model.dayMinutes(), 14 * 60);
+        QCOMPARE(fixture.model.dayMinutes(), 15 * 60);
         QCOMPARE(fixture.model.longest().value("name"), QString("AidWalk"));
         const QVariantMap aidWalk = fixture.model.trays().at(0).toMap();
         QCOMPARE(aidWalk.value("minutes"), 120);
-        QCOMPARE(aidWalk.value("fill").toDouble(), 120.0 / (14 * 60));
+        QCOMPARE(aidWalk.value("fill").toDouble(), 120.0 / (15 * 60));
         QCOMPARE(fixture.model.trays().at(1).toMap().value("fill").toDouble(), 0.0);
     }
 
@@ -150,7 +151,7 @@ class TestWrapUpModel : public QObject {
         Fixture fixture;
         fixture.model.setBlocks(aDay());
 
-        QVERIFY(fixture.model.sort({1, 2}, 4));
+        QVERIFY(fixture.model.sort({2, 3}, 4));
 
         QCOMPARE(fixture.time(),
                  QString("2026-11-28 11:00-12:00 @drift\n2026-11-28 12:00-12:30 @drift\n"));
@@ -162,7 +163,7 @@ class TestWrapUpModel : public QObject {
         Fixture fixture("2026-11-28 09:00-11:00 +AidWalk reading\n");
         fixture.model.setBlocks(aDay());
 
-        QVERIFY(fixture.model.sort({0}, 3));
+        QVERIFY(fixture.model.sort({1}, 3));
 
         QCOMPARE(fixture.time(), QString("2026-11-28 09:00-11:00 @rest reading\n"));
         QVERIFY(fixture.model.undo());
@@ -173,8 +174,8 @@ class TestWrapUpModel : public QObject {
         Fixture fixture("2026-11-28 07:00-08:00 +topdo\n2026-11-28 09:00-11:00 +AidWalk\n");
         fixture.model.setBlocks(aDay());
 
-        QVERIFY(fixture.model.unsort(1));
-        QVERIFY(!fixture.model.unsort(1)); // now an active piece: nothing to remove
+        QVERIFY(fixture.model.unsort(2));
+        QVERIFY(!fixture.model.unsort(2)); // now an active piece: nothing to remove
 
         QCOMPARE(fixture.time(), QString("2026-11-28 07:00-08:00 +topdo\n"));
         QVERIFY(fixture.model.undo());
@@ -187,11 +188,11 @@ class TestWrapUpModel : public QObject {
         Fixture fixture;
         fixture.model.setBlocks(aDay());
 
-        fixture.model.split(0);
+        fixture.model.split(1);
 
-        QCOMPARE(fixture.piece(0).value("end"), 10 * 60);
-        QCOMPARE(fixture.piece(1).value("start"), 10 * 60);
-        QCOMPARE(fixture.piece(1).value("apps"), QStringList{"VSCode"});
+        QCOMPARE(fixture.piece(1).value("end"), 10 * 60);
+        QCOMPARE(fixture.piece(2).value("start"), 10 * 60);
+        QCOMPARE(fixture.piece(2).value("apps"), (QStringList{"Edge", "VSCode"}));
     }
 
     void sumsCompareWithTheWeekBefore() {
@@ -213,7 +214,7 @@ class TestWrapUpModel : public QObject {
 
         writeFile(fixture.timePath, "2026-11-28 09:00-11:00 +topdo\n");
 
-        QTRY_COMPARE(fixture.piece(0).value("tray"), QString("topdo"));
+        QTRY_COMPARE(fixture.piece(1).value("tray"), QString("topdo"));
     }
 
     void theJournalOffersTheDaysQuestion() {

@@ -143,10 +143,11 @@ QList<Slot> slotsOf(const QList<Span> &spans, QDate day) {
     return daySlots;
 }
 
-// A block while it grows: the slot it ends in and the time per window title.
+// A block while it grows: the slot it ends in, its dominant short title and the time per title.
 struct Growing {
     ActivityBlock block;
     qint64 lastSlot = 0;
+    QString dominantTitle;
     QMap<QString, qint64> titles;
 };
 
@@ -316,6 +317,97 @@ QList<Span> usageSpans(const QString &rows, const QDateTime &now) {
     return spans;
 }
 
+namespace {
+
+constexpr qint64 MinPhoneSpanSeconds = 30;
+constexpr qint64 PhoneMergeGapSeconds = 60;
+constexpr int MinutesPerDay = 24 * 60;
+
+QString formatMinute(int minute) {
+    if (minute >= MinutesPerDay) {
+        return QStringLiteral("24:00");
+    }
+    const QTime time = QTime(0, 0).addSecs(minute * 60LL);
+    return time.toString(QStringLiteral("HH:mm"));
+}
+
+std::optional<int> parseMinute(const QString &text) {
+    if (text == u"24:00") {
+        return MinutesPerDay;
+    }
+    const QTime time = QTime::fromString(text, QStringLiteral("HH:mm"));
+    if (!time.isValid()) {
+        return std::nullopt;
+    }
+    return (time.hour() * 60) + time.minute();
+}
+
+} // namespace
+
+QString renderPhoneDay(const QList<Span> &spans, QDate day) {
+    const QDateTime from = dayStart(day);
+    const QDateTime to = dayStart(day.addDays(1));
+    QList<Span> clamped;
+    for (const Span &span : spans) {
+        const QDateTime start = std::max(span.start, from);
+        const QDateTime end = std::min(span.end, to);
+        const QString app = span.app.simplified();
+        if (start < end && !app.isEmpty()) {
+            clamped.append({.start = start, .end = end, .app = app, .title = {}});
+        }
+    }
+    std::ranges::stable_sort(clamped, {}, &Span::start);
+    QList<Span> merged;
+    for (const Span &span : clamped) {
+        if (!merged.isEmpty() && merged.last().app == span.app &&
+            merged.last().end.secsTo(span.start) <= PhoneMergeGapSeconds) {
+            merged.last().end = std::max(merged.last().end, span.end);
+            continue;
+        }
+        merged.append(span);
+    }
+    QString out;
+    for (const Span &span : merged) {
+        if (span.start.secsTo(span.end) < MinPhoneSpanSeconds) {
+            continue;
+        }
+        const int startMin = static_cast<int>(from.secsTo(span.start) / 60);
+        const int endMin =
+            std::max(startMin + 1, static_cast<int>((from.secsTo(span.end) + 30) / 60));
+        out += formatMinute(startMin) + u'-' + formatMinute(std::min(endMin, MinutesPerDay)) +
+               u' ' + span.app + u'\n';
+    }
+    return out;
+}
+
+QList<Span> parsePhoneDay(const QString &text, QDate day) {
+    const QDateTime midnight = dayStart(day);
+    QList<Span> spans;
+    for (const QString &line : text.split(u'\n', Qt::SkipEmptyParts)) {
+        const qsizetype space = line.indexOf(u' ');
+        if (space <= 0) {
+            continue;
+        }
+        const QStringList range = line.left(space).split(u'-');
+        const QString app = line.mid(space + 1).trimmed();
+        if (range.size() != 2 || app.isEmpty()) {
+            continue;
+        }
+        const std::optional<int> start = parseMinute(range.at(0));
+        const std::optional<int> end = parseMinute(range.at(1));
+        if (!start || !end || *start >= *end) {
+            continue;
+        }
+        spans.append({
+            .start = midnight.addSecs(*start * 60LL),
+            .end = midnight.addSecs(*end * 60LL),
+            .app = app,
+            .title = {},
+        });
+    }
+    return spans;
+}
+
 QString appName(const QString &app) {
     const QStringList parts = app.split(u'.');
     const bool generic = parts.size() > 1 && parts.last() == u"app";
@@ -341,12 +433,20 @@ QList<ActivityBlock> activityBlocks(const QList<Span> &spans, QDate day) {
         }
         for (const QString &app : slotApps(slot)) {
             const qint64 active = std::min(slot.apps.value(app), SlotSeconds);
+            const QString slotTitle = shortTitle(most(slot.titles.value(app)));
             const auto open = latest.constFind(app);
-            if (open != latest.cend() && growing.at(*open).lastSlot == i - 1) {
+            const bool sameTitle =
+                open != latest.cend() &&
+                (slotTitle.isEmpty() || growing.at(*open).dominantTitle.isEmpty() ||
+                 slotTitle == growing.at(*open).dominantTitle);
+            if (open != latest.cend() && growing.at(*open).lastSlot == i - 1 && sameTitle) {
                 Growing &current = growing[*open];
                 current.block.end = slot.last;
                 current.block.activeSeconds += active;
                 current.lastSlot = i;
+                if (current.dominantTitle.isEmpty()) {
+                    current.dominantTitle = slotTitle;
+                }
                 addTitles(current.titles, slot.titles.value(app));
                 continue;
             }
@@ -363,6 +463,7 @@ QList<ActivityBlock> activityBlocks(const QList<Span> &spans, QDate day) {
                         .shared = false,
                     },
                 .lastSlot = i,
+                .dominantTitle = slotTitle,
                 .titles = slot.titles.value(app),
             });
         }

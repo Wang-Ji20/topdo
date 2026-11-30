@@ -63,6 +63,37 @@ QTime configuredWrapUpTime(const QString &configFile) {
 
 namespace {
 
+std::optional<int> parseClockMinute(const QString &text) {
+    const QString trimmed = text.trimmed();
+    if (trimmed == u"24:00") {
+        return 24 * 60;
+    }
+    const QTime time = QTime::fromString(trimmed, u"HH:mm");
+    if (!time.isValid()) {
+        return std::nullopt;
+    }
+    return (time.hour() * 60) + time.minute();
+}
+
+} // namespace
+
+DayWindow configuredDayWindow(const QString &configFile) {
+    const QSettings settings(configFile, QSettings::IniFormat);
+    const QString raw = settings.value("day").toString().trimmed();
+    const QStringList parts = raw.split(u'-');
+    if (parts.size() != 2) {
+        return {};
+    }
+    const std::optional<int> start = parseClockMinute(parts.at(0));
+    const std::optional<int> end = parseClockMinute(parts.at(1));
+    if (!start || !end || *start >= *end) {
+        return {};
+    }
+    return {.start = *start, .end = *end};
+}
+
+namespace {
+
 // A value as written: QSettings splits one at its commas into a list, which a question may have.
 QString textOf(const QSettings &settings, const QString &key) {
     const QVariant value = settings.value(key);
@@ -159,6 +190,16 @@ QString defaultWrapUpFile() {
     const QString stateHome =
         QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation);
     return stateHome + u"/topdo/wrapup";
+}
+
+QString defaultPhoneDir() {
+    const QString stateHome =
+        QStandardPaths::writableLocation(QStandardPaths::GenericStateLocation);
+    return stateHome + u"/topdo/phone";
+}
+
+QString phoneFilePath(const QString &phoneDir, QDate day) {
+    return phoneDir + u'/' + day.toString(Qt::ISODate) + u".txt";
 }
 
 std::optional<QDate> loadReviewDate(const QString &path) {

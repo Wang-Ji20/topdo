@@ -432,6 +432,37 @@ class TestActivity : public QObject {
             }
         }
     }
+
+    void splitsSameAppWhenDominantTitleChanges() {
+        const QList<Span> spans{
+            span("microsoft-edge", "CVPR2027 - Overleaf", at(9, 0), 30),
+            span("microsoft-edge", "Bilibili - Edge", at(9, 30), 30),
+        };
+        const QList<ActivityBlock> blocks = topdo::activityBlocks(spans, testDay());
+        QCOMPARE(blocks.size(), 2);
+        QCOMPARE(blocks.at(0).title, QString("CVPR2027"));
+        QCOMPARE(blocks.at(0).end, at(9, 30));
+        QCOMPARE(blocks.at(1).title, QString("Bilibili"));
+        QCOMPARE(blocks.at(1).start, at(9, 30));
+    }
+
+    void rendersAndParsesPhoneDay() {
+        const QList<Span> spans{
+            span("WeChat", {}, at(8, 15), 10),
+            {.start = at(8, 25, 30), .end = at(8, 32), .app = "WeChat", .title = {}},
+            {.start = at(9, 0), .end = at(9, 0).addSecs(15), .app = "Clock", .title = {}}, // < 30s
+            span("Bilibili", {}, at(12, 10), 35),
+        };
+        const QString text = topdo::renderPhoneDay(spans, testDay());
+        QCOMPARE(text, QStringLiteral("08:15-08:32 WeChat\n12:10-12:45 Bilibili\n"));
+        const QList<Span> parsed = topdo::parsePhoneDay(text, testDay());
+        QCOMPARE(parsed.size(), 2);
+        QCOMPARE(parsed.at(0).start, at(8, 15));
+        QCOMPARE(parsed.at(0).end, at(8, 32));
+        QCOMPARE(parsed.at(0).app, QString("WeChat"));
+        QCOMPARE(parsed.at(1).app, QString("Bilibili"));
+        QCOMPARE(topdo::renderPhoneDay(parsed, testDay()), text);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestActivity)

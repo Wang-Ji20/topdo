@@ -129,11 +129,12 @@ Item {
         function test_sortsWithTheTraysKeys() {
             keyClick(Qt.Key_U, Qt.ControlModifier);
             verify(wrapUp() !== null);
-            compare(wrapUpModel.pieces.length, 4, "9-11, away to 12, 12-12:30, away to 23");
-            keyClick(Qt.Key_1); // the first piece into AidWalk
+            compare(wrapUpModel.pieces.length, 5, "away 8-9, 9-11, away to 12, 12-12:30, away to 23");
+            keyClick(Qt.Key_Down); // move to 9-11
+            keyClick(Qt.Key_1); // into AidWalk
             const aidWalk = findChild(panel, "tray-AidWalk");
             compare(aidWalk.minutes, 120);
-            compare(aidWalk.fill, 120 / (14 * 60), "two hours of the day's fourteen");
+            compare(aidWalk.fill, 120 / (15 * 60), "two hours of the day's fifteen");
             keyClick(Qt.Key_Down, Qt.ShiftModifier); // the next two pieces
             keyClick(Qt.Key_A); // into the first area
             compare(Fixture.read(wrapUpModel.timePath), "2026-11-28 09:00-11:00 +AidWalk\n2026-11-28 11:00-12:00 @chores\n2026-11-28 12:00-12:30 @chores\n");
@@ -153,9 +154,10 @@ Item {
 
         function test_writesTheJournalAndEndsTheDay() {
             keyClick(Qt.Key_U, Qt.ControlModifier);
+            keyClick(Qt.Key_Down); // 9-11
             keyClick(Qt.Key_1);
             keyClick(Qt.Key_Tab); // look
-            compare(findChild(panel, "sortedShare").text, "2 h 00 of 14 h 00 sorted");
+            compare(findChild(panel, "sortedShare").text, "2 h 00 of 15 h 00 sorted");
             keyClick(Qt.Key_Tab); // write
             const journal = findChild(panel, "journal");
             verify(journal.activeFocus);

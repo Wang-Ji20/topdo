@@ -302,6 +302,21 @@ class TestStore : public QObject {
 
         QCOMPARE(topdo::configuredWrapUpTime(configFile), QTime(22, 0));
     }
+
+    void readsTheDayWindowFromTheConfig() {
+        const QTemporaryDir temporary;
+        const QString missing = temporary.filePath("missing.conf");
+        const QString custom = temporary.filePath("custom.conf");
+        const QString invalid = temporary.filePath("invalid.conf");
+
+        QCOMPARE(topdo::configuredDayWindow(missing), (topdo::DayWindow{8 * 60, 23 * 60}));
+
+        writeFile(custom, "day=07:30-22:30\n");
+        QCOMPARE(topdo::configuredDayWindow(custom), (topdo::DayWindow{450, 1350}));
+
+        writeFile(invalid, "day=23:00-08:00\n"); // invalid: start >= end
+        QCOMPARE(topdo::configuredDayWindow(invalid), (topdo::DayWindow{8 * 60, 23 * 60}));
+    }
 };
 
 QTEST_GUILESS_MAIN(TestStore)

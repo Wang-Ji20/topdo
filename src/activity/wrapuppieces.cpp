@@ -49,67 +49,79 @@ QList<DayBlock> dayBlocks(const QList<ActivityBlock> &blocks, QDate day) {
     return found;
 }
 
-// Neighbouring blocks merged.
-QList<WrapUpPiece> activeRuns(const QList<DayBlock> &blocks) {
-    QList<WrapUpPiece> runs;
+// Overlapping blocks merged; abutting blocks stay separate so switching apps starts a new piece.
+QList<Stretch> overlappingRuns(const QList<DayBlock> &blocks) {
+    QList<Stretch> runs;
     for (const DayBlock &each : blocks) {
-        if (runs.isEmpty() || each.stretch.start > runs.last().end) {
-            runs.append(pieceOf(each.stretch.start, each.stretch.end, WrapUpPiece::Kind::Active));
+        if (runs.isEmpty() || each.stretch.start >= runs.last().end) {
+            runs.append(each.stretch);
+            continue;
         }
         runs.last().end = std::max(runs.last().end, each.stretch.end);
     }
     return runs;
 }
 
-// The gaps of at least AwayMinutes after the first run, up to `until`.
-QList<WrapUpPiece> awayRuns(const QList<WrapUpPiece> &runs, int until) {
-    QList<WrapUpPiece> away;
-    for (qsizetype i = 0; i < runs.size(); ++i) {
-        const int from = runs.at(i).end;
-        const int to = i + 1 < runs.size() ? runs.at(i + 1).start : until;
-        if (to - from >= AwayMinutes) {
-            away.append(pieceOf(from, to, WrapUpPiece::Kind::Away));
-        }
-    }
-    return away;
-}
-
-// A stretch without the sessions' time, cut at `cuts`.
-QList<Stretch> leftOf(Stretch stretch, const QList<Stretch> &sessions, const QList<int> &cuts) {
+// A stretch with `taken` removed from it.
+QList<Stretch> subtract(Stretch stretch, const QList<Stretch> &taken) {
     QList<Stretch> left{stretch};
-    for (const Stretch &session : sessions) {
+    for (const Stretch &hole : taken) {
         QList<Stretch> next;
         for (const Stretch &part : left) {
-            if (session.end <= part.start || session.start >= part.end) {
+            if (hole.end <= part.start || hole.start >= part.end) {
                 next.append(part);
                 continue;
             }
-            if (session.start > part.start) {
-                next.append({.start = part.start, .end = session.start});
+            if (hole.start > part.start) {
+                next.append({.start = part.start, .end = hole.start});
             }
-            if (session.end < part.end) {
-                next.append({.start = session.end, .end = part.end});
+            if (hole.end < part.end) {
+                next.append({.start = hole.end, .end = part.end});
             }
         }
         left = next;
     }
-    QList<Stretch> cut;
-    for (const Stretch &part : left) {
+    return left;
+}
+
+// Cuts each stretch at every sorted minute inside it.
+QList<Stretch> splitAt(const QList<Stretch> &stretches, const QList<int> &cuts) {
+    QList<Stretch> result;
+    for (const Stretch &part : stretches) {
         int from = part.start;
         for (const int at : cuts) {
             if (at > from && at < part.end) {
-                cut.append({.start = from, .end = at});
+                result.append({.start = from, .end = at});
                 from = at;
             }
         }
-        cut.append({.start = from, .end = part.end});
+        result.append({.start = from, .end = part.end});
     }
-    return cut;
+    return result;
+}
+
+// All sorted cut points: explicit cuts plus timed calendar event edges.
+QList<int> allCuts(const WrapUpInput &input) {
+    QList<int> cuts = input.cuts;
+    for (const EventSpan &event : input.events) {
+        const int start = std::clamp(event.start, 0, MinutesPerDay);
+        const int end = std::clamp(event.end, 0, MinutesPerDay);
+        if (start < end) {
+            cuts.append(start);
+            cuts.append(end);
+        }
+    }
+    std::ranges::sort(cuts);
+    cuts.erase(std::ranges::unique(cuts).begin(), cuts.end());
+    return cuts;
 }
 
 // A part of a run, with the apps of the blocks in it in order, the title of the one with the most
 // time in it, and where blocks start inside it.
-WrapUpPiece partOf(WrapUpPiece::Kind kind, Stretch part, const QList<DayBlock> &blocks) {
+WrapUpPiece partOf(WrapUpPiece::Kind kind,
+                   Stretch part,
+                   const QList<DayBlock> &blocks,
+                   const QList<DayBlock> &phoneBlocks) {
     WrapUpPiece piece = pieceOf(part.start, part.end, kind);
     int most = 0;
     for (const DayBlock &each : blocks) {
@@ -130,41 +142,91 @@ WrapUpPiece partOf(WrapUpPiece::Kind kind, Stretch part, const QList<DayBlock> &
             piece.blockStarts.append(start);
         }
     }
+    if (kind == WrapUpPiece::Kind::Active) {
+        for (const DayBlock &each : phoneBlocks) {
+            const int inside =
+                std::min(each.stretch.end, part.end) - std::max(each.stretch.start, part.start);
+            if (inside > 0 && !piece.phoneApps.contains(each.block->app)) {
+                piece.phoneApps.append(each.block->app);
+            }
+        }
+    }
     return piece;
 }
 
 } // namespace
 
-QList<WrapUpPiece> wrapUpPieces(const QList<ActivityBlock> &blocks,
-                                const QList<Piece> &pieces,
-                                QDate day,
-                                int until,
-                                const QList<int> &cuts) {
+QList<WrapUpPiece> wrapUpPieces(const WrapUpInput &input) {
     QList<WrapUpPiece> result;
-    QList<Stretch> sessions;
-    for (const Piece &piece : pieces) {
-        if (piece.date == day) {
-            sessions.append({.start = piece.start, .end = piece.end});
+    QList<Stretch> occupied;
+    for (const Piece &piece : input.sessions) {
+        if (piece.date == input.day) {
+            occupied.append({.start = piece.start, .end = piece.end});
             WrapUpPiece sorted = pieceOf(piece.start, piece.end, WrapUpPiece::Kind::Session);
             sorted.session = piece.session;
             result.append(sorted);
         }
     }
-    QList<int> sortedCuts = cuts;
-    std::ranges::sort(sortedCuts);
-    const QList<DayBlock> ofTheDay = dayBlocks(blocks, day);
-    const QList<WrapUpPiece> active = activeRuns(ofTheDay);
-    const QList<WrapUpPiece> runs = active + awayRuns(active, until);
-    for (const WrapUpPiece &run : runs) {
-        for (const Stretch &part :
-             leftOf({.start = run.start, .end = run.end}, sessions, sortedCuts)) {
+    const QList<int> cuts = allCuts(input);
+    const QList<DayBlock> pcBlocks = dayBlocks(input.blocks, input.day);
+    const QList<DayBlock> phoneBlocks = dayBlocks(input.phoneBlocks, input.day);
+
+    // 1. PC active pieces (outside sessions).
+    QList<Stretch> pcOccupied;
+    for (const Stretch &run : overlappingRuns(pcBlocks)) {
+        for (const Stretch &part : splitAt(subtract(run, occupied), cuts)) {
             if (part.end - part.start >= ShortestPiece) {
-                result.append(partOf(run.kind, part, ofTheDay));
+                result.append(partOf(WrapUpPiece::Kind::Active, part, pcBlocks, phoneBlocks));
+                pcOccupied.append(part);
             }
         }
     }
+    occupied.append(pcOccupied);
+
+    // 2. Phone pieces (outside sessions and PC active pieces).
+    QList<Stretch> phoneOccupied;
+    for (const Stretch &run : overlappingRuns(phoneBlocks)) {
+        for (const Stretch &part : splitAt(subtract(run, occupied), cuts)) {
+            if (part.end - part.start >= ShortestPiece) {
+                result.append(partOf(WrapUpPiece::Kind::Phone, part, phoneBlocks, {}));
+                phoneOccupied.append(part);
+            }
+        }
+    }
+    occupied.append(phoneOccupied);
+
+    // 3. Away pieces covering the waking day [dayStart, min(dayEnd, until)].
+    const int from = std::clamp(input.dayStart, 0, MinutesPerDay);
+    const int to = std::clamp(std::min(input.dayEnd, input.until), 0, MinutesPerDay);
+    if (from < to) {
+        for (const Stretch &gap : subtract({.start = from, .end = to}, occupied)) {
+            if (gap.end - gap.start < AwayMinutes) {
+                continue;
+            }
+            for (const Stretch &part : splitAt({gap}, cuts)) {
+                if (part.end - part.start >= ShortestPiece) {
+                    result.append(pieceOf(part.start, part.end, WrapUpPiece::Kind::Away));
+                }
+            }
+        }
+    }
+
     std::ranges::stable_sort(result, {}, &WrapUpPiece::start);
     return result;
+}
+
+std::optional<int> midpointCut(int start, int end) {
+    const int length = end - start;
+    if (length < ShortestPiece * 2) {
+        return std::nullopt;
+    }
+    const int mid = start + (length / 2);
+    const int step = length >= 30 ? 15 : 5;
+    const int snapped = ((mid + (step / 2)) / step) * step;
+    if (snapped - start >= ShortestPiece && end - snapped >= ShortestPiece) {
+        return snapped;
+    }
+    return mid;
 }
 
 } // namespace topdo
