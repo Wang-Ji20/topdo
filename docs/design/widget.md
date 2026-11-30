@@ -116,6 +116,10 @@ overview, then closes the panel.
   filter, and Tab doesn't switch columns.
 - Enter writes date shorthands as dates: `due:fri` becomes the coming
   Friday's date. See [input-line.md](input-line.md).
+- Under the input line, the preview line: while you type a `+project`
+  or `@context` word, the words it can complete to, which Tab writes;
+  otherwise how Enter will read the line, its group and dates. See
+  [completion.md](completion.md).
 - A todo planned for today (format.md, rule 8) shows a small `for today`
   in the accent colour beside its tags; `today` alone is the due label. Ctrl+T plans or unplans the
   highlighted todo.
@@ -212,7 +216,7 @@ Dragging, outliner style:
 | Ctrl+U | wraps up the day, in any column ([wrapup.md](wrapup.md)) |
 | Alt+↑ ↓ ← → | moves the highlighted todo; see "Moving todos" |
 | Ctrl+← → | folds or unfolds; see "Folding" |
-| Tab, Shift+Tab | opens the next or previous column |
+| Tab, Shift+Tab | while suggestions show, completes a `+project` or `@context` word ([completion.md](completion.md)); otherwise opens the next or previous column |
 | ← → | with an empty input, opens the previous or next column; otherwise moves the cursor |
 | ? | with an empty input, shows every key; see "The key sheet" |
 

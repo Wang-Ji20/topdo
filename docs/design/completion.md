@@ -1,6 +1,6 @@
 # The input line: completion and preview
 
-Status: Draft, 2026-11-30. Roadmap milestone 6 (PLAN.md, milestone 10).
+Status: Decided, 2026-11-30. Roadmap milestone 6 (PLAN.md, milestone 10).
 
 Two small helps for the panel's input line ([widget.md](widget.md)):
 
@@ -72,9 +72,7 @@ list, so the same key would do two things depending on a pop-up.
    cursor stands at its end. The sigil alone counts: `+` lists projects.
 2. **Suggestions come from todo.txt:** every `+project` word for `+`,
    every `@context` word for `@`, on open and done todos alike, so a
-   project you haven't touched for a while still completes. For `+`,
-   the projects of `projects.txt` ([project-page.md](project-page.md))
-   count too.
+   project you haven't touched for a while still completes.
 3. **A suggestion starts with what you typed**, case ignored: `+ho`
    suggests `+Holiday` and `+Home`, not `+AidWalk`. No fuzzy matching:
    you can predict the list from the letters you typed.
@@ -104,9 +102,10 @@ list, so the same key would do two things depending on a pop-up.
 ### Preview
 
 9. **The preview shows while the text holds something topdo reads:** a
-   priority `(A) `, a `+project`, an `@context`, or a word with one of the
-   keys `due:`, `t:`, `wait:`, `today:` or `rec:`. Plain words alone show
-   no preview, since it would only repeat them.
+   priority `(A) `, a `+project`, an `@context`, a `rec:` step, or a word
+   with one of the date keys `due:`, `t:`, `wait:` or `today:`, a date or
+   not. Plain words alone show no preview, since it would only repeat
+   them.
 10. **It reads the text as Enter would write it:** shorthands expanded
     ([input-line.md](input-line.md)), then read by the rules of
     [format.md](format.md). In order:
@@ -149,18 +148,23 @@ list, so the same key would do two things depending on a pop-up.
 
 ## How it is built
 
-- `core` gets two pure functions:
-  - `completions(list, word)`: the suggestions for a `+` or `@` word, by
-    rules 2 to 4. `projects.txt`'s names come in as an extra list.
-  - `readInput(text, today)`: what Enter would write, read as a todo.
-    It expands the shorthands, reads the line by format.md, and returns
-    the parts of rule 10 and the date words that aren't dates (rule 11).
-- The QML plugin passes them on from `TodoModel` and `DeadlineModel` as
-  invokables; QML only writes the dates as `Fri 12-04` and draws the
-  row. Which word the cursor stands at is QML's: it knows the cursor.
-- The input line, its keys and the preview line move into one
-  component, `TodoInput.qml`, shared by the todo column, the project
-  column's lists and the phone. The deadline input uses it too.
+- `core/completion.h` holds two pure functions:
+  - `completions(openTexts, otherTexts, word)`: the suggestions for a
+    `+` or `@` word, by rules 2 to 5, from the texts of open todos and
+    of everything else (done todos, deadlines).
+  - `readInput(text, today, group)`: what Enter would write, read as a
+    todo. It expands the shorthands, reads the line by format.md, and
+    returns the parts of rule 10 and the date words that aren't dates
+    (rule 11). `group` is a subtask's parent's group (rule 12).
+- `TodoModel` passes them on as invokables, `completions()` and
+  `preview()`; `DeadlineModel` offers its deadlines' texts for the
+  deadline input's completion, and `preview()` for its date. QML only
+  writes the dates as `Fri 12-04` and draws the row. Which word the
+  cursor stands at is QML's: it knows the cursor.
+- `TodoInput.qml` is the input box with its preview line, and handles
+  the completion keys; it hands every other key to its column. The todo
+  column (and so the project column's lists and the phone) and the
+  deadline input use it.
 - Tests: `core` unit tests and a property test (every suggestion starts
   with the typed word; `readInput` of a written line gives back its
   todo's parts); Qt Quick tests with real Tab presses, as for the other

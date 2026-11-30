@@ -58,4 +58,4 @@ are English too, and one set of names is easy to predict.
 ## Open questions
 
 - Completion of `+projects` and `@contexts`, and a preview of how topdo
-  will read the line: drafted in [completion.md](completion.md).
+  will read the line: decided in [completion.md](completion.md).
