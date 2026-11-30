@@ -273,6 +273,7 @@ FocusScope {
                     model: panel.wrapUp
                     todos: panel.todos
                     day: panel.day
+                    timer: panel.timer
                     onClosed: panel.open(-1)
                 }
 
@@ -432,7 +433,7 @@ FocusScope {
                         return panel.notice;
                     }
                     if (panel.wrappingUp) {
-                        return "↑↓ pick   ⇧↑↓ more   1–9 A–L sort   X split   ⌦ unsort   ⌃Z undo   ⇥ next step   ⇧⇥ back   ⌃↵ done   esc leave";
+                        return "↑↓ pick   ⇧↑↓ more   1–9 A–L sort   X split   C cut   ⌦ unsort   ⌃Z undo   ⇥ next   ⌃↵ done   esc leave";
                     }
                     if (panel.openColumn < 0) {
                         return "← →  pick     1 2 3  open     ↵  open     esc  close";

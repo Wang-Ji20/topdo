@@ -11,12 +11,12 @@ Item {
 
     readonly property date evening: new Date(2026, 10, 28, 23, 0)
 
-    width: 1400
-    height: 900
-
     function folderOf(path: string): string {
         return path.substring(0, path.lastIndexOf("/"));
     }
+
+    width: 1400
+    height: 900
 
     DeadlineModel {
         id: deadlineModel
@@ -50,7 +50,9 @@ Item {
         configFile: "/nonexistent/topdo-test/topdo.conf"
         timePath: "/nonexistent/topdo-test/time.txt"
         blocks: fakeDay.activity
-        projects: projectModel.cards.map(card => card.name)
+        projects: projectModel.cards.map(card => {
+            return card.name;
+        })
     }
 
     FakeDay {
@@ -88,8 +90,6 @@ Item {
     }
 
     TestCase {
-        name: "WrapUp"
-
         function init() {
             todoModel.path = Fixture.write("Paper +AidWalk\nRelease +topdo\n");
             const time = Fixture.write("");
@@ -137,9 +137,25 @@ Item {
             compare(aidWalk.fill, 120 / (15 * 60), "two hours of the day's fifteen");
             keyClick(Qt.Key_Down, Qt.ShiftModifier); // the next two pieces
             keyClick(Qt.Key_A); // into the first area
-            compare(Fixture.read(wrapUpModel.timePath), "2026-11-28 09:00-11:00 +AidWalk\n2026-11-28 11:00-12:00 @chores\n2026-11-28 12:00-12:30 @chores\n");
+            compare(Fixture.read(wrapUpModel.timePath), "2026-11-28 09:00-11:00 +AidWalk\n2026-11-28 11:00-12:30 @chores\n");
             keyClick(Qt.Key_Z, Qt.ControlModifier);
             compare(Fixture.read(wrapUpModel.timePath), "2026-11-28 09:00-11:00 +AidWalk\n");
+        }
+
+        function test_timelineAndCuttingWithXAndC() {
+            keyClick(Qt.Key_U, Qt.ControlModifier);
+            verify(findChild(panel, "wrapUpTimeline") !== null);
+            compare(wrapUpModel.pieces[0].start, 8 * 60);
+            compare(wrapUpModel.pieces[0].end, 9 * 60);
+            keyClick(Qt.Key_X); // halves 08:00-09:00 -> 08:00-08:30 & 08:30-09:00
+            compare(wrapUpModel.pieces[0].end, 8 * 60 + 30);
+            keyClick(Qt.Key_C); // inline cut bar on 08:00-08:30
+            const input = findChild(panel, "cutInput");
+            verify(input !== null && input.activeFocus);
+            keyClick(Qt.Key_Return); // cuts at midpoint 08:15
+            compare(wrapUpModel.pieces[0].end, 8 * 60 + 15);
+            keyClick(Qt.Key_Z, Qt.ControlModifier);
+            compare(wrapUpModel.pieces[0].end, 8 * 60 + 30);
         }
 
         function test_aDraggedPieceLandsOnItsTray() {
@@ -174,5 +190,7 @@ Item {
             verify(written.includes("The ablation ran."), written);
             verify(written.includes("Write the discussion"), written);
         }
+
+        name: "WrapUp"
     }
 }

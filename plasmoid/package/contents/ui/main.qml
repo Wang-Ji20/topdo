@@ -91,6 +91,7 @@ PlasmoidItem {
 
         // The panel shows wrap-up's day in the today column too, so its blocks are that day's.
         blocks: todayModel.activity
+        events: todayModel.shownEvents
         projects: projectModel.cards.map(card => card.name)
     }
 
