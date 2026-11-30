@@ -118,7 +118,7 @@ long term.
       `expandDates()`, the input line and `topdo add`/`edit`.
 - [x] Decide completion and the preview:
       [docs/design/completion.md](docs/design/completion.md).
-- [ ] `core`: `completions()` and `readInput()`, with property tests.
+- [x] `core`: `completions()` and `readInput()`, with property tests.
 - [ ] The input line: Tab completes `+projects` and `@contexts`; the
       preview line under it.
 - [ ] The deadline input: completion and the preview of its date.

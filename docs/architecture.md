@@ -103,6 +103,11 @@ writes right after a repeating todo's block when it ticks it.
 value, `expandDates` writes the dates into a todo's text before the
 frontends add or edit it.
 
+`completion.h` helps the panel's input line
+([design/completion.md](design/completion.md)): `completions` finds the
+`+project` and `@context` words a typed word can complete to, and
+`readInput` reads a typed line as Enter would write it, for the preview.
+
 `timelog.h` reads and edits `time.txt`, the timer's sessions
 ([design/timer.md](design/timer.md)): `findSessions`, `runningSession`,
 `sessionPieces` (every session cut into its days, a running one up to
