@@ -421,6 +421,64 @@ class TestTodoModel : public QObject {
         model.setView("+Work");
         QCOMPARE(model.preview("Slides @office", -1, -1).value("group"), "Work");
     }
+
+    // docs/design/todo-detail.md.
+    void describesTodoDetail() {
+        const QString today = QDate::currentDate().toString(Qt::ISODate);
+        const QByteArray file = "(A) 2026-11-18 Plan trip +Holiday @home due:2026-12-05 "
+                                "t:2026-12-01 rec:+1w id:1 today:" +
+                                today.toUtf8() +
+                                "\n"
+                                "x 2026-11-20 Book flight +Holiday p:1 pri:B\n"
+                                "Book hotel +Holiday @waiting wait:2026-12-02 p:1 id:2\n"
+                                "Check reviews +Holiday p:2\n";
+        const Fixture fixture(file);
+        const TodoModel &model = fixture.model;
+
+        QCOMPARE(model.detail(0), QVariantMap());
+        QCOMPARE(model.detail(99), QVariantMap());
+
+        const QVariantMap parent = model.detail(1);
+        QCOMPARE(parent.value("number"), 1);
+        QCOMPARE(parent.value("title"), "Plan trip");
+        QCOMPARE(parent.value("done"), false);
+        QCOMPARE(parent.value("priority"), "A");
+        QCOMPARE(parent.value("created"), "2026-11-18");
+        QVERIFY(!parent.value("completed").isValid());
+        QCOMPARE(parent.value("group"), "Holiday");
+        QCOMPARE(parent.value("projects"), QStringList{"+Holiday"});
+        QCOMPARE(parent.value("contexts"), QStringList{"@home"});
+        QCOMPARE(parent.value("due"), QDate(2026, 12, 5));
+        QCOMPARE(parent.value("planned"), QDate::currentDate());
+        QCOMPARE(parent.value("plannedToday"), true);
+        QCOMPARE(parent.value("start"), QDate(2026, 12, 1));
+        QCOMPARE(parent.value("repeat"), "1w");
+        QCOMPARE(parent.value("waiting"), false);
+        QCOMPARE(parent.value("someday"), false);
+        QCOMPARE(parent.value("parentNumber"), 0);
+        QCOMPARE(parent.value("parentTitle"), "");
+
+        const QVariantList subtasks = parent.value("subtasks").toList();
+        QCOMPARE(subtasks.size(), 3);
+        QCOMPARE(subtasks.at(0).toMap().value("title"), "Book flight");
+        QCOMPARE(subtasks.at(0).toMap().value("done"), true);
+        QCOMPARE(subtasks.at(0).toMap().value("depth"), 0);
+        QCOMPARE(subtasks.at(1).toMap().value("title"), "Book hotel");
+        QCOMPARE(subtasks.at(1).toMap().value("depth"), 0);
+        QCOMPARE(subtasks.at(2).toMap().value("title"), "Check reviews");
+        QCOMPARE(subtasks.at(2).toMap().value("depth"), 1);
+
+        const QVariantMap doneChild = model.detail(2);
+        QCOMPARE(doneChild.value("done"), true);
+        QCOMPARE(doneChild.value("priority"), "B");
+        QCOMPARE(doneChild.value("completed"), QDate(2026, 11, 20));
+        QCOMPARE(doneChild.value("parentNumber"), 1);
+        QCOMPARE(doneChild.value("parentTitle"), "Plan trip");
+
+        const QVariantMap waitingChild = model.detail(3);
+        QCOMPARE(waitingChild.value("waiting"), true);
+        QCOMPARE(waitingChild.value("followUp"), QDate(2026, 12, 2));
+    }
 };
 
 QTEST_GUILESS_MAIN(TestTodoModel)

@@ -4,6 +4,7 @@
 #include "query.h"
 #include "shorthand.h"
 #include "store.h"
+#include "todoline.h"
 
 #include <QDateTime>
 #include <QDir>
@@ -193,6 +194,40 @@ Nudge nudgeOf(TodoModel::Direction direction) {
         return Nudge::Out;
     }
     return Nudge::Up;
+}
+
+QString todoPriority(const TodoLine &line) {
+    if (line.priority) {
+        return {*line.priority};
+    }
+    const std::optional<QString> kept = tagValue(line.text, u"pri"_s);
+    if (kept && kept->size() == 1 && kept->at(0) >= u'A' && kept->at(0) <= u'Z') {
+        return *kept;
+    }
+    return {};
+}
+
+QStringList prefixedWords(const QStringList &words, QChar prefix) {
+    QStringList out;
+    out.reserve(words.size());
+    for (const QString &word : words) {
+        out.append(prefix + word);
+    }
+    return out;
+}
+
+void collectSubtasks(const TodoList &list, qsizetype parent, int depth, QVariantList &out) {
+    for (const qsizetype child : subtasksOf(list, parent)) {
+        const Todo &item = list.todos.at(child);
+        out.append(QVariantMap{
+            {u"number"_s, static_cast<int>(child + 1)},
+            {u"title"_s, item.title},
+            {u"done"_s, item.done},
+            {u"depth"_s, depth},
+            {u"due"_s, item.due ? QVariant(*item.due) : QVariant()},
+        });
+        collectSubtasks(list, child, depth + 1, out);
+    }
 }
 
 } // namespace
@@ -662,6 +697,43 @@ QVariantMap TodoModel::preview(const QString &text, int subtaskOf, int editing) 
     }
     const std::optional<Reading> reading = readInput(written, today, std::nullopt);
     return reading ? readingMap(*reading) : QVariantMap();
+}
+
+QVariantMap TodoModel::detail(int number) const {
+    const qsizetype todo = number - 1;
+    if (!m_document || todo < 0 || todo >= m_list.todos.size()) {
+        return {};
+    }
+    const Todo &item = m_list.todos.at(todo);
+    const TodoLine line = splitTodoLine(m_document->lines.at(item.line));
+    const QDate today = QDate::currentDate();
+    QVariantList subtasks;
+    collectSubtasks(m_list, todo, 0, subtasks);
+    const int parentNumber = item.parent >= 0 ? static_cast<int>(item.parent + 1) : 0;
+    const QString parentTitle = item.parent >= 0 ? m_list.todos.at(item.parent).title : QString();
+    return {
+        {u"number"_s, number},
+        {u"title"_s, item.title},
+        {u"text"_s, item.text},
+        {u"done"_s, item.done},
+        {u"priority"_s, todoPriority(line)},
+        {u"created"_s, line.created.value_or(QString())},
+        {u"completed"_s, item.completed ? QVariant(*item.completed) : QVariant()},
+        {u"group"_s, m_list.sections.at(item.section).title},
+        {u"projects"_s, prefixedWords(item.projects, u'+')},
+        {u"contexts"_s, prefixedWords(item.contexts, u'@')},
+        {u"due"_s, item.due ? QVariant(*item.due) : QVariant()},
+        {u"planned"_s, item.planned ? QVariant(*item.planned) : QVariant()},
+        {u"plannedToday"_s, item.planned == today},
+        {u"start"_s, item.start ? QVariant(*item.start) : QVariant()},
+        {u"followUp"_s, item.followUp ? QVariant(*item.followUp) : QVariant()},
+        {u"repeat"_s, item.repeat ? repeatText(*item.repeat) : QString()},
+        {u"waiting"_s, isWaiting(item)},
+        {u"someday"_s, isSomeday(item)},
+        {u"parentNumber"_s, parentNumber},
+        {u"parentTitle"_s, parentTitle},
+        {u"subtasks"_s, subtasks},
+    };
 }
 
 void TodoModel::reload() {

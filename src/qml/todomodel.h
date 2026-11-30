@@ -167,6 +167,9 @@ class TodoModel : public QAbstractListModel {
     [[nodiscard]] Q_INVOKABLE QVariantMap preview(const QString &text,
                                                   int subtaskOf,
                                                   int editing) const;
+    // The fields, parent and subtasks of todo `number` (1-based), for the detail page
+    // (docs/design/todo-detail.md). Empty if `number` no longer names a todo.
+    [[nodiscard]] Q_INVOKABLE QVariantMap detail(int number) const;
 
   Q_SIGNALS:
     void pathChanged();
