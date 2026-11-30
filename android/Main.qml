@@ -192,6 +192,18 @@ ApplicationWindow {
                 path: projectModel.outcomesPath
             }
 
+            Sync {
+                id: phoneSync
+
+                phone: true
+                path: setup.phoneDir
+            }
+
+            Component.onCompleted: {
+                setup.exportPhoneUsage(7);
+                setup.scheduleUsageUpload();
+            }
+
             // The badge on the home screen: the desktop badge's next todo, counts and next event.
             HomeBadge {
                 title: todoModel.nextTitle || "all done"
@@ -224,7 +236,7 @@ ApplicationWindow {
                     }
 
                     Label {
-                        readonly property list<string> states: [sync.state, ddlSync.state, timeSync.state, projectsSync.state]
+                        readonly property list<string> states: [sync.state, ddlSync.state, timeSync.state, projectsSync.state, phoneSync.state]
 
                         text: states.includes("failed") ? "sync failed" : states.includes("offline") ? "offline" : sync.state
                         color: states.includes("failed") ? style.late : style.dim
@@ -234,10 +246,12 @@ ApplicationWindow {
                     ToolButton {
                         text: "sync"
                         onClicked: {
+                            setup.exportPhoneUsage(7);
                             sync.syncNow();
                             ddlSync.syncNow();
                             timeSync.syncNow();
                             projectsSync.syncNow();
+                            phoneSync.syncNow();
                         }
                     }
                 }
