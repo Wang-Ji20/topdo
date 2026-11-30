@@ -20,4 +20,5 @@ One document per design decision. Each starts with its status: `Draft`,
 | [recurring.md](recurring.md): repeating todos with `t:` and `rec:`, hidden until their day | Decided |
 | [project-page.md](project-page.md): a project's outcome in `projects.txt`, and a header above its todos | Decided |
 | [wrapup.md](wrapup.md): the evening wrap-up: sort the day into projects and areas, look back, write a journal | Decided |
+| [input-line.md](input-line.md): date shorthands such as `due:fri`, expanded when a todo is written | Decided |
 | [today-focus.md](today-focus.md): the today column shows an event only when near, else today's plan, the timer or good night | Decided |

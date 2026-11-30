@@ -38,6 +38,10 @@ panel's theme. See [user-manual.md](user-manual.md#configure-topdo).
 **Context.** A word that starts with `@` in a todo, such as `@phone`:
 where or how you do it.
 
+**Date shorthand.** A short value of a date tag, such as `due:fri` or
+`t:+3d`, that topdo turns into a `YYYY-MM-DD` date when it writes the
+todo. See [design/input-line.md](design/input-line.md).
+
 **Deadline (DDL).** A date that matters, such as a submission or an
 exam, kept in `ddl.txt` in the todo folder rather than as a todo. See
 [design/deadlines.md](design/deadlines.md).

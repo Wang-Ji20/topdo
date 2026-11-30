@@ -36,12 +36,12 @@ $ $EDITOR "$(topdo path)"
 |---|---|
 | `topdo list` | prints the open todos, numbered, each line as written |
 | `topdo list --all` | also prints the done todos |
-| `topdo add <text>...` | adds a todo; the words are joined with spaces |
+| `topdo add <text>...` | adds a todo; the words are joined with spaces, and date shorthands (`due:fri`) become dates, see [input-line.md](input-line.md) |
 | `topdo add <text>... --project <name>` | adds it with ` +name`, unless the text has it |
 | `topdo add <text>... --under <n>` | adds it as the last subtask of todo n |
 | `topdo done <n>...` | ticks todos |
 | `topdo undone <n>...` | unticks todos |
-| `topdo edit <n> <text>...` | replaces a todo's text |
+| `topdo edit <n> <text>...` | replaces a todo's text, with date shorthands as in `add` |
 | `topdo rm <n>...` | removes todos with their subtasks and notes |
 | `topdo path` | prints the path of the todo file |
 | `topdo sync` | syncs the todo file, and `ddl.txt`, `time.txt`, `projects.txt` and the journal beside it, with the sync server; see [sync.md](sync.md) |
