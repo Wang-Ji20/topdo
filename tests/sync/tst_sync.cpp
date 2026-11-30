@@ -135,6 +135,21 @@ class TestSync : public QObject {
         QCOMPARE(server.content, desktop.text());
     }
 
+    // The retry after a refusal merges from the version the local file already took in, so a
+    // later edit of the same line on the phone replaces the earlier one instead of joining it.
+    void retryMergesFromWhatItAlreadyTookIn() {
+        FakeSyncServer server("secret");
+        Device desktop;
+        desktop.edit("Buy milk\n");
+        QCOMPARE(desktop.sync(server.url()).outcome, SyncOutcome::Synced);
+        server.store("x 2026-11-30 Buy milk\n");
+        desktop.edit("Buy milk\nFrom the desktop\n");
+        server.beforeWrite = [&server] { server.store("x 2026-11-30 Buy milk and eggs\n"); };
+        QCOMPARE(desktop.sync(server.url()).outcome, SyncOutcome::Synced);
+        QCOMPARE(desktop.text(), QByteArray("x 2026-11-30 Buy milk and eggs\nFrom the desktop\n"));
+        QCOMPARE(server.content, desktop.text());
+    }
+
     void wrongTokenFails() {
         FakeSyncServer server("secret");
         Device desktop;

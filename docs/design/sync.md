@@ -60,9 +60,15 @@ server is named as on the device.
 2. Merge three texts: the base, the local file, the server's file.
 3. If the merge changed the local file, save it with the store's
    `update()`, which starts from the file on disk, as every edit does.
+   The server's file becomes the base: the local file holds it now,
+   even if the next step fails.
 4. If the merge differs from the server's file, `PUT` it with
    `If-Match` set to the version from step 1. On 412, start again at 1.
 5. The merge becomes the new base.
+
+Step 3 matters when the write fails or must be retried. A merge from
+an older base would take the server's later edit of a line, made after
+the file took in an earlier one, for a conflict, and keep both.
 
 ### The merge: line by line, never losing a line
 

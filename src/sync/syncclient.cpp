@@ -108,10 +108,18 @@ void SyncClient::merge(const Document &remote, const std::optional<QByteArray> &
         finish(SyncOutcome::Failed, merged.error());
         return;
     }
+    // The local file now holds the server's version, so that version is what both sides share,
+    // even if the write below is refused or never arrives. A retry or the next sync that merged
+    // from the older base would see the server's later edits of a line as a conflict with the
+    // earlier ones the file took in, and keep both.
+    const std::expected<void, QString> saved = saveBase(
+        m_settings.stateDir, nameOf(m_settings), {.document = remote, .version = version});
+    if (!saved) {
+        finish(SyncOutcome::Failed, saved.error());
+        return;
+    }
     if (version && *merged == remote) {
-        const std::expected<void, QString> saved = saveBase(
-            m_settings.stateDir, nameOf(m_settings), {.document = remote, .version = version});
-        saved ? finish(SyncOutcome::Synced) : finish(SyncOutcome::Failed, saved.error());
+        finish(SyncOutcome::Synced);
         return;
     }
     send(*merged, version);
