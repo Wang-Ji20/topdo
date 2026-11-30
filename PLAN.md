@@ -124,6 +124,7 @@ long term.
 - [x] The todo column: Page Up and Page Down move the highlight a page.
 - [x] Decide weekly and monthly deadlines: deadlines.md, rule 4.
 - [x] Deadlines: `rec:` steps in `core`; date shorthands in the deadline input.
+- [x] Decide the key sheet: widget.md, "The key sheet".
 - [ ] `?` on an empty input shows every key, grouped (plain, Ctrl, Alt,
       Shift); the hint line keeps the most used ones.
 

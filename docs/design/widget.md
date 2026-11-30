@@ -214,6 +214,29 @@ Dragging, outliner style:
 | Ctrl+← → | folds or unfolds; see "Folding" |
 | Tab, Shift+Tab | opens the next or previous column |
 | ← → | with an empty input, opens the previous or next column; otherwise moves the cursor |
+| ? | with an empty input, shows every key; see "The key sheet" |
+
+#### The key sheet
+
+The hint line has room for a dozen keys; the column has more than
+twenty. `?` on an empty input shows them all in place of the list,
+grouped by the modifier you hold:
+
+```
+ PLAIN                CTRL                    ALT                SHIFT
+ ↑ ↓   pick           ↵    add                ↑ ↓  move up/down  ↵   subtask
+ ⇞ ⇟   a page         E    edit               ← →  out / in      ⌦   remove
+ ↵     tick           Z    undo remove                           ⌫   remove (empty input)
+ ⇥     next column    T    today …                               ⇥   previous column
+```
+
+- The sheet lists the keys of the table above. `KeySheet.qml` holds
+  its rows; a key added to the table goes there too.
+- Any key closes it and does nothing else, so a key pressed to leave
+  never ticks or removes a todo by surprise.
+- The hint line keeps the keys used most: tick, add, subtask, edit,
+  remove, undo, next column, back, and `? all keys`.
+- Not on the phone: it has no keys to list.
 
 ### Project
 
