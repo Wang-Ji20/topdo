@@ -29,10 +29,11 @@ doesn't expect. All the logic, the merge included, stays in topdo's C++
 
 The Worker offers one resource, `/todo.txt`, behind a secret token
 (and, the same way, `/ddl.txt` for deadlines, `/time.txt` for the
-timer, `/projects.txt` for the projects' outcomes and `/journal/` for
-the journal; see [deadlines.md](deadlines.md#sync),
-[timer.md](timer.md), [project-page.md](project-page.md) and
-[wrapup.md](wrapup.md#sync)):
+timer, `/projects.txt` for the projects' outcomes, `/journal/` for
+the journal and `/phone/` for the phone's daily activity; see
+[deadlines.md](deadlines.md#sync),
+[timer.md](timer.md), [project-page.md](project-page.md),
+[wrapup.md](wrapup.md#sync) and [phone.md](phone.md#sync)):
 
 | Request | Answer |
 |---|---|

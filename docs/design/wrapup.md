@@ -27,47 +27,65 @@ one step at a time. Tab or Enter goes to the next step, Shift+Tab back,
 Esc leaves; what was sorted or written stays.
 
 ```
- ① Sort                         ② Look                  ③ Write
-┌───────────────────────┐      ┌──────────────────┐    ┌──────────────────┐
-│ 09 ▌Edge  CVPR…  ┐    │      │        ◯         │    │ What was the best│
-│ 10 ▌VSCode       ┘ ◂  │      │ AidWalk ████ 3 h │    │ moment today?    │
-│ ┄ 12:00–13:30 away ┄  │      │ people  ██ 1 h 20│    │ _                │
-│ 14 ▌Okular            │      │ drift   █   40 m │    │                  │
-├───────────────────────┤      │ longest  1 h 50  │    │ The one thing for│
-│  ╭1╮  ╭2╮  ╭A╮  ╭S╮   │      └──────────────────┘    │ tomorrow?        │
-│ ━━━━ ━━━━ ━━━━ ━━━━   │                              │ _                │
-│ \  / \  / \  / \  /   │                              └──────────────────┘
-│ \▓▓/ \░░/ \  / \▒▒/   │
-│ Aid  topdo body rest  │
-│ 3 h  40m   —    1 h   │
-└───────────────────────┘
+ ① Sort                                        ② Look                  ③ Write
+┌────────────────────┬───────────────────────┐ ┌──────────────────┐    ┌──────────────────┐
+│    PLAN  PC  PHONE │ 08:00–09:00 away      │ │        ◯         │    │ What was the best│
+│ 08 ──              │ 09:00–10:30 VSCode    │ │ AidWalk ████ 3 h │    │ moment today?    │
+│ 09 ──   ┌──┐       │ 10:30–11:15 Edge  ◂   │ │ people  ██ 1 h 20│    │ _                │
+│ 10 ── ┌┐│VS│       │ 11:15–12:00 📱 WeChat │ │ drift   █   40 m │    │                  │
+│ 11 ── └┘│Ed│  ┌──┐ │ ┄ 12:00–13:30 away ┄  │ │ longest  1 h 50  │    │ The one thing for│
+│ 12 ──   └──┘  │We│ ├───────────────────────┤ └──────────────────┘    │ tomorrow?        │
+│ ...           └──┘ │  ╭1╮  ╭2╮  ╭A╮  ╭S╮   │                         │ _                │
+│                    │ \▓▓/ \░░/ \  / \▒▒/   │                         └──────────────────┘
+│ (timeline synced   │ Aid  topdo body rest  │
+│  with selection)   │ 3 h  40m   —    1 h   │
+└────────────────────┴───────────────────────┘
 ```
 
 ### ① Sort
 
-The day is cut into **pieces**; below them sit the **trays**, one per
-active project and one per area, drawn as **buckets**: a tapered pail
-with a lip, a hoop and a handle, its key under the handle. Sorting a
-piece into a bucket writes a session to `time.txt`, so the record of
-the day becomes true and the project cards' times with it.
+Step ① splits into two panes:
+
+- **Left**, the day's timeline (`DayView`): the calendar's planned events, the
+  PC's blocks, the phone's synced blocks (see [phone.md](phone.md#sync)), and
+  the sorted `time.txt` sessions. Selecting a piece on the right highlights
+  its time range on the left and scrolls it into view; clicking a block on
+  the left selects its piece on the right; double-clicking the timeline cuts
+  the piece at that minute.
+- **Right**, the day's **pieces** above the **trays**, one per active project
+  and one per area, drawn as **buckets**: a tapered pail with a lip, a hoop
+  and a handle, its key under the handle. Sorting a piece into a bucket
+  writes a session to `time.txt`, so the record of the day becomes true and
+  the project cards' times with it.
 
 A bucket fills with its colour to its share of the day: the minutes
 sorted into it out of all the pieces' minutes. The level rises slowly,
 as water settles. Under the bucket stand its name and its time. A
 dragged piece over a bucket lights its outline.
 
-**Pieces** come from the day's 15-minute slots (activity.md):
+**Pieces** come from the day's 15-minute slots ([activity.md](activity.md)),
+the phone's synced blocks ([phone.md](phone.md)), the calendar's timed events
+and the waking day (`day=08:00-23:00` by default):
 
-1. Neighbouring active slots form one piece, whatever their apps.
-2. A run of at least two inactive slots between the day's first active
-   slot and now (or the day's end, for a past day) is an **away piece**,
-   drawn hollow: dinner, a walk, a meeting without the laptop.
-3. A session already in `time.txt` cuts the pieces at its start and
-   end. The part inside the session is sorted already and sits in its
-   tray's colour.
-4. X cuts a piece where its blocks start; the cut holds until the pass
-   shows another day.
-5. A piece shorter than 5 minutes is left out: a session written to the
+1. Active blocks that **overlap** in time form one piece; abutting blocks of
+   different apps stay separate pieces. A single app's continuous stretch
+   longer than 2 hours splits where its dominant short window title changes
+   (at slot boundaries).
+2. The calendar's timed events cut active and away stretches at their start
+   and end.
+3. Phone blocks that fall outside PC activity form phone pieces (`📱`), so
+   time on the phone doesn't disappear into `away`.
+4. Within the waking day (`day=`, default `08:00` to `23:00`, capped at now
+   on today), every gap of at least **15 minutes** without a block or session
+   is an **away piece**, drawn hollow: morning before opening the laptop,
+   dinner, a walk, a meeting. Outside the waking day (sleep hours), inactive
+   time doesn't become an away piece, while active blocks and sessions still
+   show.
+5. A session already in `time.txt` cuts the pieces at its start and end. The
+   part inside the session is sorted already and sits in its tray's colour.
+6. Cuts (from `X`, `C`, or double-clicking the timeline) split any active,
+   away or session piece at that minute.
+7. A piece shorter than 5 minutes is left out: a session written to the
    minute leaves slivers of the 15-minute slots beside it.
 
 **Trays:**
@@ -85,18 +103,22 @@ dragged piece over a bucket lights its outline.
 | ↑ ↓ | moves the highlight from piece to piece |
 | Shift+↑ ↓ | widens the highlight over the next pieces |
 | 1–9, A–L | sorts the highlighted pieces into that tray |
-| X | splits the highlighted piece back into its blocks |
+| X | splits the highlighted piece at its internal block starts, or in half (rounded to 15 min, or 5 min under 30 min) if it has none |
+| C | opens an inline cut time on the highlighted piece (`←`/`→` by 15 min, `Shift+←`/`→` by 5 min, or type `HH:MM`, `Enter` cuts) |
 | Delete | unsorts it: removes its session |
-| Ctrl+Z | undoes the last sort or unsort |
+| Ctrl+Z | undoes the last sort, unsort or split |
 
-With the mouse, drag a piece onto a tray, or click a piece and then a
-tray.
+With the mouse, drag a piece onto a tray, click a piece and then a tray, or
+double-click the left timeline to cut at that time.
 
-- A sort writes one line per piece: `2026-11-28 10:00-11:30 +AidWalk`
-  or `2026-11-28 19:00-20:10 @body`.
+- A sort writes one line per contiguous stretch: selecting adjacent pieces
+  and sorting them into the same tray writes one merged session line,
+  `2026-11-28 10:00-11:30 +AidWalk` or `2026-11-28 19:00-20:10 @body`.
 - Sorting a sorted piece again changes only the first `+word` or
   `@word` of its line. It never moves the times of a session the timer
   wrote.
+- Cutting a sorted session splits its line in `time.txt` into two lines with
+  the same tray.
 - Nothing has to be sorted. What is left stays unsorted, and step ②
   says how much.
 
@@ -178,12 +200,14 @@ Write the discussion section.
 
 ## The config file
 
-Four new keys in `~/.config/topdo/topdo.conf`
+Five keys in `~/.config/topdo/topdo.conf`
 ([user-manual.md](../user-manual.md#configure-topdo)):
 
 ```ini
 # When the badge starts offering the wrap-up, as HH:MM. Default 22:00.
 wrapup=22:00
+# The waking day to cover with away pieces, as HH:MM-HH:MM. Default 08:00-23:00.
+day=08:00-23:00
 # The areas, as trays in wrap-up, in this order. Words without spaces.
 # Default: chores learning people body rest drift
 areas=杂务 学习 人 身体 休息 漂

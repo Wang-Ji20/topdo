@@ -139,6 +139,8 @@ theme=paper
 sync=https://topdo.<account>.workers.dev
 # When the evening wrap-up starts, as HH:MM (default 22:00).
 wrapup=22:00
+# The waking day to cover in wrap-up, as HH:MM-HH:MM (default 08:00-23:00).
+day=08:00-23:00
 # Wrap-up's areas of life, in order, separated by spaces
 # (default: chores learning people body rest drift).
 areas=杂务 学习 人 身体 休息 漂
@@ -268,10 +270,13 @@ Then it shows the panel's columns as tabs: Todo, Project and Today.
 From 22:00 (`wrapup=` in the config file) the badge shows `☾`. Press
 Ctrl+U in the panel; the evening pass takes it over in three steps:
 
-1. **Sort:** ↑ ↓ pick a stretch of the day, Shift+↑ ↓ several, then a
-   tray's key sorts them: 1 to 9 for your projects, A S D F … for the
-   areas in `areas=`. Each sort is a line in `time.txt`. X splits a
-   stretch, Delete unsorts it, Ctrl+Z undoes.
+1. **Sort:** the day's timeline sits on the left (`PLANNED`, `PC`, `PHONE`),
+   synced with the list of stretches on the right. ↑ ↓ pick a stretch,
+   Shift+↑ ↓ several, then a tray's key sorts them: 1 to 9 for your
+   projects, A S D F … for the areas in `areas=`. Each sort is a line in
+   `time.txt`. X splits a stretch (at app changes, or in half), C cuts at
+   a chosen time, double-clicking the timeline cuts there, Delete unsorts,
+   Ctrl+Z undoes.
 2. **Look:** where the day went, beside your calendar's plan.
 3. **Write:** the day's journal, `journal/2026-11-28.md` in your todo
    folder, and the one thing for tomorrow, which also becomes a todo

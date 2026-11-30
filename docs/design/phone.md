@@ -119,8 +119,32 @@ offers no dialog for it, as it does for the calendar.
   icon, the ones a user opens; any other app shows by its package name.
 - **Projects.** The phone's spans carry no window titles, so they give
   no time per project; the project column keeps that off on the phone.
-- **The phone's records stay on the phone.** They don't reach the
-  desktop's day view.
+
+## Syncing phone activity to the desktop {#sync}
+
+The phone uploads its usage to the Cloudflare Worker under `phone/`, one
+plain-text file per day (`phone/YYYY-MM-DD.txt`), and the desktop downloads
+it into `~/.local/state/topdo/phone/`:
+
+- **Format:** one span per line, `HH:MM-HH:MM <app>` (spans shorter than
+  30 seconds are dropped; adjacent spans of the same app within a minute are
+  merged). A day is a few kilobytes.
+- **Single writer:** only the phone writes `phone/YYYY-MM-DD.txt`; the
+  desktop only reads it.
+- **When it uploads:**
+  - whenever the phone app syncs, it writes the last 7 days and uploads any
+    day whose text changed;
+  - a periodic Android `JobService` (`UsageUploadJob`, scheduled through
+    `JobScheduler`, needing no external library) runs roughly every 2 hours
+    when network is available and uploads today and yesterday in the
+    background, so evening wrap-up on the desktop already has the phone's day
+    without opening the phone app.
+- **How the desktop shows it:** `DayView` shows up to three adaptive lanes:
+  `PLANNED` (when timed events exist), `PC` (ActivityWatch), and `PHONE`
+  (when phone blocks exist for that day). The today column's summary reports
+  computer time and phone time separately so overlapping use isn't double
+  counted. Wrap-up includes phone blocks so time on the phone shows its apps
+  instead of a blank `away` piece.
 
 ## Touch
 
@@ -182,7 +206,3 @@ alone.
 | Drag to move todos on the phone | A drag and a scroll start alike; holding a row for a menu is unambiguous |
 | ActivityWatch's Android app | It records but serves no query API to other apps |
 | Phone-only copies of the columns | Two versions of every column to keep alike; `touch: true` changes only how taps read |
-
-## Open questions
-
-- Should the phone's activity reach the desktop's day view?
