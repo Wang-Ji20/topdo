@@ -153,8 +153,7 @@ class TestWrapUpModel : public QObject {
 
         QVERIFY(fixture.model.sort({2, 3}, 4));
 
-        QCOMPARE(fixture.time(),
-                 QString("2026-11-28 11:00-12:00 @drift\n2026-11-28 12:00-12:30 @drift\n"));
+        QCOMPARE(fixture.time(), QString("2026-11-28 11:00-12:30 @drift\n"));
         QVERIFY(fixture.model.undo());
         QCOMPARE(fixture.time(), QString());
     }
@@ -188,11 +187,31 @@ class TestWrapUpModel : public QObject {
         Fixture fixture;
         fixture.model.setBlocks(aDay());
 
-        fixture.model.split(1);
+        QVERIFY(fixture.model.split(1));
 
         QCOMPARE(fixture.piece(1).value("end"), 10 * 60);
         QCOMPARE(fixture.piece(2).value("start"), 10 * 60);
         QCOMPARE(fixture.piece(2).value("apps"), (QStringList{"Edge", "VSCode"}));
+        QVERIFY(fixture.model.undo());
+        QCOMPARE(fixture.piece(1).value("end"), 11 * 60);
+    }
+
+    void splitHalvesAwayPiecesAndSplitsSortedSessions() {
+        Fixture fixture("2026-11-28 09:00-11:00 +AidWalk notes\n");
+        fixture.model.setBlocks(aDay());
+
+        // Piece 0 is away 08:00-09:00: X cuts it at 08:30.
+        QVERIFY(fixture.model.split(0));
+        QCOMPARE(fixture.piece(0).value("end"), (8 * 60) + 30);
+        QCOMPARE(fixture.piece(1).value("start"), (8 * 60) + 30);
+
+        // Split the sorted 09:00-11:00 session at 10:15.
+        QVERIFY(fixture.model.splitAt((10 * 60) + 15));
+        QCOMPARE(fixture.time(),
+                 QString("2026-11-28 09:00-10:15 +AidWalk notes\n"
+                         "2026-11-28 10:15-11:00 +AidWalk notes\n"));
+        QVERIFY(fixture.model.undo());
+        QCOMPARE(fixture.time(), QString("2026-11-28 09:00-11:00 +AidWalk notes\n"));
     }
 
     void sumsCompareWithTheWeekBefore() {

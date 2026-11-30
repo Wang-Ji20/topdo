@@ -51,6 +51,11 @@ class WrapUpModel : public QObject {
     // The shown day's ActivityWatch blocks, as TodayModel.activity gives them: maps with app,
     // title, start and end.
     Q_PROPERTY(QVariantList blocks READ blocks WRITE setBlocks NOTIFY changed)
+    // The shown day's synced phone blocks, as TodayModel.phoneActivity gives them.
+    Q_PROPERTY(QVariantList phoneBlocks READ phoneBlocks WRITE setPhoneBlocks NOTIFY changed)
+    // The shown day's calendar events, as TodayModel.shownEvents gives them: timed events cut
+    // pieces at their start and end.
+    Q_PROPERTY(QVariantList events READ events WRITE setEvents NOTIFY changed)
     // The active projects in the order of the project cards: the first trays.
     Q_PROPERTY(QStringList projects READ projects WRITE setProjects NOTIFY changed)
     // The trays: one map per project, then per area of the config file: name, area, key ("1" to
@@ -105,6 +110,10 @@ class WrapUpModel : public QObject {
     [[nodiscard]] QString nextDay() const { return m_shown.addDays(1).toString(Qt::ISODate); }
     [[nodiscard]] QVariantList blocks() const { return m_blockMaps; }
     void setBlocks(const QVariantList &blocks);
+    [[nodiscard]] QVariantList phoneBlocks() const { return m_phoneBlockMaps; }
+    void setPhoneBlocks(const QVariantList &blocks);
+    [[nodiscard]] QVariantList events() const { return m_eventMaps; }
+    void setEvents(const QVariantList &events);
     [[nodiscard]] QStringList projects() const { return m_projects; }
     void setProjects(const QStringList &projects);
     [[nodiscard]] QVariantList trays() const;
@@ -120,9 +129,12 @@ class WrapUpModel : public QObject {
     Q_INVOKABLE bool sort(const QVariantList &pieces, int tray);
     // Unsorts a sorted piece: removes its session.
     Q_INVOKABLE bool unsort(int piece);
-    // X: cuts a piece where its blocks start.
-    Q_INVOKABLE void split(int piece);
-    // Ctrl+Z: undoes the last sort or unsort of this pass.
+    // X: cuts a piece where its blocks start, or at its midpoint if it has none.
+    Q_INVOKABLE bool split(int piece);
+    // Cuts whichever piece contains `minute` (minutes since midnight); splits a sorted session
+    // into two lines in time.txt.
+    Q_INVOKABLE bool splitAt(int minute);
+    // Ctrl+Z: undoes the last sort, unsort or split of this pass.
     Q_INVOKABLE bool undo();
 
     [[nodiscard]] QString journalDir() const { return m_journalDir; }
@@ -148,6 +160,12 @@ class WrapUpModel : public QObject {
         QString after;
     };
 
+    // One undoable action: either file line edits or added manual cuts.
+    struct UndoEntry {
+        QList<Step> steps;
+        QList<int> addedCuts;
+    };
+
     void tick();
     void reload();
     void watch();
@@ -170,11 +188,15 @@ class WrapUpModel : public QObject {
     QDate m_shown;
     QVariantList m_blockMaps;
     QList<ActivityBlock> m_blocks;
+    QVariantList m_phoneBlockMaps;
+    QList<ActivityBlock> m_phoneBlocks;
+    QVariantList m_eventMaps;
+    QList<EventSpan> m_events;
     QStringList m_projects;
     QStringList m_areas;
     QList<int> m_cuts;
     QList<WrapUpPiece> m_pieces;
-    QList<QList<Step>> m_undo;
+    QList<UndoEntry> m_undo;
     QString m_journalDir;
     QStringList m_questions;
     QString m_tomorrowPrompt;
