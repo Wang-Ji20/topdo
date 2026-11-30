@@ -390,6 +390,37 @@ class TestTodoModel : public QObject {
 
         QVERIFY(model.error().contains(dir.path()));
     }
+
+    // docs/design/completion.md.
+    void completesWords() {
+        Fixture fixture(exampleFile());
+        QCOMPARE(fixture.model.completions("+"), (QStringList{"+Holiday", "+Work"}));
+        QCOMPARE(fixture.model.completions("@p"), QStringList{"@phone"});
+        QCOMPARE(fixture.model.completions("@p", {"2026-12-08 CVPR @paper"}),
+                 (QStringList{"@phone", "@paper"}));
+    }
+
+    void previewsWhatIsTyped() {
+        Fixture fixture(exampleFile());
+        TodoModel &model = fixture.model;
+        QCOMPARE(model.preview("Buy bread", -1, -1), QVariantMap());
+
+        const QVariantMap added = model.preview("Pack +Holiday @home rec:+1w", -1, -1);
+        QCOMPARE(added.value("title"), "Pack");
+        QCOMPARE(added.value("group"), "Holiday");
+        QCOMPARE(added.value("tags"), QStringList{"@home"});
+        QCOMPARE(added.value("repeat"), "every week");
+        QCOMPARE(added.value("due"), QVariant());
+
+        // A subtask of "Plan trip", new or edited, is in its group, whatever it names.
+        QCOMPARE(model.preview("Visa +Work", 3, -1).value("group"), "Holiday");
+        QCOMPARE(model.preview("Book hotel +Work", -1, 5).value("group"), "Holiday");
+        QCOMPARE(model.preview("Write report +Home", -1, 6).value("group"), "Home");
+
+        // In a project's view a new todo gets the project.
+        model.setView("+Work");
+        QCOMPARE(model.preview("Slides @office", -1, -1).value("group"), "Work");
+    }
 };
 
 QTEST_GUILESS_MAIN(TestTodoModel)

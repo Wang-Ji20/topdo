@@ -1,4 +1,5 @@
 #include "todomodel.h"
+#include "completion.h"
 #include "edits.h"
 #include "query.h"
 #include "shorthand.h"
@@ -9,6 +10,8 @@
 #include <QFileInfo>
 
 #include <algorithm>
+
+using namespace Qt::StringLiterals;
 
 namespace topdo {
 
@@ -108,6 +111,25 @@ QString textIn(const View &view, const QString &text) {
         return text;
     }
     return text;
+}
+
+// A reading for QML: dates as QDate, nothing as an invalid QVariant.
+QVariantMap readingMap(const Reading &reading) {
+    const auto date = [](const std::optional<QDate> &day) {
+        return day ? QVariant(*day) : QVariant();
+    };
+    return {
+        {u"title"_s, reading.title},
+        {u"group"_s, reading.group},
+        {u"tags"_s, reading.tags},
+        {u"priority"_s, reading.priority ? QString(*reading.priority) : QString()},
+        {u"due"_s, date(reading.due)},
+        {u"start"_s, date(reading.start)},
+        {u"planned"_s, date(reading.planned)},
+        {u"followUp"_s, date(reading.followUp)},
+        {u"repeat"_s, reading.repeat ? repeatInWords(*reading.repeat) : QString()},
+        {u"notDates"_s, reading.notDates},
+    };
 }
 
 // What a folded group's line shows in the roles of a todo row.
@@ -605,6 +627,41 @@ void TodoModel::undoRemove() {
     }
     m_removed.removeLast();
     Q_EMIT canUndoRemoveChanged();
+}
+
+QStringList TodoModel::completions(const QString &word, const QStringList &more) const {
+    QStringList open;
+    QStringList others = more;
+    for (const Todo &todo : m_list.todos) {
+        (todo.done ? others : open).append(todo.text);
+    }
+    return topdo::completions(open, others, word);
+}
+
+QVariantMap TodoModel::preview(const QString &text, int subtaskOf, int editing) const {
+    const QDate today = QDate::currentDate();
+    const std::optional<Reading> typed = readInput(text, today, std::nullopt);
+    if (!typed) {
+        return {};
+    }
+    // A subtask, new or edited, is in its top-level todo's group (format.md, rule 10).
+    const int parent = editing > 0 ? editing : subtaskOf;
+    if (parent > 0 && parent <= m_list.todos.size()) {
+        const Todo &todo = m_list.todos.at(parent - 1);
+        const bool inGroup = subtaskOf > 0 || todo.parent >= 0;
+        const QString group = m_list.sections.at(todo.section).title;
+        const std::optional<Reading> reading =
+            readInput(text, today, inGroup ? std::optional(group) : std::nullopt);
+        return reading ? readingMap(*reading) : QVariantMap();
+    }
+    // A new todo: with the words the view adds, as add() and addTodo() write it.
+    QString written = textIn(m_view, text.simplified());
+    if (m_view.kind == View::Kind::Project &&
+        !written.split(u' ').contains(u'+' + m_view.project)) {
+        written += u" +"_s + m_view.project;
+    }
+    const std::optional<Reading> reading = readInput(written, today, std::nullopt);
+    return reading ? readingMap(*reading) : QVariantMap();
 }
 
 void TodoModel::reload() {

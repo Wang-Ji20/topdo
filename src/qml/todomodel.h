@@ -157,6 +157,17 @@ class TodoModel : public QAbstractListModel {
     // Puts the last removed todo back, with its subtasks and notes.
     Q_INVOKABLE void undoRemove();
 
+    // The input line; see docs/design/completion.md. The words a "+project" or "@context" word can
+    // complete to, from every todo of the file and the texts `more`, such as the deadlines'.
+    [[nodiscard]] Q_INVOKABLE QStringList completions(const QString &word,
+                                                      const QStringList &more = {}) const;
+    // How Enter would write what is typed: for a new subtask of todo `subtaskOf`, an edit of todo
+    // `editing`, or else a new todo in this view. A map: title, group, tags, priority, due, start,
+    // planned, followUp, repeat (in words) and notDates; empty if the text holds only plain words.
+    [[nodiscard]] Q_INVOKABLE QVariantMap preview(const QString &text,
+                                                  int subtaskOf,
+                                                  int editing) const;
+
   Q_SIGNALS:
     void pathChanged();
     void viewChanged();
