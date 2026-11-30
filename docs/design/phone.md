@@ -116,8 +116,7 @@ offers no dialog for it, as it does for the calendar.
   says *on the phone*, not *at the computer*.
 - **Names of other apps.** Since Android 11 an app sees only the apps it
   declares. The manifest's `<queries>` asks for the apps with a launcher
-  icon, the ones a user opens; any other app shows by its package's last
-  part.
+  icon, the ones a user opens; any other app shows by its package name.
 - **Projects.** The phone's spans carry no window titles, so they give
   no time per project; the project column keeps that off on the phone.
 - **The phone's records stay on the phone.** They don't reach the

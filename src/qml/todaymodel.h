@@ -1,6 +1,6 @@
 #pragma once
 
-#include "activitywatch.h"
+#include "activitysource.h"
 #include "calendar.h"
 
 #include <QDateTime>
@@ -82,7 +82,7 @@ class TodayModel : public QObject {
     [[nodiscard]] QString monthName() const;
     [[nodiscard]] QVariantList month() const;
     [[nodiscard]] QVariantList agenda() const;
-    [[nodiscard]] bool tracked() const { return m_activityWatch.reachable(); }
+    [[nodiscard]] bool tracked() const { return m_activity.reachable(); }
     [[nodiscard]] QVariantList activity() const;
     [[nodiscard]] QVariantList apps() const;
     [[nodiscard]] qint64 activeSeconds() const;
@@ -107,7 +107,7 @@ class TodayModel : public QObject {
     void summarise();
 
     Calendar m_calendar;
-    ActivityWatch m_activityWatch;
+    ActivitySource m_activity;
     QList<ActivityBlock> m_blocks;
     QList<AppTime> m_apps;
     QStringList m_appOrder; // appsInOrder() of m_blocks

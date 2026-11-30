@@ -98,7 +98,7 @@ QVariantMap appMap(const AppTime &time, int colour) {
 TodayModel::TodayModel(QObject *parent)
     : QObject(parent), m_now(QDateTime::currentDateTime()), m_shown(m_now.date()) {
     connect(&m_calendar, &Calendar::changed, this, &TodayModel::reload);
-    connect(&m_activityWatch, &ActivityWatch::changed, this, &TodayModel::summarise);
+    connect(&m_activity, &ActivitySource::changed, this, &TodayModel::summarise);
     connect(&m_clock, &QTimer::timeout, this, &TodayModel::tick);
     m_clock.start(ClockInterval);
     reload();
@@ -274,15 +274,15 @@ void TodayModel::fetchActivity() {
         m_appOrder.clear();
         return;
     }
-    m_activityWatch.fetch(m_shown);
+    m_activity.fetch(m_shown);
 }
 
 void TodayModel::summarise() {
-    if (m_activityWatch.day() != m_shown) {
+    if (m_activity.day() != m_shown) {
         return; // the answer for a day shown before
     }
-    m_blocks = activityBlocks(m_activityWatch.spans(), m_shown);
-    m_apps = appTimes(m_activityWatch.spans(), m_shown);
+    m_blocks = activityBlocks(m_activity.spans(), m_shown);
+    m_apps = appTimes(m_activity.spans(), m_shown);
     m_appOrder = appsInOrder(m_blocks);
     Q_EMIT changed();
 }

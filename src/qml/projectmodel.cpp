@@ -122,7 +122,7 @@ ProjectModel::ProjectModel(QObject *parent)
       m_reviewPath(defaultReviewFile()),
       m_lastReview(loadReviewDate(m_reviewPath)),
       m_outcomesPath(projectsFilePath(configuredDir(defaultConfigFile()))) {
-    connect(&m_activity, &ActivityWatch::changed, this, &ProjectModel::refresh);
+    connect(&m_activity, &ActivitySource::changed, this, &ProjectModel::refresh);
     connect(&m_timeClock, &QTimer::timeout, this, &ProjectModel::fetchTime);
     connect(
         &m_outcomesWatcher, &QFileSystemWatcher::fileChanged, this, &ProjectModel::loadOutcomes);

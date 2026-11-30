@@ -155,7 +155,10 @@ the phone's usage records as `Span`s (`usageSpans`, see
 [design/phone.md](design/phone.md#activity-androids-usage-access)),
 and the rules that turn spans into `ActivityBlock`s and `AppTime`s.
 `ActivityWatch` asks the local server for its buckets, posts the query,
-and signals when the answer arrives. `wrapuppieces.h`, pure too and
+and signals when the answer arrives. On the phone `AndroidUsage` offers
+the same calls and reads Android's usage records instead;
+`activitysource.h` names whichever the platform has `ActivitySource`,
+which the models hold. `wrapuppieces.h`, pure too and
 built on core's `timelog.h`, cuts a day into wrap-up's pieces
 (`wrapUpPieces`): the blocks merged, the long gaps between them, and the
 sessions of `time.txt` ([design/wrapup.md](design/wrapup.md)). Like

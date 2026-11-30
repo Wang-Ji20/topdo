@@ -75,6 +75,9 @@ ColumnLayout {
     property date shownNow: new Date()
 
     // Hours since today's midnight, clamped to the day: an event from yesterday starts at 0.
+    // With touch, a tap on "tap to allow usage access": the phone opens Android's settings.
+    signal allowTracking
+
     function hourOf(when: date): real {
         const midnight = new Date(today.day.now);
         midnight.setHours(0, 0, 0, 0);
@@ -477,6 +480,8 @@ ColumnLayout {
                 timer: today.timer
                 onBlockClicked: (start, end, widen) => sessionList.takeTimes(start, end, widen)
                 onBandClicked: number => sessionList.pick(number)
+                untracked: today.touch ? "tap to allow usage access" : "ActivityWatch is not running"
+                onUntrackedClicked: today.allowTracking()
             }
         }
 
@@ -518,12 +523,12 @@ ColumnLayout {
 
                 SectionLabel {
                     visible: today.day.shownStart <= today.day.now
-                    text: today.day.shownIsToday ? "SO FAR TODAY" : "AT THE COMPUTER"
+                    text: today.day.shownIsToday ? "SO FAR TODAY" : (today.touch ? "ON THE PHONE" : "AT THE COMPUTER")
                 }
 
                 Text {
                     visible: today.day.shownStart <= today.day.now
-                    text: today.day.tracked ? `${today.style.duration(today.day.activeSeconds)} at the computer` : "not tracked"
+                    text: today.day.tracked ? `${today.style.duration(today.day.activeSeconds)} ${today.touch ? "on the phone" : "at the computer"}` : "not tracked"
                     color: today.style.text
                     font.family: today.style.geometric
                     font.pixelSize: today.style.unit * 1.0

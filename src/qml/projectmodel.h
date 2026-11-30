@@ -1,6 +1,6 @@
 #pragma once
 
-#include "activitywatch.h"
+#include "activitysource.h"
 #include "deadlinemodel.h"
 #include "outcomes.h"
 #include "todomodel.h"
@@ -116,7 +116,7 @@ class ProjectModel : public QObject {
     QPointer<DeadlineModel> m_deadlines;
     QVariantList m_cards;
     bool m_trackTime = false;
-    ActivityWatch m_activity;
+    ActivitySource m_activity;
     QTimer m_timeClock;
     int m_inbox = 0;
     int m_next = 0;

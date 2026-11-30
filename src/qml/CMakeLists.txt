@@ -20,7 +20,7 @@ set(TOPDO_QML_SOURCES
     wrapupmodel.h
 )
 set(TOPDO_QML_LIBRARIES
-    topdostore topdocalendar topdoactivitywatch topdowrapuppieces topdosync Qt6::Quick)
+    topdostore topdocalendar topdoactivitysource topdowrapuppieces topdosync Qt6::Quick)
 if(ANDROID)
     qt_add_qml_module(topdoqml STATIC
         URI io.github.wangji20.topdo

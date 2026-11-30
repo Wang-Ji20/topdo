@@ -1,5 +1,6 @@
 #include "phonesetup.h"
 
+#include "androidusage.h"
 #include "store.h"
 
 #include <QFileInfo>
@@ -26,5 +27,7 @@ QString PhoneSetup::save(const QString &server, const QString &token) {
     Q_EMIT configuredChanged();
     return {};
 }
+
+void PhoneSetup::allowUsageAccess() { AndroidUsage::openSettings(); }
 
 } // namespace topdo

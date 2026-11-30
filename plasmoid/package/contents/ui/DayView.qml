@@ -19,10 +19,14 @@ Flickable {
     // don't need it.
     property TimerModel timer: null
 
+    // What the actual lane says when nothing tracks the day; untrackedClicked() is a tap on it.
+    property string untracked: "ActivityWatch is not running"
+
     // A click on a block, with its times in minutes since the day's midnight, and whether Shift
     // was down; a click on a band, with its session's number.
     signal blockClicked(int start, int end, bool widen)
     signal bandClicked(int number)
+    signal untrackedClicked
     readonly property real minHourHeight: style.unit * 2.6
     readonly property real bandHeight: style.unit * 1.3
     readonly property real rulerWidth: style.unit * 2.2
@@ -301,7 +305,8 @@ Flickable {
                     anchors.leftMargin: view.style.unit * 0.45
                     anchors.rightMargin: view.style.unit * 0.3
                     visible: parent.height >= view.style.unit * 0.7
-                    text: `${actual.modelData.app} · ${actual.modelData.title}`
+                    // The phone's apps have no window title.
+                    text: actual.modelData.title ? `${actual.modelData.app} · ${actual.modelData.title}` : actual.modelData.app
                     elide: Text.ElideRight
                     verticalAlignment: Text.AlignVCenter
                     clip: true
@@ -318,10 +323,15 @@ Flickable {
             y: view.yOf(view.day.now) + view.style.unit * 0.4
             width: view.laneWidth
             wrapMode: Text.WordWrap
-            text: "ActivityWatch is not running"
+            text: view.untracked
             color: view.style.dim
             font.family: view.style.mono
             font.pixelSize: view.style.unit * 0.55
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: view.untrackedClicked()
+            }
         }
 
         // Now, on today.

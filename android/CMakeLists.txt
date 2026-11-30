@@ -47,9 +47,12 @@ qt_add_resources(topdoapp fonts PREFIX /fonts FILES ${DEJAVU_SANS})
 
 # Today's events from Android's calendar (src/calendar/androidcalendar.cpp, CalendarReader.java).
 qt_add_android_permission(topdoapp NAME android.permission.READ_CALENDAR)
+# How the day went, from Android's usage records (src/activity/androidusage.cpp,
+# UsageReader.java); the user grants it in Android's settings.
+qt_add_android_permission(topdoapp NAME android.permission.PACKAGE_USAGE_STATS)
 set_property(TARGET topdoapp PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/package)
 
-target_link_libraries(topdoapp PRIVATE topdoqmlplugin topdostore Qt6::Quick Qt6::QuickControls2)
+target_link_libraries(topdoapp PRIVATE topdoqmlplugin topdostore topdoactivitysource Qt6::Quick Qt6::QuickControls2)
 set_target_properties(topdoapp PROPERTIES
     QT_ANDROID_PACKAGE_NAME io.github.wangji20.topdo
     QT_ANDROID_APP_NAME topdo

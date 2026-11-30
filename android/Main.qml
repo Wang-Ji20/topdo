@@ -159,7 +159,7 @@ ApplicationWindow {
                 day: wrapUpModel.day
             }
 
-            // No ActivityWatch on the phone, so no time per project from it.
+            // The phone's usage records carry no window titles, so no time per project from them.
             ProjectModel {
                 id: projectModel
 
@@ -305,6 +305,7 @@ ApplicationWindow {
                             nightMinutes: nightTimer.dayMinutes
                             active: true
                             open: true
+                            onAllowTracking: setup.allowUsageAccess()
                         }
                     }
                 }
