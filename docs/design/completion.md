@@ -94,8 +94,9 @@ list, so the same key would do two things depending on a pop-up.
    With no suggestions on the line, Tab and Shift+Tab switch columns as
    before ([widget.md](widget.md)). Inside an edit or a new subtask,
    Tab without suggestions still does nothing.
-7. **The suggestion you would get next is in the accent colour.** The
-   line shows as many as fit, then `…`.
+7. **The current suggestion is in the accent colour:** the first before
+   Tab, then the one in the text. The line shows as many as fit, then
+   `…`.
 8. **A click on a suggestion takes it**, the same as Tab. On the phone a
    tap does; the phone has no Tab key.
 

@@ -50,8 +50,8 @@ FocusScope {
     // the suggestion in the text. Any key but Tab and Shift+Tab ends it.
     property var cycle: null
     readonly property list<string> shown: cycle !== null ? cycle.list : word !== "" && wordStart !== dismissedAt ? suggestions : []
-    // The suggestion Tab would write next.
-    readonly property int nextIndex: cycle !== null ? (cycle.index + 1) % cycle.list.length : 0
+    // The suggestion in the accent colour: the first before Tab, then the one in the text.
+    readonly property int highlight: cycle !== null ? cycle.index : 0
     readonly property bool reads: previewTitle !== "" || previewParts.length > 0 || previewWarnings.length > 0
 
     signal keyPressed(KeyEvent event)
@@ -107,7 +107,8 @@ FocusScope {
             return false;
         }
         if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-            box.step(event.key === Qt.Key_Tab ? 1 : -1);
+            const back = event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) !== 0;
+            box.step(back ? -1 : 1);
             return true;
         }
         if (event.key === Qt.Key_Escape) {
@@ -213,7 +214,7 @@ FocusScope {
             Layout.fillWidth: true
             Layout.leftMargin: box.inset
             visible: box.shown.length > 0 || box.reads
-            implicitHeight: preview.implicitHeight
+            implicitHeight: box.shown.length > 0 ? suggestionRow.implicitHeight : preview.implicitHeight
 
             Row {
                 id: suggestionRow
@@ -243,7 +244,7 @@ FocusScope {
                         required property int index
 
                         text: modelData
-                        color: index === box.nextIndex ? box.style.accent : box.style.dim
+                        color: index === box.highlight ? box.style.accent : box.style.dim
                         font.family: box.style.mono
                         font.pixelSize: box.style.unit * 0.6
 

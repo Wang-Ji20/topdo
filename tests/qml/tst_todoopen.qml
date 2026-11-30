@@ -468,26 +468,50 @@ Item {
             compare(todoModel.filter, "", "the overview gets the whole list back");
         }
 
+        // The suggestion in the accent colour in the preview line.
+        function highlightedSuggestion(): string {
+            const row = findChild(panel, "suggestions");
+            const accent = findChild(panel, "todoOpen").style.accent;
+            const item = [...row.children].find(child => child.text !== undefined && Qt.colorEqual(child.color, accent));
+            return item ? item.text : "";
+        }
+
         // docs/design/completion.md.
         function test_tabCompletesAndStepsThroughSuggestions() {
             const input = findChild(panel, "input");
             type("Pack +");
             verify(findChild(panel, "suggestions").visible);
+            compare(highlightedSuggestion(), "+Holiday", "before Tab: the first suggestion");
             keyClick(Qt.Key_Tab);
             compare(input.text, "Pack +Holiday ", "the project on the most open todos first");
+            compare(highlightedSuggestion(), "+Holiday", "matches the word Tab wrote");
             keyClick(Qt.Key_Tab);
             compare(input.text, "Pack +Work ");
+            compare(highlightedSuggestion(), "+Work");
             keyClick(Qt.Key_Backtab, Qt.ShiftModifier);
             compare(input.text, "Pack +Holiday ");
+            compare(highlightedSuggestion(), "+Holiday");
             compare(panel.openColumn, 0, "Tab didn't switch columns");
             type("@");
             keyClick(Qt.Key_Tab);
             compare(input.text, "Pack +Holiday @phone ");
+            compare(highlightedSuggestion(), "@phone");
             keyClick(Qt.Key_Tab);
             compare(input.text, "Pack +Holiday @phone ", "the only suggestion again");
             type("x");
             keyClick(Qt.Key_Tab);
             compare(panel.openColumn, 1, "without suggestions, Tab switches columns");
+        }
+
+        function test_aClickTakesASuggestion() {
+            const input = findChild(panel, "input");
+            type("Pack +");
+            waitForRendering(panel);
+            const row = findChild(panel, "suggestions");
+            const work = [...row.children].find(child => child.text === "+Work");
+            mouseClick(work);
+            compare(input.text, "Pack +Work ");
+            compare(highlightedSuggestion(), "+Work");
         }
 
         function test_escapeHidesTheSuggestions() {
