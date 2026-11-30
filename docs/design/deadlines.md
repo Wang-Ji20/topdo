@@ -112,7 +112,6 @@ before: it now stores either of two named files.
 
 - Ticking a repeating deadline ends it. "Done for this time", so that it
   counts down to the next date at once, may be worth a key later.
-
 - `topdo ddl` and MCP tools to list and add deadlines.
 - The project column could show a project's next deadline
   (`+AidWalk`: submission in 13 days).

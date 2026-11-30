@@ -123,7 +123,7 @@ long term.
 - [x] Check the today column, folding and deadlines in the real top bar.
 - [x] The todo column: Page Up and Page Down move the highlight a page.
 - [x] Decide weekly and monthly deadlines: deadlines.md, rule 4.
-- [ ] Deadlines: `rec:` steps in `core`; date shorthands in the deadline input.
+- [x] Deadlines: `rec:` steps in `core`; date shorthands in the deadline input.
 - [ ] `?` on an empty input shows every key, grouped (plain, Ctrl, Alt,
       Shift); the hint line keeps the most used ones.
 

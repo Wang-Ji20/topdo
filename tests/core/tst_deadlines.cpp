@@ -7,6 +7,7 @@
 using topdo::Deadline;
 using topdo::DeadlineInput;
 using topdo::Document;
+using topdo::Repeat;
 
 namespace {
 
@@ -54,6 +55,31 @@ void forRandomDeadlines(Check check) {
     }
 }
 
+// The rule of docs/design/deadlines.md, rule 4, step by step: the date plus n steps, for the
+// first n that reaches today.
+QDate firstFromToday(QDate date, int count, char unit) {
+    for (int n = 0;; ++n) {
+        QDate candidate;
+        switch (unit) {
+        case 'd':
+            candidate = date.addDays(qint64{n} * count);
+            break;
+        case 'w':
+            candidate = date.addDays(qint64{7} * n * count);
+            break;
+        case 'm':
+            candidate = date.addMonths(n * count);
+            break;
+        default:
+            candidate = date.addMonths(12 * n * count);
+            break;
+        }
+        if (candidate >= today()) {
+            return candidate;
+        }
+    }
+}
+
 } // namespace
 
 class TestDeadlines : public QObject {
@@ -69,7 +95,7 @@ class TestDeadlines : public QObject {
         QCOMPARE(cvpr.title, QString("CVPR 2027 submission"));
         QCOMPARE(cvpr.kinds, QStringList{"paper"});
         QCOMPARE(cvpr.projects, QStringList{"AidWalk"});
-        QVERIFY(deadlines.at(2).yearly);
+        QCOMPARE(deadlines.at(2).repeat, (Repeat{.count = 1, .unit = Repeat::Unit::Year}));
         QCOMPARE(deadlines.at(2).title, QString("Spring Festival"));
         QVERIFY(deadlines.at(3).done);
         QCOMPARE(deadlines.at(3).date, QDate(2026, 11, 20));
@@ -85,7 +111,7 @@ class TestDeadlines : public QObject {
         QVERIFY(deadlines.at(1).done && !deadlines.at(1).date);
     }
 
-    void repeatsYearly_data() {
+    void repeats_data() {
         QTest::addColumn<QString>("line");
         QTest::addColumn<QDate>("next");
 
@@ -97,9 +123,25 @@ class TestDeadlines : public QObject {
             << "2025-02-17 Spring Festival rec:yearly" << QDate(2027, 2, 17);
         QTest::newRow("yearly, today") << "2001-11-25 a rec:yearly" << QDate(2026, 11, 25);
         QTest::newRow("29 February") << "2024-02-29 leap rec:yearly" << QDate(2027, 2, 28);
+        // Wednesday 25 November: the weekly Friday is the 27th.
+        QTest::newRow("weekly") << "2026-10-02 slides rec:1w" << QDate(2026, 11, 27);
+        QTest::newRow("weekly, today") << "2026-11-18 slides rec:weekly" << QDate(2026, 11, 25);
+        QTest::newRow("every two weeks") << "2026-11-13 pay rec:2w" << QDate(2026, 11, 27);
+        QTest::newRow("every two weeks, not this week")
+            << "2026-11-06 pay rec:2w" << QDate(2026, 12, 4);
+        QTest::newRow("a todo's +") << "2026-11-13 pay rec:+2w" << QDate(2026, 11, 27);
+        QTest::newRow("every 10 days") << "2026-11-01 water rec:10d" << QDate(2026, 12, 1);
+        QTest::newRow("monthly") << "2026-01-15 rent rec:monthly" << QDate(2026, 12, 15);
+        QTest::newRow("monthly, cut to the month")
+            << "2026-01-31 bill rec:1m" << QDate(2026, 11, 30);
+        QTest::newRow("quarterly") << "2026-02-10 tax rec:3m" << QDate(2027, 2, 10);
+        QTest::newRow("before its date") << "2026-12-03 first rec:1w" << QDate(2026, 12, 3);
+        QTest::newRow("the first valid rec: counts")
+            << "2026-11-20 a rec:often rec:1w rec:1d" << QDate(2026, 11, 27);
+        QTest::newRow("not a repeat") << "2026-11-20 a rec:often" << QDate(2026, 11, 20);
     }
 
-    void repeatsYearly() {
+    void repeats() {
         QFETCH(QString, line);
         QFETCH(QDate, next);
 
@@ -141,6 +183,10 @@ class TestDeadlines : public QObject {
         QTest::newRow("no title") << "12-08" << QDate() << "";
         QTest::newRow("not a day") << "2-30 x" << QDate() << "";
         QTest::newRow("no date") << "CVPR" << QDate() << "";
+        // docs/design/input-line.md: the date shorthands; Wednesday 25 November.
+        QTest::newRow("a weekday") << "fri Slides rec:1w" << QDate(2026, 11, 27) << "Slides rec:1w";
+        QTest::newRow("tomorrow") << "tom Visa" << QDate(2026, 11, 26) << "Visa";
+        QTest::newRow("days on") << "+3d Visa" << QDate(2026, 11, 28) << "Visa";
     }
 
     void readsWhatIsTyped() {
@@ -209,6 +255,27 @@ class TestDeadlines : public QObject {
             const auto found = std::ranges::find(after, QString("new +P @k"), &Deadline::text);
             QVERIFY2(found != after.end() && found->date == input.date, qPrintable(where));
         });
+    }
+
+    // A repeating deadline counts down to one of its dates: the first on or after today.
+    void repeatsReachTheFirstDateFromToday() {
+        const quint32 seed = propertySeed();
+        qInfo("seed %u (replay with TOPDO_SEED=%u)", seed, seed);
+        QRandomGenerator random(seed);
+        const QList<char> units{'d', 'w', 'm', 'y'};
+        for (int i = 0; i < 2000; ++i) {
+            const QDate date = today().addDays(random.bounded(-3000, 400));
+            const int count = random.bounded(1, 13);
+            const char unit = units.at(random.bounded(units.size()));
+            const QString line = QStringLiteral("%1 a rec:%2%3")
+                                     .arg(date.toString(Qt::ISODate))
+                                     .arg(count)
+                                     .arg(unit);
+            const Deadline deadline = topdo::findDeadlines({.lines = {line}}).first();
+            const QDate next = topdo::nextDate(deadline, today()).value_or(QDate());
+            const QByteArray where = QStringLiteral("seed %1: %2").arg(seed).arg(line).toUtf8();
+            QVERIFY2(next == firstFromToday(date, count, unit), where);
+        }
     }
 };
 

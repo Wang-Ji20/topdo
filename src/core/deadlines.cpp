@@ -1,4 +1,5 @@
 #include "deadlines.h"
+#include "shorthand.h"
 #include "todoline.h"
 
 #include <QRegularExpression>
@@ -42,6 +43,33 @@ std::optional<QDate> leadingDate(const QString &rest) {
     return date.isValid() ? std::optional(date) : std::nullopt;
 }
 
+// The step of a rec: value: a todo's "1w" or "+2m", or "weekly", "monthly", "yearly"; rule 4.
+std::optional<Repeat> deadlineRepeat(const QString &value) {
+    using Unit = Repeat::Unit;
+    if (value == u"weekly") {
+        return Repeat{.count = 1, .unit = Unit::Week};
+    }
+    if (value == u"monthly") {
+        return Repeat{.count = 1, .unit = Unit::Month};
+    }
+    if (value == u"yearly") {
+        return Repeat{.count = 1, .unit = Unit::Year};
+    }
+    return parseRepeat(value);
+}
+
+std::optional<Repeat> firstRepeat(const QString &text) {
+    for (const QString &word : wordsOf(text)) {
+        if (!word.startsWith(u"rec:")) {
+            continue;
+        }
+        if (std::optional<Repeat> repeat = deadlineRepeat(word.sliced(4))) {
+            return repeat;
+        }
+    }
+    return std::nullopt;
+}
+
 Deadline readDeadline(const QString &line, qsizetype index) {
     const bool done = line.startsWith(u"x ");
     const QString rest = done ? line.sliced(2) : line;
@@ -51,7 +79,7 @@ Deadline readDeadline(const QString &line, qsizetype index) {
         .line = index,
         .done = done,
         .date = date,
-        .yearly = wordsOf(text).contains(QStringLiteral("rec:yearly")),
+        .repeat = firstRepeat(text),
         .text = text,
         .title = withoutWords(text, isHiddenWord),
         .kinds = markedWords(text, u'@'),
@@ -63,6 +91,50 @@ Deadline readDeadline(const QString &line, qsizetype index) {
 QDate onDay(int year, int month, int day) {
     const QDate date(year, month, day);
     return date.isValid() ? date : QDate(year, month, day - 1);
+}
+
+// The date `steps` steps after `start`. Months and years count from `start` each time, so the
+// day is cut to a short month's length without drifting: 31 January, 28 February, 31 March.
+QDate stepsAfter(QDate start, const Repeat &repeat, qint64 steps) {
+    switch (repeat.unit) {
+    case Repeat::Unit::Day:
+        return start.addDays(steps * repeat.count);
+    case Repeat::Unit::Week:
+        return start.addDays(steps * repeat.count * 7);
+    case Repeat::Unit::Month:
+        return start.addMonths(static_cast<int>(steps * repeat.count));
+    case Repeat::Unit::Year:
+        return start.addMonths(static_cast<int>(steps * repeat.count * 12));
+    }
+    return start;
+}
+
+// The steps from `start` to near `today`, not past it: a first guess that the caller steps on.
+qint64 stepsBefore(QDate start, const Repeat &repeat, QDate today) {
+    switch (repeat.unit) {
+    case Repeat::Unit::Day:
+        return start.daysTo(today) / repeat.count;
+    case Repeat::Unit::Week:
+        return start.daysTo(today) / (qint64{7} * repeat.count);
+    case Repeat::Unit::Month:
+    case Repeat::Unit::Year: {
+        const int months = ((today.year() - start.year()) * 12) + today.month() - start.month();
+        const int monthsPerStep = repeat.count * (repeat.unit == Repeat::Unit::Year ? 12 : 1);
+        return std::max(0, months - 1) / monthsPerStep;
+    }
+    }
+    return 0;
+}
+
+// The first of `start`, `start` plus one step, plus two, … on or after `today`.
+QDate firstFrom(QDate start, const Repeat &repeat, QDate today) {
+    qint64 steps = stepsBefore(start, repeat, today);
+    QDate date = stepsAfter(start, repeat, steps);
+    while (date < today) {
+        ++steps;
+        date = stepsAfter(start, repeat, steps);
+    }
+    return date;
 }
 
 // The next month and day on or after `today`.
@@ -110,10 +182,10 @@ std::optional<QDate> nextDate(const Deadline &deadline, QDate today) {
     if (!deadline.date) {
         return std::nullopt;
     }
-    if (!deadline.yearly) {
+    if (!deadline.repeat || *deadline.date >= today) {
         return deadline.date;
     }
-    return nextOf(deadline.date->month(), deadline.date->day(), today);
+    return firstFrom(*deadline.date, *deadline.repeat, today);
 }
 
 bool isUpcoming(const Deadline &deadline, QDate today) {
@@ -149,11 +221,12 @@ std::optional<DeadlineInput> parseDeadlineInput(const QString &text, QDate today
     if (space < 0) {
         return std::nullopt;
     }
-    const std::optional<QDate> date = typedDate(trimmed.first(space), today);
-    if (!date) {
+    const QString word = trimmed.first(space);
+    const QDate date = typedDate(word, today).value_or(shorthandDate(word, today));
+    if (!date.isValid()) {
         return std::nullopt;
     }
-    return DeadlineInput{.date = *date, .title = trimmed.sliced(space + 1)};
+    return DeadlineInput{.date = date, .title = trimmed.sliced(space + 1)};
 }
 
 QString deadlineLine(const DeadlineInput &input) {

@@ -48,8 +48,9 @@ it the next date counts from the day you tick. The last day of a month
 stays the last day: `Pay rent t:2026-11-30 rec:+1m`.
 
 `ddl.txt`, if there is one, holds deadlines: a date, then a title, one
-per line, such as `2026-12-08 CVPR submission @paper`. `rec:yearly`
-repeats a date every year; `x ` in front marks one done.
+per line, such as `2026-12-08 CVPR submission @paper`. `rec:1w`,
+`rec:2w`, `rec:1m` or `rec:yearly` repeat a date from that day on; `x `
+in front marks one done.
 
 All the rules: https://github.com/Wang-Ji20/topdo/blob/main/docs/design/format.md
 )");

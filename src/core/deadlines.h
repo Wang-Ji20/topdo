@@ -1,6 +1,7 @@
 #pragma once
 
 #include "document.h"
+#include "recurring.h"
 
 #include <QDate>
 #include <QList>
@@ -16,11 +17,11 @@ struct Deadline {
     qsizetype line = 0; // index in Document::lines
     bool done = false;
     std::optional<QDate> date; // as written; none for a line that doesn't start with a valid date
-    bool yearly = false;       // rec:yearly
-    QString text;              // everything after the done mark and the date, as written
-    QString title;             // the text without +projects, @kinds and key:value tags
-    QStringList kinds;         // the @kind words, without the "@"
-    QStringList projects;      // the +project words, without the "+"
+    std::optional<Repeat> repeat; // the first rec: word that is a step; rule 4
+    QString text;                 // everything after the done mark and the date, as written
+    QString title;                // the text without +projects, @kinds and key:value tags
+    QStringList kinds;            // the @kind words, without the "@"
+    QStringList projects;         // the +project words, without the "+"
 
     friend bool operator==(const Deadline &, const Deadline &) = default;
 };
@@ -28,8 +29,8 @@ struct Deadline {
 // The deadlines of a ddl.txt document: every line that isn't blank.
 QList<Deadline> findDeadlines(const Document &document);
 
-// The day a deadline counts down to on `today`: its date, or for rec:yearly the next anniversary
-// on or after today (29 February falls on 28 February in other years). Nothing without a date.
+// The day a deadline counts down to on `today`: its date, or for a repeating one the first of its
+// dates (its date plus whole steps) on or after today; rule 4. Nothing without a date.
 std::optional<QDate> nextDate(const Deadline &deadline, QDate today);
 
 // Whether a deadline counts down on `today`: open, dated, and not more than 7 days past; rule 5.
@@ -41,7 +42,8 @@ bool isUpcoming(const Deadline &deadline, QDate today);
 QList<qsizetype> sortedDeadlines(const QList<Deadline> &deadlines, QDate today);
 
 // What is typed in the panel's deadline input: a date, a space and a title. The date is
-// YYYY-MM-DD, or a month and a day, "12-08", "12/8", for the next such day on or after `today`.
+// YYYY-MM-DD, a month and a day, "12-08", "12/8", for the next such day on or after `today`, or
+// a date shorthand ("fri", "tom", "+3d"; see shorthand.h).
 // Nothing if the date isn't one or the title is empty.
 struct DeadlineInput {
     QDate date;
