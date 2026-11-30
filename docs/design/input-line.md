@@ -29,7 +29,7 @@ topdo writes Call the bank due:2026-12-04 t:2026-12-03
    | `today` | today |
    | `tomorrow`, `tom` | tomorrow |
    | `mon` … `sun`, `monday` … `sunday` | the next such day after today: on a Friday, `fri` is a week on |
-   | `MM-DD`, as `12-08` | that day this year, or next year if it has passed |
+   | `MM-DD`, as `12-08` | that day this year, or next year if it has passed; `02-29` the next leap year's |
    | `+Nd`, `+Nw`, `+Nm`, `+Ny`, N from 1 to 999 | N days, weeks, months or years from today, stepped as `rec:` steps them ([format.md](format.md), rule 23) |
 
 2. **Case doesn't count**: `due:Fri` and `DUE:FRI` work too. The tag

@@ -98,6 +98,11 @@ todos stay pure values.
 `nextDate` for the dates, and `repeatedLine`, the copy that `setDone`
 writes right after a repeating todo's block when it ticks it.
 
+`shorthand.h` turns date shorthands into dates
+([design/input-line.md](design/input-line.md)): `shorthandDate` reads one
+value, `expandDates` writes the dates into a todo's text before the
+frontends add or edit it.
+
 `timelog.h` reads and edits `time.txt`, the timer's sessions
 ([design/timer.md](design/timer.md)): `findSessions`, `runningSession`,
 `sessionPieces` (every session cut into its days, a running one up to

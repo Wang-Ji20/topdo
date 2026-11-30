@@ -20,6 +20,8 @@ add_library(topdocore STATIC
     query.h
     recurring.cpp
     recurring.h
+    shorthand.cpp
+    shorthand.h
     timelog.cpp
     timelog.h
     todoline.cpp
