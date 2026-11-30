@@ -106,6 +106,19 @@ describe("the sync server", () => {
     expect(read.headers.get("ETag")).toBe(created.headers.get("ETag"));
   });
 
+  // Before the put carried the condition itself, both won about once in 25 tries.
+  it("lets only one of two devices create the file at once", async () => {
+    for (let i = 0; i < 100; i++) {
+      await env.BUCKET.delete("todo.txt");
+      const answers = await Promise.all([
+        put("From the desktop\n", { "If-None-Match": "*" }),
+        put("From the phone\n", { "If-None-Match": "*" }),
+      ]);
+      const statuses = answers.map((answer) => answer.status).sort();
+      expect(statuses).toEqual([200, 412]);
+    }
+  });
+
   it("writes over the version the writer read, and only that one", async () => {
     const created = await put("Buy milk\n", { "If-None-Match": "*" });
     const first = created.headers.get("ETag");

@@ -41,8 +41,10 @@ the journal; see [deadlines.md](deadlines.md#sync),
 | `PUT /todo.txt` with `If-None-Match: *` | creates the file; 412 if it exists |
 | no or a wrong `Authorization: Bearer <token>` | 401 |
 
-R2's conditional write (`onlyIf: {etagMatches}`) makes the check atomic,
-so two devices can never both overwrite the same version.
+R2's conditional write makes the check atomic: `onlyIf: {etagMatches}`
+for an update, `onlyIf: {etagDoesNotMatch: "*"}` for a new file. So two
+devices can never both overwrite the same version, nor both create the
+file.
 
 ### A sync, step by step
 

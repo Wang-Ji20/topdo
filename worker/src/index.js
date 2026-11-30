@@ -60,7 +60,9 @@ async function write(request, env, key) {
   if (ifNoneMatch === "*" && (await env.BUCKET.head(key)) !== null) {
     return answer(412, `${key} exists`);
   }
-  const onlyIf = ifMatch === null ? undefined : { etagMatches: bareEtag(ifMatch) };
+  // The head() above answers most creates clearly; only the put's own condition is atomic, so
+  // two devices creating the file at once can't both succeed.
+  const onlyIf = ifMatch === null ? { etagDoesNotMatch: "*" } : { etagMatches: bareEtag(ifMatch) };
   const written = await env.BUCKET.put(key, body, { onlyIf });
   if (written === null) {
     return answer(412, `${key} has changed since that version`);
