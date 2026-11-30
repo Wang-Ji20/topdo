@@ -57,6 +57,5 @@ are English too, and one set of names is easy to predict.
 
 ## Open questions
 
-- Completion of `+projects` and `@contexts` in the input line.
-- A preview under the input line of how topdo will read it: the title,
-  the dates, the project.
+- Completion of `+projects` and `@contexts`, and a preview of how topdo
+  will read the line: drafted in [completion.md](completion.md).

@@ -116,6 +116,8 @@ long term.
 - [x] Decide the date shorthands: [docs/design/input-line.md](docs/design/input-line.md).
 - [x] Date shorthands (`due:fri`, `due:12-08`, `due:+3d`): `core`
       `expandDates()`, the input line and `topdo add`/`edit`.
+- [ ] Decide completion and the preview:
+      [docs/design/completion.md](docs/design/completion.md) (draft).
 - [ ] The input line: completion of `+projects` and `@contexts`; a
       preview of how the line will be read.
 - [x] Deploy the Worker again (`npx wrangler deploy` in `worker/`), so that

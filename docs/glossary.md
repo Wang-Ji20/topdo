@@ -32,6 +32,10 @@ computer, such as `aw-watcher-window_cdi`.
 **CMake preset.** A named set of build settings in `CMakePresets.json`, used
 as `cmake --preset dev`.
 
+**Completion.** Tab on a `+project` or `@context` word in the input
+line writes the rest of a word the todo file already uses. See
+[design/completion.md](design/completion.md).
+
 **Config file.** `~/.config/topdo/topdo.conf`: the todo folder and the
 panel's theme. See [user-manual.md](user-manual.md#configure-topdo).
 
@@ -130,6 +134,10 @@ the desktop. topdo's badge and popup are one plasmoid.
 
 **Popup.** The window that opens when you click the badge, with the todo
 list.
+
+**Preview line.** The row under the panel's input line: suggestions
+while you type a `+` or `@` word, otherwise how topdo will read the
+line. See [design/completion.md](design/completion.md).
 
 **Priority.** `(A) ` to `(Z) ` at the start of an open todo; A is the
 highest. A done todo keeps it as a `pri:A` tag.
