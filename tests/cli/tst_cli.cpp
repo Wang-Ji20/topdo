@@ -352,6 +352,37 @@ class TestCli : public QObject {
         QVERIFY(result.err.contains("Usage:"));
         QCOMPARE(cli.contents(), exampleFile());
     }
+    void listsTodayInPlanOrder() {
+        const QByteArray day = today().toUtf8();
+        const Cli cli("Other +Home\n"
+                      "Second +Work today:" +
+                      day +
+                      ".2\n"
+                      "x " +
+                      day + " Done today:" + day +
+                      ".1\n"
+                      "First +AidWalk today:" +
+                      day + ".1\n");
+
+        const Result open = cli.run({"list", "--today"});
+        QCOMPARE(open.status, 0);
+        QCOMPARE(open.out,
+                 QString("4  First +AidWalk today:" + today() +
+                         ".1\n"
+                         "2  Second +Work today:" +
+                         today() + ".2\n"));
+
+        const Result all = cli.run({"list", "--today", "--all"});
+        QCOMPARE(all.status, 0);
+        QCOMPARE(all.out,
+                 QString("4  First +AidWalk today:" + today() +
+                         ".1\n"
+                         "2  Second +Work today:" +
+                         today() +
+                         ".2\n"
+                         "3  x " +
+                         today() + " Done today:" + today() + ".1\n"));
+    }
 };
 
 QTEST_GUILESS_MAIN(TestCli)

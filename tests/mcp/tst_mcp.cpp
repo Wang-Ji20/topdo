@@ -141,6 +141,8 @@ class TestMcp : public QObject {
         }
         QCOMPARE(names,
                  (QStringList{"list_todos",
+                              "plan_todos",
+                              "reorder_today",
                               "add_todo",
                               "complete_todos",
                               "reopen_todos",
@@ -290,6 +292,39 @@ class TestMcp : public QObject {
         QCOMPARE(answers.size(), 1);
         QCOMPARE(answers.first().value("error").toObject().value("code").toInt(), code);
         QCOMPARE(server.contents(), exampleFile());
+    }
+    void plansListsAndReordersToday() {
+        const Server server(exampleFile());
+        const QString today = QDate::currentDate().toString(Qt::ISODate);
+
+        // Plan #1 ("Paper") and #3 ("Buy milk") for today.
+        const QJsonObject planned = server.call("plan_todos", {{"numbers", QJsonArray{1, 3}}});
+        QVERIFY(!planned.value("isError").toBool());
+        QCOMPARE(textOf(planned), QString("planned: 1, 3"));
+
+        // Move #3 to position 1.
+        const QJsonObject moved = server.call("reorder_today", {{"number", 3}, {"position", 1}});
+        QVERIFY(!moved.value("isError").toBool());
+        QCOMPARE(textOf(moved), QString("reordered: 3 -> 1"));
+
+        // list_todos(today: true) returns them in plan order with file-order numbers.
+        const QJsonObject listed = server.call("list_todos", {{"today", true}});
+        QVERIFY(!listed.value("isError").toBool());
+        QCOMPARE(textOf(listed),
+                 QString("3  Buy milk @shop today:" + today +
+                         ".1\n"
+                         "1  Paper +AidWalk id:1 today:" +
+                         today + ".2"));
+
+        // Unplan #1.
+        const QJsonObject unplanned =
+            server.call("plan_todos", {{"numbers", QJsonArray{1}}, {"unplan", true}});
+        QVERIFY(!unplanned.value("isError").toBool());
+        QCOMPARE(textOf(unplanned), QString("unplanned: 1"));
+
+        // Reordering an unplanned todo returns a tool error.
+        const QJsonObject bad = server.call("reorder_today", {{"number", 1}, {"position", 1}});
+        QVERIFY(bad.value("isError").toBool());
     }
 };
 

@@ -68,11 +68,19 @@ QJsonArray toolList() {
     };
     const QJsonObject integer{{"type", "integer"}};
     const QJsonObject text{{"type", "string"}};
+    const QJsonObject boolean{{"type", "boolean"}};
     return {
         tool("list_todos",
-             "List the open todos (all of them with all: true), one per line: the todo's number, "
-             "then its todo.txt line.",
-             schema({{"all", QJsonObject{{"type", "boolean"}}}}, {})),
+             "List the open todos (all of them with all: true), or today's planned todos in plan "
+             "order with today: true, one per line: the todo's number, then its todo.txt line.",
+             schema({{"all", boolean}, {"today", boolean}}, {})),
+        tool("plan_todos",
+             "Plan todos for a day (YYYY-MM-DD, today if left out), or unplan them with "
+             "unplan: true.",
+             schema({{"numbers", numbers}, {"day", text}, {"unplan", boolean}}, {"numbers"})),
+        tool("reorder_today",
+             "Move an open todo planned for today to a 1-based position in today's plan.",
+             schema({{"number", integer}, {"position", integer}}, {"number", "position"})),
         tool("add_todo",
              "Add a todo. Give project to add it to a +project, or under to add it as a subtask "
              "of that todo number. The text may hold todo.txt markers such as due:2026-12-01.",
@@ -259,8 +267,60 @@ class Tools {
         if (!document) {
             return toolResult(document.error(), true);
         }
-        const QStringList lines = listLines(*document, arguments.value("all").toBool());
+        const bool all = arguments.value("all").toBool();
+        const QStringList lines = arguments.value("today").toBool()
+                                      ? listTodayLines(*document, QDate::currentDate(), all)
+                                      : listLines(*document, all);
         return toolResult(lines.isEmpty() ? QStringLiteral("no todos") : lines.join(u'\n'));
+    }
+
+    std::expected<QJsonObject, RpcError> plan(const QJsonObject &arguments) const {
+        const std::expected<QList<qsizetype>, RpcError> numbers = numbersArgument(arguments);
+        if (!numbers) {
+            return std::unexpected(numbers.error());
+        }
+        const bool unplan = arguments.value("unplan").toBool();
+        const std::expected<QDate, RpcError> day =
+            unplan ? std::expected<QDate, RpcError>(QDate()) : dayArgument(arguments, "day");
+        if (!day) {
+            return std::unexpected(day.error());
+        }
+        const std::optional<QDate> target = unplan ? std::nullopt : std::optional(*day);
+        const auto change = [target](const Document &document, qsizetype todo) {
+            return setPlanned(document, todo, target);
+        };
+        const QString verb = unplan ? QStringLiteral("unplanned") : QStringLiteral("planned");
+        return editEach(*numbers, change, verb + u": " + joinedNumbers(*numbers));
+    }
+
+    std::expected<QJsonObject, RpcError> reorderToday(const QJsonObject &arguments) const {
+        const std::expected<qsizetype, RpcError> number = integerArgument(arguments, "number");
+        const std::expected<qsizetype, RpcError> position = integerArgument(arguments, "position");
+        if (!number || !position) {
+            return std::unexpected(number ? position.error() : number.error());
+        }
+        if (*position < 1) {
+            return toolResult("position must be at least 1", true);
+        }
+        const QDate today = QDate::currentDate();
+        const std::expected<Document, QString> edited =
+            update(m_path, [&](const Document &document) -> std::expected<Document, QString> {
+                const TodoList list = findTodos(document);
+                if (*number < 1 || *number > list.todos.size()) {
+                    return std::unexpected(QStringLiteral("no todo %1").arg(*number));
+                }
+                const Todo &todo = list.todos.at(*number - 1);
+                if (todo.done || todo.planned != today) {
+                    return std::unexpected(
+                        QStringLiteral("todo %1 is not an open todo planned for today")
+                            .arg(*number));
+                }
+                return reorderPlanned(document, today, *number - 1, *position - 1);
+            });
+        if (!edited) {
+            return toolResult(edited.error(), true);
+        }
+        return toolResult(QStringLiteral("reordered: %1 -> %2").arg(*number).arg(*position));
     }
 
     std::expected<QJsonObject, RpcError> add(const QJsonObject &arguments) const {
@@ -384,6 +444,12 @@ std::expected<QJsonObject, RpcError> callTool(const Tools &tools, const QJsonObj
     const QJsonObject arguments = params.value("arguments").toObject();
     if (name == u"list_todos") {
         return tools.list(arguments);
+    }
+    if (name == u"plan_todos") {
+        return tools.plan(arguments);
+    }
+    if (name == u"reorder_today") {
+        return tools.reorderToday(arguments);
     }
     if (name == u"add_todo") {
         return tools.add(arguments);

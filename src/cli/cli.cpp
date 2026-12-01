@@ -29,6 +29,7 @@ struct Request {
     QString path;
     QStringList arguments;
     bool all = false;
+    bool today = false;
     std::optional<QString> project; // add: the project to add to
     std::optional<QString> under;   // add: the number of the todo to add a subtask to
 };
@@ -45,7 +46,10 @@ int listCommand(const Request &request, QTextStream &out, QTextStream &err) {
     if (!document) {
         return fail(err, document.error());
     }
-    for (const QString &line : listLines(*document, request.all)) {
+    const QStringList lines = request.today
+                                  ? listTodayLines(*document, QDate::currentDate(), request.all)
+                                  : listLines(*document, request.all);
+    for (const QString &line : lines) {
         out << line << '\n';
     }
     return 0;
@@ -270,6 +274,8 @@ int runCli(const QStringList &arguments, QTextStream &out, QTextStream &err) {
     parser.addOption(
         {QStringLiteral("dir"), QStringLiteral("Use this todo folder."), QStringLiteral("folder")});
     parser.addOption({QStringLiteral("all"), QStringLiteral("list: also show done todos.")});
+    parser.addOption(
+        {QStringLiteral("today"), QStringLiteral("list: show today's planned todos in order.")});
     parser.addOption({QStringLiteral("project"),
                       QStringLiteral("add: add to this +project."),
                       QStringLiteral("name")});
@@ -290,6 +296,7 @@ int runCli(const QStringList &arguments, QTextStream &out, QTextStream &err) {
         .path = todoFilePath(dir),
         .arguments = positional,
         .all = parser.isSet("all"),
+        .today = parser.isSet("today"),
         .project = parser.isSet("project") ? std::optional(parser.value("project")) : std::nullopt,
         .under = parser.isSet("under") ? std::optional(parser.value("under")) : std::nullopt,
     };
