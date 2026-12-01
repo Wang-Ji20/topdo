@@ -4,6 +4,9 @@
 and whether you are away. The today column shows its records as blocks;
 see [design/activity.md](design/activity.md).
 
+**ActivityWatch bucket.** ActivityWatch's store for the records of one watcher on one
+computer, such as `aw-watcher-window_cdi`.
+
 **AFK (away from keyboard).** ActivityWatch's word for a time without
 keyboard or mouse input. topdo still counts the user as present while a
 video plays; see [design/activity.md](design/activity.md).
@@ -12,29 +15,15 @@ video plays; see [design/activity.md](design/activity.md).
 6 days after it: events and deadlines per day. See
 [design/calendar.md](design/calendar.md).
 
+**App block.** A stretch of the day spent in one app, made from ActivityWatch's
+records in 15-minute slots.
+
 **Area.** A part of life that isn't a project, such as `body` or
 `rest`: a session with `@body` belongs to it. The config file lists the
 areas wrap-up offers. See [design/wrapup.md](design/wrapup.md).
 
-**Badge.** The small label topdo shows in the top bar, for example
-`● Write report · 3`. Clicking it opens the popup.
-
-**Band.** A session drawn in the today column's actual lane: a pale
-rectangle in the project's colour, with the day's blocks on top. See
-[design/timer.md](design/timer.md).
-
-**Block.** A stretch of the day spent in one app, made from ActivityWatch's
-records in 15-minute slots.
-
-**Bucket.** ActivityWatch's store for the records of one watcher on one
-computer, such as `aw-watcher-window_cdi`.
-
 **CMake preset.** A named set of build settings in `CMakePresets.json`, used
 as `cmake --preset dev`.
-
-**Completion.** Tab on a `+project` or `@context` word in the input
-line writes the rest of a word the todo file already uses. See
-[design/completion.md](design/completion.md).
 
 **Config file.** `~/.config/topdo/topdo.conf`: the todo folder and the
 panel's theme. See [user-manual.md](user-manual.md#configure-topdo).
@@ -63,14 +52,12 @@ as a date.
 **Ensō.** A circle drawn in one brush stroke, from Zen. Wrap-up draws
 one that closes as more of the day is sorted.
 
-**Focus.** What the today column shows large at rest: a near event,
-else today's plan, else the running timer, else good night, plan done,
-an invitation to plan, or all clear. See
-[design/today-focus.md](design/today-focus.md).
-
 **Fold.** Hiding a todo's subtasks, or a whole group, in the todo
 column. Folds live in `~/.local/state/topdo/folds`, not in todo.txt. See
 [design/widget.md](design/widget.md#folding).
+
+**Folder manual.** `README.md` in the todo folder, which topdo writes with a new
+todo file: the format rules in short, by example.
 
 **Free band.** A thin band in the open today column's timeline that
 stands for two or more empty hours in a row: `3 h free`. See
@@ -99,9 +86,6 @@ stays out of the badge and the GTD lists. See
 
 **Line ending.** The characters that end a line: `\n` on Linux and macOS,
 `\r\n` on Windows. topdo reads both and writes `\n`.
-
-**Manual.** `README.md` in the todo folder, which topdo writes with a new
-todo file: the format rules in short, by example.
 
 **MCP (Model Context Protocol).** An open protocol through which AI
 assistants such as Claude call tools that a program offers. topdo's MCP
@@ -162,6 +146,10 @@ same. Todos without a project come first.
 `time.txt`: `2026-11-28 09:30-11:05 +AidWalk`. A session without an end
 runs. See [design/timer.md](design/timer.md).
 
+**Session band.** A session drawn in the today column's actual lane: a pale
+rectangle in the project's colour, with the day's blocks on top. See
+[design/timer.md](design/timer.md).
+
 **Sibling.** A todo with the same parent (or, at the top level, the same
 group) as another.
 
@@ -179,6 +167,11 @@ day. todo.txt apps call it a threshold date.
 Ctrl+S in the project column or `topdo timer`. See
 [design/timer.md](design/timer.md).
 
+**Today focus.** What the today column shows large at rest: a near event,
+else today's plan, else the running timer, else good night, plan done,
+an invitation to plan, or all clear. See
+[design/today-focus.md](design/today-focus.md).
+
 **Todo file.** `todo.txt` in the todo folder: the todo.txt file that holds
 the todos. Its format is defined in [design/format.md](design/format.md).
 
@@ -187,6 +180,9 @@ the todos. Its format is defined in [design/format.md](design/format.md).
 
 **todo.txt.** A plain-text todo format, one todo per line, read by many
 apps: <https://github.com/todotxt/todo.txt>.
+
+**Top-bar badge.** The small label topdo shows in the top bar, for example
+`● Write report · 3`. Clicking it opens the popup.
 
 **Tray.** A target in wrap-up that pieces are sorted into: a project
 or an area, drawn as a bucket that fills with the day's share. (Not
@@ -200,6 +196,10 @@ it. The phone app reads the day from it. See
 **Weekly review.** GTD's weekly pass over the lists: empty the inbox,
 give each project a next action, follow up what you wait for, look
 through Someday/Maybe.
+
+**Word completion.** Tab on a `+project` or `@context` word in the input
+line writes the rest of a word the todo file already uses. See
+[design/completion.md](design/completion.md).
 
 **Wrap-up.** The evening pass over the day: sort it, look at it,
 write the journal. See [design/wrapup.md](design/wrapup.md).

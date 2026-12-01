@@ -4,7 +4,7 @@ Status: Decided, 2026-11-30. Roadmap milestone 6 (PLAN.md, milestone 10).
 
 Two small helps for the panel's input line ([widget.md](widget.md)):
 
-- **Completion:** type `+Ho`, press Tab, and the line reads `+Holiday `.
+- **Word completion:** type `+Ho`, press Tab, and the line reads `+Holiday `.
   You don't have to remember how you spelled a project, and a typo
   doesn't start a new group by accident.
 - **Preview:** before you press Enter, one line under the input shows

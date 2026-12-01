@@ -2,7 +2,7 @@
 
 Status: Decided, 2026-11-19.
 
-The widget is a badge in the middle of the top bar and a panel that opens
+The widget is a top-bar badge, in the middle of the bar, and a panel that opens
 under it. The panel is one slab of glass divided into three columns:
 **todo**, **project** and **today**. It opens as a calm overview; a column
 you open widens into its working view, and only then does editing appear.

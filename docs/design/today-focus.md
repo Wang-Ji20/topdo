@@ -13,7 +13,7 @@ what the day is really made of: today's plan and the running timer.
 
 ## The focus
 
-The column at rest shows one **focus** under the date line, the first
+The column at rest shows one **today focus** under the date line, the first
 of these that applies:
 
 | # | When | Focal (large) | Under it |

@@ -242,7 +242,7 @@ it is ticked; see [recurring.md](recurring.md).
 - `topdo --dir <folder>` overrides it for one command.
 - If the folder or the file doesn't exist, topdo creates it when the first
   todo is added. todo.txt has no comments, so the file starts empty; topdo
-  also writes `README.md` into the folder, a short manual of these rules,
+  also writes `README.md` into the folder, a short folder manual of these rules,
   unless a file of that name is already there. Its text lives in
   `manualText()` in `src/core/document.cpp`.
 

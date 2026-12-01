@@ -123,7 +123,7 @@ The panel offers to end a running session where you left the computer:
 
 ### The actual lane
 
-A session is a **band** in the actual lane: a rectangle across the
+A session is a **session band** in the actual lane: a rectangle across the
 lane's full width, from its start to its end, filled with a wash of the
 project's colour, paler than a block. The day's blocks from
 ActivityWatch float on top of it, inset a little from its edges, so the

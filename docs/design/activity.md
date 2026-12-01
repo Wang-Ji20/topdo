@@ -31,8 +31,8 @@ these holds:
 
 Each question takes two requests:
 
-1. `GET /api/0/buckets/` lists the server's buckets (a bucket holds one
-   watcher's records). topdo picks the browser extensions' buckets,
+1. `GET /api/0/buckets/` lists the server's buckets (an ActivityWatch bucket holds
+   one watcher's records). topdo picks the browser extensions' buckets,
    named `aw-watcher-web-…`, of the computer the AFK watcher runs on.
    A bucket of another computer, or one left by an old version of the
    extension, carries another host name and is left out.
@@ -62,7 +62,7 @@ RETURN = sort_by_timestamp(filter_period_intersect(win, active));
 ## From records to blocks
 
 Window records come every few seconds, and a quick glance at another
-window is noise. topdo turns them into **blocks** by a rule a user can
+window is noise. topdo turns them into **app blocks** by a rule a user can
 check against the ActivityWatch web view:
 
 1. Cut the day into 15-minute **slots**.
