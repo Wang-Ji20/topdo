@@ -331,7 +331,49 @@ class TestQuery : public QObject {
             "g due:2026-11-19 today:2026-11-19", // planned and due: once, as planned
         });
 
-        QCOMPARE(topdo::dayTodos(list, today()), (QList<qsizetype>{3, 4, 6, 0}));
+        QCOMPARE(topdo::dayTodos(list, today()), (QList<qsizetype>{3, 6, 4, 0}));
+    }
+
+    void ordersPlannedTodos() {
+        const TodoList list = todosIn({
+            "unnumbered1 today:2026-11-19",
+            "second today:2026-11-19.2",
+            "x 2026-11-19 doneFirst today:2026-11-19.1",
+            "first today:2026-11-19.1",
+            "tieSecond today:2026-11-19.2",
+            "unnumbered2 today:2026-11-19",
+            "otherDay today:2026-11-20.1",
+        });
+
+        QCOMPARE(topdo::plannedTodos(list, today()), (QList<qsizetype>{3, 1, 4, 0, 5, 2}));
+    }
+
+    void nextTodoPrefersFirstOpenPlanned() {
+        const TodoList list = todosIn({
+            "late due:2026-11-18",
+            "second today:2026-11-19.2",
+            "x 2026-11-19 done today:2026-11-19.1",
+            "waiting @waiting today:2026-11-19.1",
+            "first today:2026-11-19.1",
+        });
+
+        QCOMPARE(topdo::nextTodo(list, today()), std::optional<qsizetype>(4));
+    }
+
+    void printsTodayListLines() {
+        const Document document{.lines = {
+                                    "other",
+                                    "second today:2026-11-19.2",
+                                    "x 2026-11-19 done today:2026-11-19.1",
+                                    "first today:2026-11-19.1",
+                                }};
+
+        QCOMPARE(topdo::listTodayLines(document, today(), false),
+                 (QStringList{"4  first today:2026-11-19.1", "2  second today:2026-11-19.2"}));
+        QCOMPARE(topdo::listTodayLines(document, today(), true),
+                 (QStringList{"4  first today:2026-11-19.1",
+                              "2  second today:2026-11-19.2",
+                              "3  x 2026-11-19 done today:2026-11-19.1"}));
     }
 
     void countsDoneTodosPerDay() {

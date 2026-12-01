@@ -785,6 +785,95 @@ class TestEdits : public QObject {
             }
         });
     }
+    void reordersPlannedTodosWithoutMovingLines() {
+        const Document document{.lines = {
+                                    "other",
+                                    "a today:2026-11-20",
+                                    "b today:2026-11-20",
+                                    "x 2026-11-20 done today:2026-11-20",
+                                    "c today:2026-11-20",
+                                }};
+        const QDate day(2026, 11, 20);
+
+        const Document first = topdo::reorderPlanned(document, day, 4, 0);
+        QCOMPARE(first.lines,
+                 (QStringList{
+                     "other",
+                     "a today:2026-11-20.2",
+                     "b today:2026-11-20.3",
+                     "x 2026-11-20 done today:2026-11-20.4",
+                     "c today:2026-11-20.1",
+                 }));
+
+        // Swapping adjacent items touches only those two lines.
+        const Document second = topdo::reorderPlanned(first, day, 1, 0);
+        QCOMPARE(changedLines(first, second), (QList<qsizetype>{1, 4}));
+        QCOMPARE(second.lines.at(1), QString("a today:2026-11-20.1"));
+        QCOMPARE(second.lines.at(4), QString("c today:2026-11-20.2"));
+    }
+
+    void unplansOrderedTodo() {
+        const Document document{.lines = {"Call today:2026-11-20.2"}};
+
+        const Document edited = topdo::setPlanned(document, 0, std::nullopt);
+
+        QCOMPARE(edited.lines, QStringList{"Call"});
+    }
+
+    // Property: reorderPlanned never changes line count, never touches lines outside the day's
+    // plan, and places the moved todo at the requested position among open planned todos.
+    void reorderPlannedProperty() {
+        forRandomTodos([](const Document &document,
+                          const TodoList &list,
+                          qsizetype todo,
+                          QRandomGenerator &random,
+                          const QString &where) {
+            const QDate day = today();
+            Document withPlan = document;
+            for (qsizetype i = 0; i < list.todos.size(); ++i) {
+                if (i == todo || random.bounded(3) == 0) {
+                    withPlan = topdo::setPlanned(withPlan, i, day);
+                }
+            }
+            const TodoList before = topdo::findTodos(withPlan);
+            QList<qsizetype> open;
+            for (qsizetype i = 0; i < before.todos.size(); ++i) {
+                if (before.todos.at(i).planned == day && !before.todos.at(i).done) {
+                    open.append(i);
+                }
+            }
+            if (open.size() < 2) {
+                return;
+            }
+            const qsizetype picked = open.at(random.bounded(open.size()));
+            const qsizetype target = random.bounded(open.size());
+            const Document edited = topdo::reorderPlanned(withPlan, day, picked, target);
+            QVERIFY2(edited.lines.size() == withPlan.lines.size(), qPrintable(where));
+            for (const qsizetype line : changedLines(withPlan, edited)) {
+                const auto it = std::ranges::find(before.todos, line, &Todo::line);
+                QVERIFY2(it != before.todos.end() && it->planned == day, qPrintable(where));
+            }
+            const TodoList after = topdo::findTodos(edited);
+            QList<qsizetype> openAfter;
+            for (qsizetype i = 0; i < after.todos.size(); ++i) {
+                if (after.todos.at(i).planned == day && !after.todos.at(i).done) {
+                    openAfter.append(i);
+                }
+            }
+            std::ranges::stable_sort(openAfter, [&after](qsizetype a, qsizetype b) {
+                const auto &l = after.todos.at(a).planOrder;
+                const auto &r = after.todos.at(b).planOrder;
+                if (l.has_value() != r.has_value()) {
+                    return l.has_value();
+                }
+                return l && r ? *l < *r : false;
+            });
+            QVERIFY2(openAfter.size() == open.size(), qPrintable(where));
+            if (edited != withPlan) {
+                QVERIFY2(openAfter.at(target) == picked, qPrintable(where));
+            }
+        });
+    }
 };
 
 QTEST_GUILESS_MAIN(TestEdits)

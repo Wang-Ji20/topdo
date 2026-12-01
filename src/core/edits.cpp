@@ -228,28 +228,65 @@ placedLine(const TodoList &list, const QString &line, const Place &place, const 
     return text == parts.text ? std::optional(line) : withText(parts, text);
 }
 
-bool isPlanTag(const QString &word) {
-    return tagDate(word, QLatin1StringView("today:")).has_value();
+bool isPlanTag(const QString &word) { return parsePlanTag(word).has_value(); }
+
+// The text with its first today: tag set to `tag`, or " " + `tag` appended if it has none.
+// Replaces only that word so surrounding whitespace stays as written.
+QString withPlanTag(const QString &text, const QString &tag) {
+    qsizetype at = 0;
+    while (at < text.size()) {
+        while (at < text.size() && (text.at(at) == u' ' || text.at(at) == u'\t')) {
+            ++at;
+        }
+        const qsizetype start = at;
+        while (at < text.size() && text.at(at) != u' ' && text.at(at) != u'\t') {
+            ++at;
+        }
+        if (start < at) {
+            const QString word = text.sliced(start, at - start);
+            if (isPlanTag(word)) {
+                return word == tag ? text : text.first(start) + tag + text.sliced(at);
+            }
+        }
+    }
+    return text + u' ' + tag;
 }
 
 // The text planned for `day`: its first today: tag gets the date, or " today:DATE" is appended.
 QString plannedText(const QString &text, QDate day) {
-    const QString tag = QStringLiteral("today:") + day.toString(Qt::ISODate);
-    QStringList words = wordsOf(text);
-    const auto first = std::ranges::find_if(words, isPlanTag);
-    if (first == words.end()) {
-        return text + u' ' + tag;
-    }
-    if (*first == tag) {
-        return text;
-    }
-    *first = tag;
-    return words.join(u' ');
+    return withPlanTag(text, QStringLiteral("today:") + day.toString(Qt::ISODate));
 }
 
 QString unplannedText(const QString &text) {
     const QStringList words = wordsOf(text);
     return std::ranges::any_of(words, isPlanTag) ? withoutWords(text, isPlanTag) : text;
+}
+
+// The todos planned for `day` in plan order: open before done, numbered .N ascending, then
+// unnumbered, ties broken by file order.
+QList<qsizetype> orderedPlanned(const TodoList &list, QDate day) {
+    QList<qsizetype> planned;
+    for (qsizetype i = 0; i < list.todos.size(); ++i) {
+        if (list.todos.at(i).planned == day) {
+            planned.append(i);
+        }
+    }
+    const auto before = [&list](qsizetype a, qsizetype b) {
+        const Todo &left = list.todos.at(a);
+        const Todo &right = list.todos.at(b);
+        if (left.done != right.done) {
+            return !left.done;
+        }
+        if (left.planOrder.has_value() != right.planOrder.has_value()) {
+            return left.planOrder.has_value();
+        }
+        if (left.planOrder && right.planOrder) {
+            return *left.planOrder < *right.planOrder;
+        }
+        return false;
+    };
+    std::ranges::stable_sort(planned, before);
+    return planned;
 }
 
 // The document with the copy of a repeating todo that is being ticked, right after its block;
@@ -409,6 +446,42 @@ Document setPlanned(const Document &document, qsizetype todo, std::optional<QDat
     }
     Document edited = document;
     edited.lines[line] = *planned;
+    return edited;
+}
+
+Document reorderPlanned(const Document &document, QDate day, qsizetype todo, qsizetype position) {
+    const TodoList list = findTodos(document);
+    const QList<qsizetype> planned = orderedPlanned(list, day);
+    QList<qsizetype> open;
+    QList<qsizetype> done;
+    for (const qsizetype index : planned) {
+        if (list.todos.at(index).done) {
+            done.append(index);
+        } else {
+            open.append(index);
+        }
+    }
+    const qsizetype from = open.indexOf(todo);
+    if (from < 0) {
+        return document;
+    }
+    const qsizetype to = std::clamp(position, qsizetype{0}, open.size() - 1);
+    if (from == to) {
+        return document;
+    }
+    open.move(from, to);
+    const QList<qsizetype> ordered = open + done;
+    const QString prefix = QStringLiteral("today:") + day.toString(Qt::ISODate) + u'.';
+    Document edited = document;
+    for (qsizetype i = 0; i < ordered.size(); ++i) {
+        const qsizetype line = list.todos.at(ordered.at(i)).line;
+        const TodoLine parts = splitTodoLine(edited.lines.at(line));
+        const QString tag = prefix + QString::number(i + 1);
+        const QString text = withPlanTag(parts.text, tag);
+        if (const std::optional<QString> updated = withText(parts, text)) {
+            edited.lines[line] = *updated;
+        }
+    }
     return edited;
 }
 

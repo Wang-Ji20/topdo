@@ -479,6 +479,51 @@ class TestTodoModel : public QObject {
         QCOMPARE(waitingChild.value("waiting"), true);
         QCOMPARE(waitingChild.value("followUp"), QDate(2026, 12, 2));
     }
+
+    // docs/design/today-plan.md.
+    void todayViewAndReordering() {
+        const QByteArray today = QDate::currentDate().toString(Qt::ISODate).toUtf8();
+        Fixture fixture("Other +Home\n"
+                        "Second +Work today:" +
+                        today +
+                        ".2\n"
+                        "x " +
+                        today + " Done +Home today:" + today +
+                        ".1\n"
+                        "First +AidWalk @deep today:" +
+                        today +
+                        ".1\n"
+                        "Third today:" +
+                        today + "\n");
+        TodoModel &model = fixture.model;
+
+        QCOMPARE(model.plannedCount(), 3);
+        QCOMPARE(model.nextTitle(), QString("First"));
+
+        model.setView("today");
+        QCOMPARE(titles(model), (QStringList{"First", "Second", "Third", "Done"}));
+        QCOMPARE(model.doneCount(), 0);
+        // Primary project tag is included because the TODAY view has no group headings.
+        QCOMPARE(model.data(model.index(0), TodoModel::TagsRole).toStringList(),
+                 (QStringList{"@deep", "+AidWalk"}));
+
+        // Move "Third" (number 5) up above "Second".
+        QCOMPARE(model.move(5, TodoModel::Direction::Up), 1);
+        QCOMPARE(titles(model), (QStringList{"First", "Third", "Second", "Done"}));
+        QCOMPARE(model.move(5, TodoModel::Direction::In), -1); // flat list
+
+        // Drag "Third" (number 5) to the top, above "First" (row 0).
+        QCOMPARE(model.dropDepth(5, 0, false, 1), 0);
+        QCOMPARE(model.dropDepth(5, 3, false, 0), -1); // cannot drop onto done todo
+        QCOMPARE(model.drop(5, 0, false, 0), 0);
+        QCOMPARE(titles(model), (QStringList{"Third", "First", "Second", "Done"}));
+        QCOMPARE(model.nextTitle(), QString("Third"));
+
+        // Adding in the TODAY view tags the new todo for today.
+        model.add("Fourth +Home");
+        QCOMPARE(titles(model), (QStringList{"Third", "First", "Second", "Fourth", "Done"}));
+        QCOMPARE(model.plannedCount(), 4);
+    }
 };
 
 QTEST_GUILESS_MAIN(TestTodoModel)

@@ -43,6 +43,7 @@ bool isStalled(const TodoList &list, qsizetype section, QDate today);
 struct View {
     enum class Kind {
         All,     // the todo column: every group
+        Today,   // today's plan: planned for today, flat, in plan order (open then done)
         Project, // one project: the todos of `project`
         Inbox,
         Next,

@@ -85,6 +85,31 @@ std::optional<QDate> tagDate(const QString &word, QLatin1StringView key) {
     return date.isValid() ? std::optional(date) : std::nullopt;
 }
 
+std::optional<PlanTag> parsePlanTag(const QString &word) {
+    constexpr QLatin1StringView Key("today:");
+    if (!word.startsWith(Key) || word.size() < Key.size() + 10) {
+        return std::nullopt;
+    }
+    const QString rest = word.sliced(Key.size());
+    const QDate date = QDate::fromString(rest.first(10), Qt::ISODate);
+    if (!date.isValid()) {
+        return std::nullopt;
+    }
+    if (rest.size() == 10) {
+        return PlanTag{.date = date, .order = std::nullopt};
+    }
+    if (rest.at(10) != u'.') {
+        return std::nullopt;
+    }
+    const QString suffix = rest.sliced(11);
+    bool ok = false;
+    const int order = suffix.toInt(&ok);
+    if (!ok || order < 1 || order > 999 || QString::number(order) != suffix) {
+        return std::nullopt;
+    }
+    return PlanTag{.date = date, .order = order};
+}
+
 std::optional<QString> tagValue(const QString &text, const QString &key) {
     const QString prefix = key + u':';
     for (const QString &word : wordsOf(text)) {

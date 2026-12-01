@@ -150,6 +150,13 @@ QList<qsizetype> viewTodos(const TodoList &list,
     switch (view.kind) {
     case View::Kind::All:
         return matching;
+    case View::Kind::Today:
+        listed = plannedTodos(list, today);
+        if (!filter.isEmpty()) {
+            const QList<qsizetype> matched = filterTodos(list, filter, true);
+            listed.removeIf([&matched](qsizetype todo) { return !matched.contains(todo); });
+        }
+        return listed;
     case View::Kind::Project:
         for (const qsizetype todo : matching) {
             if (isInProject(list, todo, view.project)) {
@@ -188,11 +195,12 @@ int laterCount(const TodoList &list, const View &view, QDate today) {
         case View::Kind::Project:
             count += isInProject(list, todo, view.project) ? 1 : 0;
             break;
+        case View::Kind::Today:
         case View::Kind::Inbox:
         case View::Kind::Next:
         case View::Kind::Waiting:
         case View::Kind::Someday:
-            break; // the GTD lists leave later todos out
+            break; // the GTD lists and today's plan leave later counts out
         }
     }
     return count;
@@ -208,6 +216,7 @@ QString viewGroup(const TodoList &list, qsizetype todo, const View &view) {
         return list.sections.at(item.section).title;
     case View::Kind::Next:
         return item.contexts.isEmpty() ? QString() : u'@' + item.contexts.first();
+    case View::Kind::Today:
     case View::Kind::Inbox:
         return {};
     }

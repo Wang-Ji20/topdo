@@ -34,6 +34,7 @@ struct Todo {
     QString id;           // the value of its id: tag, or empty
     std::optional<QDate> due;
     std::optional<QDate> planned;   // the date of its today: tag, the day it is planned for
+    std::optional<int> planOrder;   // optional .N order (1..999) of its today: tag
     std::optional<QDate> followUp;  // the date of its wait: tag, to follow up a @waiting todo
     std::optional<QDate> start;     // the date of its t: tag, the day it stops being later
     std::optional<Repeat> repeat;   // its rec: tag

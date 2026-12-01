@@ -24,9 +24,20 @@ std::optional<QDate> firstDate(const QString &text, QLatin1StringView key) {
     return std::nullopt;
 }
 
+// The first valid "today:YYYY-MM-DD[.N]" tag; rule 8.
+std::optional<PlanTag> firstPlan(const QString &text) {
+    for (const QString &word : wordsOf(text)) {
+        const std::optional<PlanTag> plan = parsePlanTag(word);
+        if (plan) {
+            return plan;
+        }
+    }
+    return std::nullopt;
+}
+
 // Whether a word is one of the tags that the title leaves out; rule 9.
 bool isTitleTag(const QString &word) {
-    if (isRepeatTag(word)) {
+    if (isRepeatTag(word) || parsePlanTag(word).has_value()) {
         return true;
     }
     for (const QLatin1StringView key : {"id:"_L1, "p:"_L1, "pri:"_L1}) {
@@ -35,7 +46,7 @@ bool isTitleTag(const QString &word) {
         }
     }
     return std::ranges::any_of(
-        std::array{"due:"_L1, "today:"_L1, "wait:"_L1, "t:"_L1},
+        std::array{"due:"_L1, "wait:"_L1, "t:"_L1},
         [&word](QLatin1StringView key) { return tagDate(word, key).has_value(); });
 }
 
@@ -150,6 +161,7 @@ TodoList findTodos(const Document &document) {
             continue;
         }
         const TodoLine parts = splitTodoLine(line);
+        const std::optional<PlanTag> plan = firstPlan(parts.text);
         list.todos.append({
             .line = i,
             .parent = -1,
@@ -161,7 +173,8 @@ TodoList findTodos(const Document &document) {
             .contexts = markedWords(parts.text, u'@'),
             .id = tagValue(parts.text, QStringLiteral("id")).value_or(QString()),
             .due = firstDate(parts.text, "due:"_L1),
-            .planned = firstDate(parts.text, "today:"_L1),
+            .planned = plan ? std::optional(plan->date) : std::nullopt,
+            .planOrder = plan ? plan->order : std::nullopt,
             .followUp = firstDate(parts.text, "wait:"_L1),
             .start = firstDate(parts.text, "t:"_L1),
             .repeat = repeatOf(parts.text),

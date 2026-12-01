@@ -57,6 +57,9 @@ constexpr std::array DateKeys{"due:"_L1, "t:"_L1, "wait:"_L1, "today:"_L1};
 bool isBrokenDate(const QString &word) {
     for (const QLatin1StringView key : DateKeys) {
         if (word.size() > key.size() && word.startsWith(key, Qt::CaseInsensitive)) {
+            if (key == "today:"_L1) {
+                return !parsePlanTag(word).has_value();
+            }
             return !tagDate(word, key).has_value();
         }
     }

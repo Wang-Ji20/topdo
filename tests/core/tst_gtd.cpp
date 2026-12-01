@@ -213,6 +213,25 @@ class TestGtd : public QObject {
                  (QList<int>{0, 2, 2}));
     }
 
+    void listsTodayView() {
+        const TodoList list = todosIn({
+            "other +Work",
+            "second +Work today:2026-11-26.2",
+            "x 2026-11-26 finished +Home today:2026-11-26.1",
+            "first +Home today:2026-11-26.1",
+            "unnumbered today:2026-11-26",
+        });
+        const topdo::View view{.kind = topdo::View::Kind::Today, .project = {}};
+
+        QVERIFY(!topdo::isTree(view));
+        QCOMPARE(topdo::viewTodos(list, view, {}, false, false, today()),
+                 (QList<qsizetype>{3, 1, 4, 2}));
+        QCOMPARE(topdo::viewTodos(list, view, "Work", false, false, today()),
+                 (QList<qsizetype>{1}));
+        QCOMPARE(topdo::viewGroup(list, 1, view), QString());
+        QCOMPARE(topdo::laterCount(list, view, today()), 0);
+    }
+
     // On random files: every next action is actionable and belongs to its project; the inbox
     // holds open top-level todos without projects or contexts; a stalled project has open todos
     // and no next action.

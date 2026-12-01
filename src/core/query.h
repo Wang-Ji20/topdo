@@ -24,16 +24,20 @@ QList<qsizetype> filterTodos(const TodoList &list, const QString &filter, bool s
 // its group's.
 QStringList shownTags(const TodoList &list, qsizetype todo);
 
-// The todo the badge shows: the actionable todo (isActionable()) with the earliest due date on or
-// before today (late ones first), otherwise the first actionable todo. Nothing if there is none.
+// The todo the badge shows: the first open actionable todo planned for today (in plan order),
+// otherwise the actionable todo (isActionable()) with the earliest due date on or before today
+// (late ones first), otherwise the first actionable todo. Nothing if there is none.
 std::optional<qsizetype> nextTodo(const TodoList &list, QDate today);
 
 // How deep a todo is nested: 0 for a top-level todo, 1 for its subtasks, and so on.
 int depthOf(const TodoList &list, qsizetype todo);
 
+// The todos planned for `day` (format.md, rule 8): open ones first, then done ones; within each,
+// numbered .N tags in ascending order first, then unnumbered ones, ties broken by file order.
+QList<qsizetype> plannedTodos(const TodoList &list, QDate day);
+
 // The todos of a day, as the today column lists them under the events: those planned for `day`
-// (format.md, rule 8), open or done, then the open ones due that day and not planned; each part in
-// file order.
+// (plannedTodos()), then the open ones due that day and not planned (in file order).
 QList<qsizetype> dayTodos(const TodoList &list, QDate day);
 
 // How many todos were done on each day of the last `weeks` weeks, for the done dots of the today
@@ -82,5 +86,9 @@ std::optional<Drop> dropPlace(const TodoList &list,
 // The lines of `topdo list` (docs/design/cli.md): "<number>  <line as written>" for each open
 // todo, or each todo with `all`, the numbers right-aligned to the widest.
 QStringList listLines(const Document &document, bool all);
+
+// The lines of `topdo list --today`: the todos planned for `day` in plan order, open ones or all
+// with `all`, keeping their file-order numbers right-aligned to the widest todo number.
+QStringList listTodayLines(const Document &document, QDate day, bool all);
 
 } // namespace topdo

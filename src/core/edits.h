@@ -28,6 +28,11 @@ Document setText(const Document &document, qsizetype todo, const QString &text);
 // if the text would end up empty or the line would read as done.
 Document setPlanned(const Document &document, qsizetype todo, std::optional<QDate> day);
 
+// Moves an open todo planned for `day` to 0-based `position` among that day's open planned todos,
+// rewriting only the today: tags of lines whose .N suffix changes (format.md, rules 8 and 12).
+// Changes nothing if `todo` is not an open todo planned for `day` or is already at `position`.
+Document reorderPlanned(const Document &document, QDate day, qsizetype todo, qsizetype position);
+
 // Gives a todo the context `@context` (without the "@"), or with `on` false takes it away;
 // format.md, rule 20. Adding appends " @context" unless the text has it; removing drops every
 // such word. Changes nothing if the text would end up empty or the line would read as done.

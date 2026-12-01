@@ -34,6 +34,17 @@ std::optional<QString> tagValue(const QString &text, const QString &key);
 // The date of a "key:YYYY-MM-DD" word, such as "due:2026-11-21", if it is one with a valid date.
 std::optional<QDate> tagDate(const QString &word, QLatin1StringView key);
 
+// A "today:YYYY-MM-DD" or "today:YYYY-MM-DD.N" tag (N in 1..999); format.md, rule 8.
+struct PlanTag {
+    QDate date;
+    std::optional<int> order;
+
+    friend bool operator==(const PlanTag &, const PlanTag &) = default;
+};
+
+// Parses a "today:YYYY-MM-DD[.N]" word, if it has a valid date and optional order 1..999.
+std::optional<PlanTag> parsePlanTag(const QString &word);
+
 // The text without the words for which `drop` returns true. Words are separated by spaces and tabs;
 // the remaining ones are joined with single spaces.
 QString withoutWords(const QString &text, const std::function<bool(const QString &)> &drop);

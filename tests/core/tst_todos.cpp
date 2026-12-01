@@ -62,6 +62,7 @@ Todo todo(qsizetype line,
         .id = id,
         .due = due,
         .planned = planned,
+        .planOrder = std::nullopt,
         .followUp = std::nullopt,
         .start = std::nullopt,
         .repeat = std::nullopt,
@@ -293,28 +294,41 @@ class TestTodos : public QObject {
         QTest::addColumn<QString>("text");
         QTest::addColumn<QString>("title");
         QTest::addColumn<QDate>("planned");
+        QTest::addColumn<int>("order");
 
-        QTest::newRow("none") << "Call" << "Call" << QDate();
-        QTest::newRow("planned") << "Call today:2026-11-25 Bob" << "Call Bob"
-                                 << QDate(2026, 11, 25);
+        QTest::newRow("none") << "Call" << "Call" << QDate() << 0;
+        QTest::newRow("planned") << "Call today:2026-11-25 Bob" << "Call Bob" << QDate(2026, 11, 25)
+                                 << 0;
+        QTest::newRow("ordered") << "Call today:2026-11-25.2 Bob" << "Call Bob"
+                                 << QDate(2026, 11, 25) << 2;
+        QTest::newRow("order 999")
+            << "Call today:2026-11-25.999" << "Call" << QDate(2026, 11, 25) << 999;
+        QTest::newRow("order zero stays text")
+            << "Call today:2026-11-25.0" << "Call today:2026-11-25.0" << QDate() << 0;
+        QTest::newRow("leading zero stays text")
+            << "Call today:2026-11-25.01" << "Call today:2026-11-25.01" << QDate() << 0;
+        QTest::newRow("order over 999 stays text")
+            << "Call today:2026-11-25.1000" << "Call today:2026-11-25.1000" << QDate() << 0;
         QTest::newRow("invalid date stays text")
-            << "Call today:soon" << "Call today:soon" << QDate();
+            << "Call today:soon" << "Call today:soon" << QDate() << 0;
         QTest::newRow("first valid counts")
-            << "a today:2026-02-30 today:2026-11-24 today:2026-11-25" << "a today:2026-02-30"
-            << QDate(2026, 11, 24);
+            << "a today:2026-02-30 today:2026-11-24.3 today:2026-11-25.1" << "a today:2026-02-30"
+            << QDate(2026, 11, 24) << 3;
         QTest::newRow("beside a due date")
-            << "a due:2026-12-01 today:2026-11-25" << "a" << QDate(2026, 11, 25);
+            << "a due:2026-12-01 today:2026-11-25" << "a" << QDate(2026, 11, 25) << 0;
     }
 
     void readsPlans() {
         QFETCH(QString, text);
         QFETCH(QString, title);
         QFETCH(QDate, planned);
+        QFETCH(int, order);
 
         const Todo first = todosIn({text}).todos.first();
 
         QCOMPARE(first.title, title);
         QCOMPARE(first.planned.value_or(QDate()), planned);
+        QCOMPARE(first.planOrder.value_or(0), order);
     }
 
     void readsGtdLists() {

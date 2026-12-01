@@ -98,7 +98,37 @@ QStringList shownTags(const TodoList &list, qsizetype todo) {
     return tags;
 }
 
+QList<qsizetype> plannedTodos(const TodoList &list, QDate day) {
+    QList<qsizetype> planned;
+    for (qsizetype i = 0; i < list.todos.size(); ++i) {
+        if (list.todos.at(i).planned == day) {
+            planned.append(i);
+        }
+    }
+    const auto before = [&list](qsizetype a, qsizetype b) {
+        const Todo &left = list.todos.at(a);
+        const Todo &right = list.todos.at(b);
+        if (left.done != right.done) {
+            return !left.done;
+        }
+        if (left.planOrder.has_value() != right.planOrder.has_value()) {
+            return left.planOrder.has_value();
+        }
+        if (left.planOrder && right.planOrder) {
+            return *left.planOrder < *right.planOrder;
+        }
+        return false;
+    };
+    std::ranges::stable_sort(planned, before);
+    return planned;
+}
+
 std::optional<qsizetype> nextTodo(const TodoList &list, QDate today) {
+    for (const qsizetype planned : plannedTodos(list, today)) {
+        if (isActionable(list.todos.at(planned), today)) {
+            return planned;
+        }
+    }
     std::optional<qsizetype> earliestDue;
     std::optional<qsizetype> firstOpen;
     for (qsizetype i = 0; i < list.todos.size(); ++i) {
@@ -128,17 +158,14 @@ int depthOf(const TodoList &list, qsizetype todo) {
 }
 
 QList<qsizetype> dayTodos(const TodoList &list, QDate day) {
-    QList<qsizetype> planned;
     QList<qsizetype> due;
     for (qsizetype i = 0; i < list.todos.size(); ++i) {
         const Todo &todo = list.todos.at(i);
-        if (todo.planned == day) {
-            planned.append(i);
-        } else if (!todo.done && todo.due == day) {
+        if (todo.planned != day && !todo.done && todo.due == day) {
             due.append(i);
         }
     }
-    return planned + due;
+    return plannedTodos(list, day) + due;
 }
 
 std::optional<Place>
@@ -291,6 +318,20 @@ QStringList listLines(const Document &document, bool all) {
         const Todo &todo = list.todos.at(i);
         if (all || !todo.done) {
             const QString number = QString::number(i + 1).rightJustified(width);
+            lines.append(number + u"  " + document.lines.at(todo.line));
+        }
+    }
+    return lines;
+}
+
+QStringList listTodayLines(const Document &document, QDate day, bool all) {
+    const TodoList list = findTodos(document);
+    const auto width = static_cast<int>(QString::number(list.todos.size()).size());
+    QStringList lines;
+    for (const qsizetype index : plannedTodos(list, day)) {
+        const Todo &todo = list.todos.at(index);
+        if (all || !todo.done) {
+            const QString number = QString::number(index + 1).rightJustified(width);
             lines.append(number + u"  " + document.lines.at(todo.line));
         }
     }

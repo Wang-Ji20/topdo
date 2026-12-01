@@ -29,8 +29,9 @@ class TodoModel : public QAbstractListModel {
     Q_PROPERTY(QString foldsPath READ foldsPath WRITE setFoldsPath NOTIFY foldsChanged)
     // The folded groups, by project ("" for the group without one), for the group headings.
     Q_PROPERTY(QStringList foldedGroups READ foldedGroups NOTIFY foldsChanged)
-    // Which todos the list shows (see View in gtd.h): "" for every group, "+Name" for one
-    // project, or "inbox", "next", "waiting" or "someday". Anything else shows every group.
+    // Which todos the list shows (see View in gtd.h): "" for every group, "today" for today's
+    // plan, "+Name" for one project, or "inbox", "next", "waiting" or "someday". Anything else
+    // shows every group.
     Q_PROPERTY(QString view READ view WRITE setView NOTIFY viewChanged)
     // Text to filter the list by; see filterTodos().
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)
@@ -44,6 +45,8 @@ class TodoModel : public QAbstractListModel {
     Q_PROPERTY(int doneCount READ doneCount NOTIFY todosChanged)
     Q_PROPERTY(int totalCount READ totalCount NOTIFY todosChanged) // all todos, at any depth
     Q_PROPERTY(int lateCount READ lateCount NOTIFY todosChanged)   // open todos due before today
+    // Open todos planned for today (format.md, rule 8), for the TODAY tab count.
+    Q_PROPERTY(int plannedCount READ plannedCount NOTIFY todosChanged)
     Q_PROPERTY(
         QString nextTitle READ nextTitle NOTIFY todosChanged) // the badge's todo; see nextTodo()
     Q_PROPERTY(QDate nextDue READ nextDue NOTIFY todosChanged)
@@ -115,6 +118,7 @@ class TodoModel : public QAbstractListModel {
     [[nodiscard]] int doneCount() const;
     [[nodiscard]] int totalCount() const { return static_cast<int>(m_list.todos.size()); }
     [[nodiscard]] int lateCount() const;
+    [[nodiscard]] int plannedCount() const;
     [[nodiscard]] QString nextTitle() const;
     [[nodiscard]] QDate nextDue() const;
     [[nodiscard]] QString error() const { return m_error; }
@@ -190,13 +194,16 @@ class TodoModel : public QAbstractListModel {
     using PlaceOf =
         std::function<std::optional<Place>(const TodoList &, const QList<Row> &, qsizetype)>;
     int moveTo(int number, const PlaceOf &placeOf);
+    int movePlanned(int number, qsizetype target);
     void show(const Document &document);
     void refilter();
     void showRows(const Document &document, const TodoList &list);
     [[nodiscard]] QList<Row> rowsFor(const TodoList &list) const;
     void applyFolds();
     void toggleContext(int number, const QString &context);
-    [[nodiscard]] bool canMove() const { return m_filter.isEmpty() && isTree(m_view); }
+    [[nodiscard]] bool canMove() const {
+        return m_filter.isEmpty() && (isTree(m_view) || m_view.kind == View::Kind::Today);
+    }
     void watch();
     void setError(const QString &error);
     // What the list shows depends on the date (later todos, plans, late counts): at midnight it

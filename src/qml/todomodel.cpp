@@ -87,6 +87,7 @@ View viewNamed(const QString &name) {
         return {.kind = View::Kind::Project, .project = name.sliced(1)};
     }
     const QHash<QString, View::Kind> kinds = {
+        {QStringLiteral("today"), View::Kind::Today},
         {QStringLiteral("inbox"), View::Kind::Inbox},
         {QStringLiteral("next"), View::Kind::Next},
         {QStringLiteral("waiting"), View::Kind::Waiting},
@@ -95,12 +96,17 @@ View viewNamed(const QString &name) {
     return {.kind = kinds.value(name, View::Kind::All), .project = {}};
 }
 
-// The text a todo added in a view is written as: with the view's project or context.
+// The text a todo added in a view is written as: with the view's project, context or today: tag.
 QString textIn(const View &view, const QString &text) {
     const auto withWord = [&text](const QString &word) {
         return QStringList(text.split(u' ')).contains(word) ? text : text + u' ' + word;
     };
     switch (view.kind) {
+    case View::Kind::Today: {
+        const bool hasPlan = std::ranges::any_of(
+            wordsOf(text), [](const QString &word) { return parsePlanTag(word).has_value(); });
+        return hasPlan ? text : text + u" today:"_s + QDate::currentDate().toString(Qt::ISODate);
+    }
     case View::Kind::Waiting:
         return withWord(u'@' + WaitingContext);
     case View::Kind::Someday:
@@ -112,6 +118,55 @@ QString textIn(const View &view, const QString &text) {
         return text;
     }
     return text;
+}
+
+// The tags shown beside a todo in the flat TODAY view: its contexts and every project (including
+// its group's, since there are no project headings).
+QStringList todayTags(const TodoList &list, qsizetype todo) {
+    const Todo &item = list.todos.at(todo);
+    const QString group = list.sections.at(item.section).title;
+    QStringList tags;
+    for (const QString &context : item.contexts) {
+        tags.append(u'@' + context);
+    }
+    if (!group.isEmpty() && !item.projects.contains(group)) {
+        tags.append(u'+' + group);
+    }
+    for (const QString &project : item.projects) {
+        tags.append(u'+' + project);
+    }
+    return tags;
+}
+
+// Where a dragged todo in the flat TODAY view lands among open planned todos, or nothing if it
+// cannot drop there (over itself or over a done todo).
+std::optional<qsizetype> plannedDropTarget(
+    const TodoList &list, const QList<Row> &rows, qsizetype todo, int row, bool below) {
+    if (row < 0 || row >= rows.size() || rows.at(row).todo < 0) {
+        return std::nullopt;
+    }
+    const qsizetype hovered = rows.at(row).todo;
+    if (hovered == todo || list.todos.at(todo).done || list.todos.at(hovered).done) {
+        return std::nullopt;
+    }
+    qsizetype from = -1;
+    qsizetype openCount = 0;
+    for (const Row &entry : rows) {
+        const qsizetype each = entry.todo;
+        if (each < 0 || list.todos.at(each).done) {
+            continue;
+        }
+        if (each == todo) {
+            from = openCount;
+        }
+        ++openCount;
+    }
+    if (from < 0) {
+        return std::nullopt;
+    }
+    const qsizetype gap = row + (below ? 1 : 0);
+    const qsizetype target = gap > from ? gap - 1 : gap;
+    return std::clamp(target, qsizetype{0}, openCount - 1);
 }
 
 // A reading for QML: dates as QDate, nothing as an invalid QVariant.
@@ -276,7 +331,7 @@ QVariant TodoModel::data(const QModelIndex &index, int role) const {
     case DueRole:
         return item.due ? QVariant(*item.due) : QVariant();
     case TagsRole:
-        return shownTags(m_list, todo);
+        return m_view.kind == View::Kind::Today ? todayTags(m_list, todo) : shownTags(m_list, todo);
     case PlannedRole:
         return item.planned == QDate::currentDate();
     case GroupLineRole:
@@ -401,11 +456,12 @@ int TodoModel::doneCount() const {
         return static_cast<int>(std::ranges::count_if(m_list.todos, [this](const Todo &todo) {
             return todo.done && m_list.sections.at(todo.section).title == m_view.project;
         }));
+    case View::Kind::Today:
     case View::Kind::Inbox:
     case View::Kind::Next:
     case View::Kind::Waiting:
     case View::Kind::Someday:
-        return 0; // the GTD lists hold open todos only
+        return 0; // the GTD lists hold open todos only; TODAY shows done ones dimmed directly
     }
     return 0;
 }
@@ -416,6 +472,14 @@ int TodoModel::lateCount() const {
         return isActionable(todo, today) && todo.due && *todo.due < today;
     };
     return static_cast<int>(std::ranges::count_if(m_list.todos, isLate));
+}
+
+int TodoModel::plannedCount() const {
+    const QDate today = QDate::currentDate();
+    const auto isPlannedOpen = [today](const Todo &todo) {
+        return !todo.done && todo.planned == today;
+    };
+    return static_cast<int>(std::ranges::count_if(m_list.todos, isPlannedOpen));
 }
 
 QString TodoModel::nextTitle() const {
@@ -452,13 +516,12 @@ QVariantMap TodoModel::plans() const {
     const QDate today = QDate::currentDate();
     for (const QDate day : {today.addDays(-1), today, today.addDays(1)}) {
         QVariantList todos;
-        for (const Todo &item : m_list.todos) {
-            if (item.planned == day) {
-                todos.append(QVariantMap{
-                    {QStringLiteral("title"), item.title},
-                    {QStringLiteral("done"), item.done},
-                });
-            }
+        for (const qsizetype index : plannedTodos(m_list, day)) {
+            const Todo &item = m_list.todos.at(index);
+            todos.append(QVariantMap{
+                {QStringLiteral("title"), item.title},
+                {QStringLiteral("done"), item.done},
+            });
         }
         plans.insert(day.toString(Qt::ISODate), todos);
     }
@@ -546,7 +609,41 @@ int TodoModel::moveTo(int number, const PlaceOf &placeOf) {
     return landed == m_rows.end() ? -1 : static_cast<int>(std::distance(m_rows.begin(), landed));
 }
 
+int TodoModel::movePlanned(int number, qsizetype target) {
+    if (!canMove()) {
+        return -1;
+    }
+    const QDate today = QDate::currentDate();
+    bool changed = false;
+    const auto edit = [today, target, &changed](const Document &document, qsizetype todo) {
+        Document edited = reorderPlanned(document, today, todo, target);
+        changed = edited != document;
+        return edited;
+    };
+    if (!editTodo(number, edit) || !changed) {
+        return -1;
+    }
+    const qsizetype todo = number - 1;
+    const auto landed =
+        std::ranges::find_if(m_rows, [todo](const Row &row) { return row.todo == todo; });
+    return landed == m_rows.end() ? -1 : static_cast<int>(std::distance(m_rows.begin(), landed));
+}
+
 int TodoModel::move(int number, Direction direction) {
+    if (m_view.kind == View::Kind::Today) {
+        if (direction != Direction::Up && direction != Direction::Down) {
+            return -1;
+        }
+        const qsizetype todo = number - 1;
+        const auto at =
+            std::ranges::find_if(m_rows, [todo](const Row &row) { return row.todo == todo; });
+        if (at == m_rows.end() || m_list.todos.at(todo).done) {
+            return -1;
+        }
+        const qsizetype index = std::distance(m_rows.begin(), at);
+        const qsizetype target = direction == Direction::Up ? index - 1 : index + 1;
+        return movePlanned(number, target);
+    }
     return moveTo(number,
                   [direction](const TodoList &list, const QList<Row> &rows, qsizetype todo) {
                       return nudgedPlace(list, todosOf(rows), todo, nudgeOf(direction));
@@ -555,8 +652,14 @@ int TodoModel::move(int number, Direction direction) {
 
 int TodoModel::dropDepth(int number, int row, bool below, int depth) const {
     const qsizetype todo = number - 1;
+    if (!canMove() || todo < 0 || todo >= m_list.todos.size()) {
+        return -1;
+    }
+    if (m_view.kind == View::Kind::Today) {
+        return plannedDropTarget(m_list, m_rows, todo, row, below) ? 0 : -1;
+    }
     const std::optional<qsizetype> at = todoIndex(m_rows, row);
-    if (!canMove() || todo < 0 || todo >= m_list.todos.size() || !at) {
+    if (!at) {
         return -1; // over a folded group's line, among others
     }
     const std::optional<Drop> drop = dropPlace(m_list, todosOf(m_rows), todo, *at, below, depth);
@@ -564,6 +667,14 @@ int TodoModel::dropDepth(int number, int row, bool below, int depth) const {
 }
 
 int TodoModel::drop(int number, int row, bool below, int depth) {
+    if (m_view.kind == View::Kind::Today) {
+        const qsizetype todo = number - 1;
+        if (!canMove() || todo < 0 || todo >= m_list.todos.size()) {
+            return -1;
+        }
+        const std::optional<qsizetype> target = plannedDropTarget(m_list, m_rows, todo, row, below);
+        return target ? movePlanned(number, *target) : -1;
+    }
     return moveTo(number,
                   [row, below, depth](const TodoList &list,
                                       const QList<Row> &rows,
