@@ -70,10 +70,14 @@ Work
    - The badge counts only open top-level todos.
 7. **`pri:A` is the priority of a done todo**, as the spec suggests: it
    keeps the priority while the todo is done.
-8. **`today:YYYY-MM-DD` plans a todo for that day.** The today column
-   lists the todos planned for today. On any other day the tag means
-   nothing, so a plan doesn't carry over: tomorrow starts empty. A value
-   that isn't a valid date is plain text; only the first one counts.
+8. **`today:YYYY-MM-DD` (or `today:YYYY-MM-DD.N`) plans a todo for that day.**
+   The TODAY view and the today column list the todos planned for today
+   ([today-plan.md](today-plan.md)). An optional `.N` suffix (`1` to `999`) sets
+   the todo's position in that day's plan: numbered todos come first in
+   ascending order of `N`, followed by unnumbered ones, with ties broken by file
+   order. On any other day the tag means nothing, so a plan doesn't carry over:
+   tomorrow starts empty. A value that isn't a valid date (or has an invalid
+   suffix) is plain text; only the first one counts.
 9. **The title is the text without the `due:`, `id:`, `p:`, `pri:`,
    `today:`, `wait:`, `t:` and `rec:` tags, the projects and the
    contexts.** Other words, `key:value` ones
@@ -111,8 +115,10 @@ Work
       subtasks, and so on.
     - Planning a todo for today writes ` today:<today>` at the end of the
       text, or replaces the date of its first `today:` tag. Unplanning
-      removes its `today:` tags. If that would leave the text empty or
-      make the line read as a done todo, nothing changes.
+      removes its `today:` tags. Reordering a day's plan updates only the
+      `today:` tags of that day's planned todos to `today:<day>.1`, `.2`, ...
+      without moving lines in the file. If a tag edit would leave the text
+      empty or make the line read as a done todo, nothing changes.
 13. **A new todo is written as its text**, after the last line that isn't
     blank (at the top of an empty file). Adding to a project appends
     ` +Project` to the text unless the text already has that project.

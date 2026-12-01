@@ -36,6 +36,7 @@ $ $EDITOR "$(topdo path)"
 |---|---|
 | `topdo list` | prints the open todos, numbered, each line as written |
 | `topdo list --all` | also prints the done todos |
+| `topdo list --today` | prints today's planned todos in plan order (open ones; with `--all`, done ones too) |
 | `topdo add <text>...` | adds a todo; the words are joined with spaces, and date shorthands (`due:fri`) become dates, see [input-line.md](input-line.md) |
 | `topdo add <text>... --project <name>` | adds it with ` +name`, unless the text has it |
 | `topdo add <text>... --under <n>` | adds it as the last subtask of todo n |

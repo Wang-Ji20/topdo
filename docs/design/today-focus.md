@@ -52,8 +52,8 @@ of these that applies:
   the timer only says what runs, and the badge shows it anyway. Under a
   plan, a running timer keeps one quiet line in its project's colour,
   `▶ AidWalk 1:24`.
-- The plan's focal is the first open todo planned for today, in file
-  order; done ones count only in `2 of 5`.
+- The plan's focal is the first open todo planned for today, in plan order
+  ([today-plan.md](today-plan.md)); done ones count only in `2 of 5`.
 
 ### Done and not yet planned
 

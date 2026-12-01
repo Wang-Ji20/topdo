@@ -38,7 +38,9 @@ from 1 in file order, open and done alike.
 
 | Tool | Arguments | Does | Answers |
 |---|---|---|---|
-| `list_todos` | `all` (boolean, optional) | lists the open todos, or all with `all` | one line per todo, `<number>  <line as written>`, as `topdo list` |
+| `list_todos` | `all` (boolean, optional), `today` (boolean, optional) | lists the open todos (or all with `all`), or today's planned todos in plan order with `today` | one line per todo, `<number>  <line as written>`, as `topdo list` |
+| `plan_todos` | `numbers` (array of integers), `day` (`YYYY-MM-DD`, optional; today if omitted), `unplan` (boolean, optional) | plans todos for `day`, or unplans them with `unplan: true` | `planned: 2, 5` or `unplanned: 2` |
+| `reorder_today` | `number` (integer), `position` (integer, 1-based) | moves a todo planned for today to `position` in today's plan | `reordered: 5 -> 1` |
 | `add_todo` | `text` (string); `project` or `under` (optional) | adds a todo, to a `+project` or as a subtask of todo `under` | `added: <line>` |
 | `complete_todos` | `numbers` (array of integers) | ticks todos | `completed: 2, 5` |
 | `reopen_todos` | `numbers` | unticks todos | `reopened: 2` |

@@ -48,3 +48,7 @@ Each milestone ends in something usable. Bigger scope changes go here first.
    when it is near; otherwise today's plan, the running timer, or good
    night, and its strip draws the timer's sessions. See
    [docs/design/today-focus.md](docs/design/today-focus.md).
+13. ~~**Today's plan: view and order**~~ (2026-12-01). Done. A dedicated TODAY
+   view in the todo column, explicit `today:YYYY-MM-DD.N` order, badge priority
+   for the first open planned todo, and CLI/MCP support. See
+   [docs/design/today-plan.md](docs/design/today-plan.md).

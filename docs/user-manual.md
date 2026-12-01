@@ -92,6 +92,7 @@ Without installing, the build puts the command at `build/dev/topdo`.
 ```sh
 topdo list                         # open todos, numbered, as written
 topdo list --all                   # done todos too
+topdo list --today                 # today's planned todos in plan order
 topdo add Pay rent due:2026-12-01  # add a todo at the end
 topdo add Call the bank due:fri    # due:fri becomes the coming Friday's date
 topdo add Water plants --project Home  # adds +Home

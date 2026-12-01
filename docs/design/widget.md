@@ -29,8 +29,10 @@ large, built from circle, square and line.
 - With a sync server set up ([sync.md](sync.md)), the badge says
   `offline` when the server can't be reached and `sync failed` in the
   warning colour when it refused; otherwise sync stays out of sight.
-- The next todo is the most urgent one: the earliest late or due-today
-  todo, otherwise the first open todo (`nextTodo()` in core).
+- The next todo is the most urgent one: the first open actionable todo
+  planned for today (in plan order, [today-plan.md](today-plan.md)), else the
+  earliest late or due-today todo, otherwise the first open todo (`nextTodo()`
+  in core).
 - The counts and the next todo leave out `@waiting` and `@someday`
   todos ([gtd.md](gtd.md)), and later ones, whose start date `t:` is
   still to come ([recurring.md](recurring.md)): they aren't yours to act
@@ -126,7 +128,9 @@ overview, then closes the panel.
   [completion.md](completion.md).
 - A todo planned for today (format.md, rule 8) shows a small `for today`
   in the accent colour beside its tags; `today` alone is the due label. Ctrl+T plans or unplans the
-  highlighted todo.
+  highlighted todo. A two-view bar (`ALL · TODAY`) above the input line, or
+  Ctrl+Shift+T, switches to today's plan as a flat reorderable list
+  ([today-plan.md](today-plan.md)).
 - An edit keeps the list where it is scrolled: the model changes only
   the rows that differ, never resets.
 
@@ -216,6 +220,7 @@ Dragging, outliner style:
 | Ctrl+H | shows or hides done todos |
 | Ctrl+L | shows or hides later todos, whose start date `t:` is still to come ([recurring.md](recurring.md)) |
 | Ctrl+T | plans the highlighted todo for today, or unplans it |
+| Ctrl+Shift+T | switches between the ALL and TODAY views in the todo column ([today-plan.md](today-plan.md)) |
 | Ctrl+W | adds or removes `@waiting` ([gtd.md](gtd.md)) |
 | Ctrl+M | adds or removes `@someday` ("maybe") |
 | Ctrl+S | starts the timer on the highlighted todo's project, or stops it ([timer.md](timer.md)) |

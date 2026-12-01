@@ -217,3 +217,16 @@ long term.
 - [x] Sync the journal: `GET /journal/` in the Worker, a sync per file, in `topdo sync` and the widget.
 - [x] Deploy the Worker again, for `journal/`.
 - [x] Check wrap-up in the real top bar.
+
+## Milestone 18: today's plan view and order
+
+- [x] Decide the design: [docs/design/today-plan.md](docs/design/today-plan.md)
+      and format.md rules 8 and 12.
+- [x] `core`: parse `today:YYYY-MM-DD.N`, `plannedTodos()`, `nextTodo()` plan
+      priority, `View::Kind::Today`, `reorderPlanned()`, with property tests.
+- [x] `qml`: `TodoModel` `"today"` view, `plannedCount`, flat `move()`/`drop()`,
+      auto-tagging on `add()`, primary project tags.
+- [x] Widget & phone: `ALL · TODAY` bar, `Ctrl+Shift+T`, `KeySheet.qml`,
+      phone hold-menu reorder.
+- [x] CLI & MCP: `topdo list --today`, `list_todos(today)`, `plan_todos`,
+      `reorder_today`.
