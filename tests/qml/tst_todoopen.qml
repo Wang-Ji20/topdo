@@ -639,6 +639,38 @@ Item {
             verify(preview.text.includes("HOLIDAY") && preview.text.includes("+Work"), preview.text);
         }
 
+        function test_todayViewAndReorder() {
+            // Plan "Call the bank" (row 0) and "Buy milk" (row 1) for today.
+            keyClick(Qt.Key_T, Qt.ControlModifier);
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_T, Qt.ControlModifier);
+
+            // Ctrl+Shift+T switches to the TODAY view.
+            keyClick(Qt.Key_T, Qt.ControlModifier | Qt.ShiftModifier);
+            compare(todoModel.view, "today");
+            compare(todoModel.rowCount(), 2);
+            compare(todoModel.data(todoModel.index(0, 0), TodoModel.TitleRole), "Call the bank");
+            compare(todoModel.data(todoModel.index(1, 0), TodoModel.TitleRole), "Buy milk");
+
+            // Alt+Up on "Buy milk" moves it to #1.
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Up, Qt.AltModifier);
+            compare(todoModel.data(todoModel.index(0, 0), TodoModel.TitleRole), "Buy milk");
+            compare(todoModel.data(todoModel.index(1, 0), TodoModel.TitleRole), "Call the bank");
+            compare(todoModel.nextTitle, "Buy milk");
+
+            // Ticking "Buy milk" keeps it visible dimmed at the bottom.
+            keyClick(Qt.Key_Return);
+            compare(todoModel.rowCount(), 2);
+            compare(todoModel.data(todoModel.index(0, 0), TodoModel.TitleRole), "Call the bank");
+            compare(todoModel.data(todoModel.index(1, 0), TodoModel.TitleRole), "Buy milk");
+            compare(todoModel.data(todoModel.index(1, 0), TodoModel.DoneRole), true);
+
+            // Ctrl+Shift+T switches back to ALL.
+            keyClick(Qt.Key_T, Qt.ControlModifier | Qt.ShiftModifier);
+            compare(todoModel.view, "");
+        }
+
         name: "TodoOpen"
         when: windowShown
     }

@@ -21,6 +21,10 @@ FocusScope {
     // Whether Page Up and Page Down move the highlight a page; the project column keeps them to
     // step its views.
     property bool pageKeys: true
+    // Whether to show the ALL · TODAY view bar above the input line: true in the todo column,
+    // false when embedded in the project column's GTD views.
+    property bool todayViewBar: pageKeys
+    readonly property bool inTodayView: todos.view === "today"
     // Whether the key sheet shows in place of the list; see widget.md, "The key sheet".
     property bool keysShown: false
     // The highlighted row: a todo of the list, or, one past them, the add row.
@@ -245,6 +249,12 @@ FocusScope {
         }
     }
 
+    // Ctrl+Shift+T or clicking a view tab: switches between ALL and TODAY.
+    function setTodayView(on: bool) {
+        column.todos.view = on ? "today" : "";
+        column.highlight = 0;
+    }
+
     // Ctrl+S: starts the timer on the highlighted todo's project, with its title as the note, or
     // stops it on that same todo. See docs/design/timer.md.
     function toggleTimer() {
@@ -388,7 +398,9 @@ FocusScope {
         } else if (ctrl && event.key === Qt.Key_Right && input.text === "") {
             column.todos.unfold(column.highlight);
             column.move(0);
-        } else if (ctrl && event.key === Qt.Key_T) {
+        } else if (column.todayViewBar && ctrl && shift && event.key === Qt.Key_T) {
+            column.setTodayView(!column.inTodayView);
+        } else if (ctrl && !shift && event.key === Qt.Key_T) {
             column.togglePlanned();
         } else if (ctrl && !shift && event.key === Qt.Key_S) {
             column.toggleTimer();
@@ -430,13 +442,64 @@ FocusScope {
         value: column.busy ? "" : column.typed
     }
 
-    Component.onDestruction: column.todos.filter = ""
+    Component.onDestruction: {
+        column.todos.filter = "";
+        if (column.todayViewBar) {
+            column.todos.view = "";
+        }
+    }
     onTypedChanged: column.highlight = list.count > 0 || !column.hasAddRow ? 0 : list.count
 
     ColumnLayout {
         anchors.fill: parent
         visible: column.detailNumber < 0
         spacing: column.style.unit * 0.8
+
+        // ALL · TODAY view bar; see docs/design/today-plan.md.
+        Flow {
+            objectName: "todoViewTabs"
+            visible: column.todayViewBar
+            Layout.fillWidth: true
+            spacing: column.style.unit * 1.2
+
+            Repeater {
+                model: [
+                    {
+                        "label": "ALL",
+                        "view": "",
+                        "count": column.todos.openCount
+                    },
+                    {
+                        "label": "TODAY",
+                        "view": "today",
+                        "count": column.todos.plannedCount
+                    }
+                ]
+
+                Text {
+                    id: viewTab
+
+                    required property var modelData
+                    readonly property bool active: column.todos.view === modelData.view
+
+                    objectName: modelData.view === "today" ? "todayTab" : "allTab"
+                    text: `${modelData.label} ${modelData.count}`
+                    color: active ? column.style.accent : column.style.dim
+                    font.family: column.style.mono
+                    font.pixelSize: column.style.unit * 0.6
+                    font.letterSpacing: column.style.unit * 0.1
+                    font.underline: active
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            column.setTodayView(viewTab.modelData.view === "today");
+                            column.refocus();
+                        }
+                    }
+                }
+            }
+        }
 
         TodoInput {
             id: input
@@ -445,7 +508,7 @@ FocusScope {
             focus: true
             style: column.style
             touch: column.touch
-            placeholder: "filter, or write a new todo"
+            placeholder: column.inTodayView ? "filter, or write a todo for today" : "filter, or write a new todo"
             // With touch an edit happens in its row, not here.
             label: column.subtaskOf >= 0 ? `SUBTASK OF ${column.subtaskOf}` : column.editing >= 0 && !column.touch ? `EDITING ${column.editing}` : ""
             // Its mode: a circle for todos, a square while editing one.
@@ -680,7 +743,7 @@ FocusScope {
                     }
 
                     Text {
-                        visible: row.planned
+                        visible: row.planned && !column.inTodayView
                         text: "for today" // "today" alone is the due label
                         color: column.style.accent
                         font.family: column.style.mono
