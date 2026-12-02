@@ -154,7 +154,7 @@ taps differently. The desktop keeps its clicks and keys unchanged.
 
 | To | On the desktop | On the phone |
 |---|---|---|
-| Tick a todo | click the row, or Enter | tap the circle |
+| Tick a todo | click the circle, or Enter | tap the circle |
 | Edit a todo | Ctrl+E, in the input line | tap its text: the row becomes a box with the whole line, wrapped; Enter saves, Back cancels |
 | Subtask, for today, timer, waiting, someday, remove | keys | hold the row: a menu |
 | Move a todo | drag, or Alt+arrows | the menu: up, down, in, out |

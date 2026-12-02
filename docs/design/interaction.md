@@ -1,6 +1,6 @@
 # Interaction: layers, Esc, pin and copy
 
-Status: Draft, 2026-12-02. Extends [widget.md](widget.md) and
+Status: Decided, 2026-12-02. Extends [widget.md](widget.md) and
 [todo-detail.md](todo-detail.md).
 
 Decision: the panel is a stack of panel layers, and Esc closes the top one.

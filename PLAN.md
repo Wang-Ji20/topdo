@@ -241,7 +241,7 @@ long term.
 
 ## Milestone 20: interaction review
 
-- [ ] Decide the design: [docs/design/interaction.md](docs/design/interaction.md), with the layers of
+- [x] Decide the design: [docs/design/interaction.md](docs/design/interaction.md), with the layers of
       the panel, what Esc closes, keeping the state between openings, the
       pin, copying text and the key conflicts.
 - [ ] Refactor: logic out of the QML (`buildFields()`, `readingParts()`,
