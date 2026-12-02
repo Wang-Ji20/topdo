@@ -368,8 +368,8 @@ FocusScope {
             // For keyboards without Delete. With text typed, it deletes a character:
             // Shift is often still down from typing a capital.
             column.remove();
-        } else if (ctrl && event.key === Qt.Key_Z) {
-            // Undoes a removal, not typing: the input holds a few words at most.
+        } else if (ctrl && event.key === Qt.Key_Z && input.text === "") {
+            // With text typed, Ctrl+Z is the text field's: it undoes the typing.
             column.todos.undoRemove();
             column.move(0);
         } else if (ctrl && event.key === Qt.Key_Left && input.text === "") {
@@ -395,9 +395,12 @@ FocusScope {
         } else if (event.key === Qt.Key_Escape && input.text !== "") {
             input.clear();
         } else if ((event.key === Qt.Key_Left || event.key === Qt.Key_Right) && input.text !== "") {
-            // With text typed, the arrows belong to the cursor, even at either end.
-            const by = event.key === Qt.Key_Left ? -1 : 1;
-            input.cursorPosition = Math.max(0, Math.min(input.cursorPosition + by, input.length));
+            // With text typed, the arrows belong to the text field: it moves, selects and jumps
+            // words. At either end it leaves them, and they stop here instead of switching columns.
+            const atEnd = event.key === Qt.Key_Left ? input.cursorPosition === 0 : input.cursorPosition === input.length;
+            if (!atEnd) {
+                return;
+            }
         } else {
             return; // on to the text, or up to the panel
         }

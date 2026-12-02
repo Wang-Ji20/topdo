@@ -216,7 +216,7 @@ Dragging, outliner style:
 | Ctrl+O | opens the highlighted todo's detail page ([todo-detail.md](todo-detail.md)); Esc returns |
 | Shift+Delete | removes the highlighted todo with its subtasks |
 | Shift+Backspace | the same, with an empty input; with text typed, deletes a character |
-| Ctrl+Z | puts the last removed todo back, with its subtasks and notes; again for the one before |
+| Ctrl+Z | with the input empty, puts the last removed todo back, with its subtasks and notes; again for the one before. With text typed, it undoes the typing |
 | Ctrl+H | shows or hides done todos |
 | Ctrl+L | shows or hides later todos, whose start date `t:` is still to come ([recurring.md](recurring.md)) |
 | Ctrl+T | plans the highlighted todo for today, or unplans it |

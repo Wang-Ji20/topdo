@@ -93,6 +93,45 @@ Item {
             return findChild(panel, "hintLine").text;
         }
 
+        // With text typed, the arrows belong to the text field. See docs/design/interaction.md,
+        // "Keys in the input line".
+        function test_shiftArrowsSelectTypedText() {
+            type("abc");
+            keyClick(Qt.Key_Left, Qt.ShiftModifier);
+            keyClick(Qt.Key_Left, Qt.ShiftModifier);
+            compare(findChild(panel, "input").selectedText, "bc");
+            compare(panel.openColumn, 0);
+        }
+
+        function test_ctrlArrowsJumpAWord() {
+            type("pay rent");
+            keyClick(Qt.Key_Left, Qt.ControlModifier);
+            compare(findChild(panel, "input").cursorPosition, 4);
+            compare(panel.openColumn, 0);
+        }
+
+        function test_arrowsAtEitherEndStayInTheColumn() {
+            type("ab");
+            keyClick(Qt.Key_Right);
+            compare(panel.openColumn, 0);
+            keyClick(Qt.Key_Left);
+            keyClick(Qt.Key_Left);
+            keyClick(Qt.Key_Left);
+            compare(findChild(panel, "input").cursorPosition, 0);
+            compare(panel.openColumn, 0);
+        }
+
+        function test_ctrlZUndoesTypingBeforeARemoval() {
+            keyClick(Qt.Key_Delete, Qt.ShiftModifier); // removes Call the bank
+            const removed = file();
+            type("ab");
+            keyClick(Qt.Key_Z, Qt.ControlModifier);
+            compare(findChild(panel, "input").text, "", "the typing is undone");
+            compare(file(), removed, "the removal stays");
+            keyClick(Qt.Key_Z, Qt.ControlModifier);
+            compare(file(), root.example);
+        }
+
         // The hint line shows the keys of the top layer. See docs/design/interaction.md.
         function test_hintLineFollowsTheTopLayer() {
             verify(hint().startsWith("↵ tick"), hint());
