@@ -360,6 +360,18 @@ Document setText(const Document &document, qsizetype todo, const QString &text) 
     return edited;
 }
 
+Document setPriority(const Document &document, qsizetype todo, std::optional<QChar> priority) {
+    const qsizetype line = lineOf(document, todo);
+    TodoLine parts = splitTodoLine(document.lines.at(line));
+    if (parts.done) {
+        return document;
+    }
+    parts.priority = priority;
+    Document edited = document;
+    edited.lines[line] = joinTodoLine(parts);
+    return edited;
+}
+
 QString editableText(const QString &text) {
     return withoutWords(text, [](const QString &word) { return keptKey(word).has_value(); });
 }

@@ -237,6 +237,7 @@ Dragging, outliner style:
 | Ctrl+L | shows or hides later todos, whose start date `t:` is still to come ([recurring.md](recurring.md)) |
 | Ctrl+T | plans the highlighted todo for today, or unplans it |
 | Ctrl+Shift+T | switches between the ALL and TODAY views in the todo column ([today-plan.md](today-plan.md)) |
+| Ctrl+1 Ctrl+2 Ctrl+3 | sets the priority to A, B or C; Ctrl+0 clears it (format.md, rule 12) |
 | Ctrl+W | adds or removes `@waiting` ([gtd.md](gtd.md)) |
 | Ctrl+M | adds or removes `@someday` ("maybe") |
 | Ctrl+S | starts the timer on the highlighted todo's project, or stops it ([timer.md](timer.md)) |

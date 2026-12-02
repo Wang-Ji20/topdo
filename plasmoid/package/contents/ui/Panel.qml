@@ -122,7 +122,7 @@ FocusScope {
             panel.step(-1);
         } else if (event.key === Qt.Key_Right || event.key === Qt.Key_Tab) {
             panel.step(1);
-        } else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_3) {
+        } else if (!ctrl && event.key >= Qt.Key_1 && event.key <= Qt.Key_3) {
             panel.open(event.key - Qt.Key_1);
         } else if (overview && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) {
             panel.open(panel.focusColumn);

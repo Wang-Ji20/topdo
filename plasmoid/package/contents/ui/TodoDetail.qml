@@ -185,6 +185,8 @@ FocusScope {
         const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
         if (ctrl && event.key === Qt.Key_T) {
             detail.todos.togglePlanned(detail.number);
+        } else if (ctrl && event.key >= Qt.Key_0 && event.key <= Qt.Key_3) {
+            detail.todos.setPriority(detail.number, event.key === Qt.Key_0 ? "" : "ABC"[event.key - Qt.Key_1]);
         } else if (ctrl && event.key === Qt.Key_W) {
             detail.todos.toggleWaiting(detail.number);
         } else if (ctrl && event.key === Qt.Key_M) {

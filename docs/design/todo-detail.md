@@ -76,7 +76,8 @@ detail first ([interaction.md](interaction.md)).
   date, and parent link (clicking the parent jumps to the parent's detail page).
   Empty fields are omitted so the page stays calm.
 - **Action toggles:** clickable pills (also reachable by the same keys as the
-  list: Ctrl+T today, Ctrl+W waiting, Ctrl+M someday, Ctrl+S timer, Shift+Delete
+  list: Ctrl+T today, Ctrl+W waiting, Ctrl+M someday, Ctrl+S timer, Ctrl+1 to
+  Ctrl+3 and Ctrl+0 priority, Shift+Delete
   remove). Active toggles highlight in the accent colour. Removing the todo
   returns to the list, where Ctrl+Z still undoes it.
 - **Subtasks:** lists every subtask (open and done, indented by depth). Clicking

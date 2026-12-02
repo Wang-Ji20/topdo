@@ -24,6 +24,10 @@ Document setDone(const Document &document, qsizetype todo, bool done, QDate toda
 // whose key the new text lacks (format.md, rule 12).
 Document setText(const Document &document, qsizetype todo, const QString &text);
 
+// Writes `priority` as "(A) " in front of an open todo, or with nothing removes its priority; a
+// done todo stays as it is (format.md, rule 12).
+Document setPriority(const Document &document, qsizetype todo, std::optional<QChar> priority);
+
 // The text an edit box shows: without the tags setText() keeps, which tie a todo to its parent,
 // its subtasks and its day's plan.
 QString editableText(const QString &text);

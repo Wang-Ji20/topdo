@@ -153,6 +153,8 @@ class TodoModel : public QAbstractListModel {
     // Ctrl+W and Ctrl+M: adds or removes @waiting, or @someday.
     Q_INVOKABLE void toggleWaiting(int number);
     Q_INVOKABLE void toggleSomeday(int number);
+    // Ctrl+1 to Ctrl+3 and Ctrl+0: sets an open todo's priority, "A" to "Z", or clears it with "".
+    Q_INVOKABLE void setPriority(int number, const QString &priority);
     // Moves a todo among its shown siblings, or a level in or out, while no filter is set, in a
     // view that lists a tree (isTree()).
     // Returns the row it lands on, or -1 if it didn't move.

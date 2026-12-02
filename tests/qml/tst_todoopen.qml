@@ -290,6 +290,18 @@ Item {
             verify(file().includes("\nPlan trip +Holiday now id:1\n"), file());
         }
 
+        // Ctrl+1 to Ctrl+3 set a priority, Ctrl+0 clears it, in the list and the detail page.
+        function test_ctrlDigitsSetThePriority() {
+            keyClick(Qt.Key_Down); // Buy milk
+            keyClick(Qt.Key_2, Qt.ControlModifier);
+            verify(file().includes("\n(B) Buy milk\n"), file());
+            compare(panel.openColumn, 0, "Ctrl+2 doesn't switch columns");
+            keyClick(Qt.Key_O, Qt.ControlModifier);
+            tryVerify(() => findChild(panel, "todoDetail") !== null);
+            keyClick(Qt.Key_0, Qt.ControlModifier);
+            verify(file().includes("\nBuy milk\n"), file());
+        }
+
         // An open todo's priority shows before its title. See docs/design/widget.md, "Todo".
         function test_priorityShowsBeforeTheTitle() {
             const list = findChild(panel, "todoList");

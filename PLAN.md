@@ -269,6 +269,6 @@ long term.
 - [x] An edit keeps the list as it was; the detail page says each thing once.
 - [ ] Decide undo: [docs/design/undo.md](docs/design/undo.md).
 - [ ] Undo any edit of the panel.
-- [ ] Keys to set a priority.
+- [x] Keys to set a priority.
 - [ ] Split the largest QML files.
 - [ ] Check in the real top bar.

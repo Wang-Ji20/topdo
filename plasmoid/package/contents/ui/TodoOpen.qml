@@ -320,6 +320,13 @@ FocusScope {
         }
     }
 
+    // Ctrl+1 to Ctrl+3: priority A to C; Ctrl+0 clears it.
+    function setPriority(priority: string) {
+        if (column.onTodo()) {
+            column.todos.setPriority(column.roleAt(column.highlight, TodoModel.NumberRole), priority);
+        }
+    }
+
     function remove() {
         if (!column.onTodo()) {
             return;
@@ -412,6 +419,8 @@ FocusScope {
             column.togglePlanned();
         } else if (ctrl && !shift && event.key === Qt.Key_S) {
             column.toggleTimer();
+        } else if (ctrl && event.key >= Qt.Key_0 && event.key <= Qt.Key_3) {
+            column.setPriority(event.key === Qt.Key_0 ? "" : "ABC"[event.key - Qt.Key_1]);
         } else if (ctrl && event.key === Qt.Key_W) {
             column.toggleWaiting();
         } else if (ctrl && event.key === Qt.Key_M) {

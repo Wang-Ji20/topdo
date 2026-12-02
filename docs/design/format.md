@@ -116,6 +116,9 @@ Work
       together, and an edit of the words shouldn't cut them.
       `Draft id:1 today:2026-12-02.2` edited to `Draft the rebuttal`
       becomes `Draft the rebuttal id:1 today:2026-12-02.2`.
+    - Setting a priority writes `(A) ` in front of an open todo, before
+      its creation date, in place of any priority it had; clearing it
+      removes the `(A) `. A done todo doesn't change.
     - Removing a todo deletes its line and the lines of its subtasks, their
       subtasks, and so on.
     - Planning a todo for today writes ` today:<today>` at the end of the

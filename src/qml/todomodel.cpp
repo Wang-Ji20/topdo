@@ -774,6 +774,17 @@ void TodoModel::toggleWaiting(int number) { toggleContext(number, WaitingContext
 
 void TodoModel::toggleSomeday(int number) { toggleContext(number, SomedayContext); }
 
+void TodoModel::setPriority(int number, const QString &priority) {
+    const bool letter = priority.size() == 1 && priority.at(0) >= u'A' && priority.at(0) <= u'Z';
+    if (!letter && !priority.isEmpty()) {
+        return;
+    }
+    const std::optional<QChar> chosen = letter ? std::optional(priority.at(0)) : std::nullopt;
+    editTodo(number, [chosen](const Document &document, qsizetype todo) {
+        return topdo::setPriority(document, todo, chosen);
+    });
+}
+
 void TodoModel::fold(int row) {
     if (!isTree(m_view) || row < 0 || row >= m_rows.size() || m_rows.at(row).todo < 0) {
         return; // a group line is folded already

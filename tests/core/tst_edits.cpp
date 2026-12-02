@@ -223,6 +223,29 @@ class TestEdits : public QObject {
         QCOMPARE(topdo::setText(document, 1, "b").lines.at(1), QString("(A) b"));
     }
 
+    // format.md, rule 12: a priority goes in front of an open todo, or comes off it.
+    void setsThePriority_data() {
+        QTest::addColumn<QString>("line");
+        QTest::addColumn<QString>("priority"); // empty: clear
+        QTest::addColumn<QString>("expected");
+        QTest::newRow("set") << "Call the bank" << "A" << "(A) Call the bank";
+        QTest::newRow("replace") << "(B) Call the bank" << "A" << "(A) Call the bank";
+        QTest::newRow("before the date") << "2026-11-20 Call" << "C" << "(C) 2026-11-20 Call";
+        QTest::newRow("clear") << "(A) 2026-11-20 Call" << "" << "2026-11-20 Call";
+        QTest::newRow("done stays")
+            << "x 2026-11-21 Call pri:B" << "A" << "x 2026-11-21 Call pri:B";
+    }
+
+    void setsThePriority() {
+        QFETCH(QString, line);
+        QFETCH(QString, priority);
+        QFETCH(QString, expected);
+        const std::optional<QChar> letter =
+            priority.isEmpty() ? std::nullopt : std::optional<QChar>(priority.at(0));
+
+        QCOMPARE(topdo::setPriority({.lines = {line}}, 0, letter).lines, QStringList{expected});
+    }
+
     // format.md, rule 12: an edit keeps the id:, p: and today: tags it doesn't write itself.
     void keepsTheTagsThatTieTodos_data() {
         QTest::addColumn<QString>("line");
