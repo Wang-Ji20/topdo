@@ -25,3 +25,4 @@ One document per design decision. Each starts with its status: `Draft`,
 | [today-focus.md](today-focus.md): the today column shows an event only when near, else today's plan, the timer or good night | Decided |
 | [today-plan.md](today-plan.md): today's plan view, explicit `today:YYYY-MM-DD.N` order, badge priority, CLI and MCP | Decided |
 | [todo-detail.md](todo-detail.md): click selects, circle ticks, and double-click or Ctrl+O opens a todo detail page | Decided |
+| [interaction.md](interaction.md): the panel's layers, what Esc closes, opening where it was left, the pin, copying text | Draft |

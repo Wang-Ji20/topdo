@@ -106,6 +106,13 @@ Android, where apps must bring their own copy; see
 **Outcome.** One line in `projects.txt` that says what a project looks
 like when done. See [design/project-page.md](design/project-page.md).
 
+**Panel layer.** One level of the open panel: the overview, an open
+column, a page in it such as a todo's detail, or a mode such as an edit.
+Esc closes the top one; see [design/interaction.md](design/interaction.md).
+
+**Panel pin.** A button and Ctrl+P that keep the panel open while another
+window has the focus; see [design/interaction.md](design/interaction.md).
+
 **Piece.** A stretch of the day in wrap-up: neighbouring active slots,
 or at least 30 minutes away. Sorting it into a tray writes a session.
 
