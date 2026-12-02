@@ -52,13 +52,9 @@ The rule, from the top:
 On the phone, Back does what Esc does, down to the column; the app has no
 overview to close.
 
-What changes from today:
-
-- **Detail to detail.** A click on a parent or subtask in the detail page
-  opens that todo's detail. Esc now goes back along the trail of details
-  instead of straight to the list.
-
-Every other row already holds; the rule writes it down, and tests keep it.
+A click on a parent or subtask in the detail page opens that todo's
+detail, and the column keeps the trail of details it came through, so Esc
+goes back along it before it returns to the list.
 
 ## Opening again
 

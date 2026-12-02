@@ -33,7 +33,9 @@ a todo on any stray click:
 
 Opening a todo replaces the list and input line inside `TodoOpen` (so it works
 in both the Todo column and every list in the Project column). **Esc** or
-clicking `← back` returns to the list with the selection still on that todo.
+clicking `← back` returns to the list with the selection still on that todo,
+or, for a detail opened from another one (its parent or a subtask), to that
+detail first ([interaction.md](interaction.md)).
 
 ```
 ┌──────────────────────────────────────────────────────────┐

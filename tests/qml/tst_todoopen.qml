@@ -496,6 +496,23 @@ Item {
             compare(column.highlight, 2, "selection stayed on Plan trip");
         }
 
+        // Esc goes back along the details it came through. See docs/design/interaction.md.
+        function test_escGoesBackAlongTheDetails() {
+            const column = findChild(panel, "todoOpen");
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Down); // Plan trip (#3)
+            keyClick(Qt.Key_O, Qt.ControlModifier);
+            tryVerify(() => findChild(panel, "todoDetail") !== null);
+            findChild(panel, "todoDetail").opened(5); // its subtask Book hotel
+            tryCompare(findChild(panel, "detailTitle"), "text", "Book hotel");
+            keyClick(Qt.Key_Escape);
+            compare(column.detailNumber, 3, "back to Plan trip");
+            tryCompare(findChild(panel, "detailTitle"), "text", "Plan trip");
+            keyClick(Qt.Key_Escape);
+            tryVerify(() => findChild(panel, "todoDetail") === null);
+            compare(panel.openColumn, 0);
+        }
+
         function test_ctrlODetailEditsActionsAndSubtasks() {
             const column = findChild(panel, "todoOpen");
             keyClick(Qt.Key_Down);

@@ -35,6 +35,8 @@ FocusScope {
     property int subtaskOf: -1
     // The number of the todo open in the detail page, or -1; see docs/design/todo-detail.md.
     property int detailNumber: -1
+    // The details the shown one was opened from, the latest last: Esc goes back along them.
+    property list<int> detailTrail: []
     // Editing or writing a subtask: the input line holds text for one todo and doesn't filter.
     readonly property bool busy: editing >= 0 || subtaskOf >= 0
     // A drag of a todo with the mouse; see "Moving todos" in docs/design/widget.md.
@@ -158,10 +160,21 @@ FocusScope {
         if (!column.onTodo()) {
             return;
         }
+        column.detailTrail = [];
         column.detailNumber = column.roleAt(column.highlight, TodoModel.NumberRole);
     }
 
+    // From one detail page to another: a parent or a subtask.
+    function followDetail(number: int) {
+        column.detailTrail.push(column.detailNumber);
+        column.detailNumber = number;
+    }
+
     function closeDetail() {
+        if (column.detailTrail.length > 0) {
+            column.detailNumber = column.detailTrail.pop();
+            return;
+        }
         column.detailNumber = -1;
         column.refocus();
     }
@@ -1009,7 +1022,7 @@ FocusScope {
             number: column.detailNumber
             touch: column.touch
             onClosed: column.closeDetail()
-            onOpened: todoNumber => column.detailNumber = todoNumber
+            onOpened: todoNumber => column.followDetail(todoNumber)
             onTold: message => column.told(message)
         }
     }
