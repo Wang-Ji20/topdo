@@ -71,7 +71,7 @@ FocusScope {
     readonly property bool showsReview: view === 5
     // Active projects with this week's time, most time first, for the overview squares.
     // The panel's hint line while the column is open.
-    readonly property string hint: "⇞ ⇟  views     ↑ ↓  pick     ↵  open or tick     ⌃S  timer     ⌃E  rename or edit     ⌃D  deadline     ⌃W ⌃M  waiting someday     esc  back"
+    readonly property string hint: (opened !== "" ? "⌃I  outcome     " : "") + "⇞ ⇟  views     ↑ ↓  pick     ↵  open or tick     ⌃S  timer     ⌃E  rename or edit     ⌃D  deadline     ⌃W ⌃M  waiting someday     esc  back"
     readonly property var weekSquares: {
         const items = project.cards.map(card => {
             const times = timer.projectTimes[card.name] ?? null;
@@ -546,7 +546,7 @@ FocusScope {
                     timer: column.timer
                     card: column.openedCard
                     showsName: false
-                    hint: column.touch ? "" : "⌃I outcome · esc projects"
+                    outcomePlaceholder: column.touch ? "no outcome yet" : "no outcome yet · ⌃I writes what done looks like"
                 }
 
                 // The timer's weeks and last sessions, for a project that has any.

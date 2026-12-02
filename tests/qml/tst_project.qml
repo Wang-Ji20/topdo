@@ -237,6 +237,19 @@ Item {
             compare(shownList().todos.rowCount(), 3, "the list keeps its keys");
         }
 
+        // A project without an outcome says how to write one, and keeps no empty line for the
+        // name the head already shows. See docs/design/project-page.md.
+        function test_anOpenedProjectWithoutOutcomeSaysHowToWriteOne() {
+            keyClick(Qt.Key_2);
+            keyClick(Qt.Key_Down); // Work
+            keyClick(Qt.Key_Return);
+            const head = findChild(panel, "projectHead");
+            const outcome = findChild(head, "outcome");
+            verify(outcome.visible);
+            verify(outcome.text.startsWith("no outcome yet"), outcome.text);
+            verify(outcome.y < head.height / 2, "the outcome sits at the top of the head");
+        }
+
         function test_theHeadShowsTheWeeksAndTheLastThreeSessions() {
             timerModel.path = Fixture.write("2026-11-24 09:00-10:00 +AidWalk one\n2026-11-25 09:00-10:00 +AidWalk two\n2026-11-26 09:00-10:00 +AidWalk three\n2026-11-27 09:00-10:00 +AidWalk four\n");
             keyClick(Qt.Key_2);

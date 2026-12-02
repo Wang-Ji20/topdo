@@ -98,7 +98,8 @@ Item {
             verify(!placeholder.text.includes("↵"), placeholder.text);
             column.openProject("Research");
             waitForRendering(column);
-            compare(findChild(column, "projectHead").hint, "");
+            const outcome = findChild(findChild(column, "projectHead"), "outcome");
+            verify(!outcome.text.includes("⌃"), outcome.text);
         }
     }
 }

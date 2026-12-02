@@ -29,8 +29,9 @@ from turning into a document.
    project is kept as written, counts nothing, and is listed under
    "unreadable" in the project column, as `time.txt` does (timer.md,
    rule 6). A line that doesn't start with `+word ` is treated the same.
-3. **A project without a line has no outcome**, and the header leaves
-   the line out. `projects.txt` may be missing.
+3. **A project without a line has no outcome.** The header says so, faint:
+   `no outcome yet · ⌃I writes what done looks like`; the cards leave the
+   line out. `projects.txt` may be missing.
 4. **A rename** of `+Old` to `+New` (format.md, rule 12) changes the
    project word in `projects.txt` too.
 5. **Edits touch only their own line.** UTF-8, `\n` line endings, a

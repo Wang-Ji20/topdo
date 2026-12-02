@@ -16,8 +16,8 @@ ColumnLayout {
     required property var card
     // Whether to show the name: the head of an opened project writes it larger above.
     property bool showsName: true
-    // A key hint at the right of the name, or empty.
-    property string hint: ""
+    // What the outcome's line says while the project has none, or empty to leave the line out.
+    property string outcomePlaceholder: ""
     readonly property var deadline: card.deadline
     readonly property bool hasDeadline: deadline.title !== undefined
     readonly property int open: card.total - card.done
@@ -40,12 +40,18 @@ ColumnLayout {
 
         Text {
             Layout.fillWidth: true
-            opacity: summary.showsName ? 1 : 0
+            visible: summary.showsName
             text: summary.card.name
             elide: Text.ElideRight
             color: summary.style.text
             font.family: summary.style.geometric
             font.pixelSize: summary.style.unit * 1.15
+        }
+
+        // Keeps the deadline at the right while the name is left out.
+        Item {
+            Layout.fillWidth: true
+            visible: !summary.showsName
         }
 
         Text {
@@ -56,26 +62,20 @@ ColumnLayout {
             font.family: summary.style.mono
             font.pixelSize: summary.style.unit * 0.6
         }
-
-        Text {
-            visible: summary.hint !== ""
-            text: summary.hint
-            color: summary.style.dim
-            font.family: summary.style.mono
-            font.pixelSize: summary.style.unit * 0.55
-        }
     }
 
     // What done looks like: projects.txt.
     Text {
         objectName: "outcome"
         Layout.fillWidth: true
+        readonly property bool missing: (summary.card.outcome ?? "") === ""
+
         visible: text !== ""
-        text: summary.card.outcome ?? ""
+        text: missing ? summary.outcomePlaceholder : summary.card.outcome
         wrapMode: Text.Wrap
         maximumLineCount: 2
         elide: Text.ElideRight
-        color: summary.style.mid
+        color: missing ? summary.style.dim : summary.style.mid
         font.family: summary.style.geometric
         font.italic: true
         font.pixelSize: summary.style.unit * 0.7
