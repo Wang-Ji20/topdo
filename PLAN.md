@@ -270,5 +270,5 @@ long term.
 - [ ] Decide undo: [docs/design/undo.md](docs/design/undo.md).
 - [ ] Undo any edit of the panel.
 - [x] Keys to set a priority.
-- [ ] Split the largest QML files.
+- [x] Split the largest QML files: TodoRow, DeadlineBars, UsageSummary.
 - [ ] Check in the real top bar.

@@ -11,6 +11,9 @@ import io.github.wangji20.topdo
 PlasmoidItem {
     id: root
 
+    // Every file kept in sync; the badge shows the worst of their states.
+    readonly property list<Sync> syncs: [sync, ddlSync, timeSync, projectsSync, journalSync, phoneSync]
+
     // The badge is shown inline in the bar; the panel is our own dialog, not Plasma's popup.
     preferredRepresentation: fullRepresentation
 
@@ -19,7 +22,10 @@ PlasmoidItem {
         timer: timerModel
         wrapUp: wrapUpModel
         // Trouble with any file shows: a failure before being offline.
-        syncState: [sync.state, ddlSync.state, timeSync.state, projectsSync.state, journalSync.state, phoneSync.state].includes("failed") ? "failed" : [sync.state, ddlSync.state, timeSync.state, projectsSync.state, journalSync.state, phoneSync.state].includes("offline") ? "offline" : sync.state
+        syncState: {
+            const states = root.syncs.map(each => each.state);
+            return states.includes("failed") ? "failed" : states.includes("offline") ? "offline" : sync.state;
+        }
         event: {
             const next = todayModel.next >= 0 ? todayModel.events[todayModel.next] : null;
             return next ? `${Qt.formatTime(next.start, "HH:mm")} ${next.title}` : "";
@@ -45,7 +51,7 @@ PlasmoidItem {
         activity: todayModel.tracked && todayModel.shownIsToday ? todayModel.activity : null
     }
 
-    // Keeps the todo file, the deadlines, the timer, the outcomes and the journal in sync with the
+    // Keeps the todo file, the deadlines, the timer, the outcomes, the journal and the phone's usage in sync with the
     // server in topdo.conf, if there is one.
     Sync {
         id: sync
