@@ -489,7 +489,7 @@ FocusScope {
                     {
                         "label": "ALL",
                         "view": "",
-                        "count": column.todos.openCount
+                        "count": -1 // the list itself shows how many
                     },
                     {
                         "label": "TODAY",
@@ -505,7 +505,7 @@ FocusScope {
                     readonly property bool active: column.todos.view === modelData.view
 
                     objectName: modelData.view === "today" ? "todayTab" : "allTab"
-                    text: `${modelData.label} ${modelData.count}`
+                    text: modelData.count < 0 ? modelData.label : `${modelData.label} ${modelData.count}`
                     color: active ? column.style.accent : column.style.dim
                     font.family: column.style.mono
                     font.pixelSize: column.style.unit * 0.6

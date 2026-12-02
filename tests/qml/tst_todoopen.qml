@@ -224,7 +224,7 @@ Item {
             keyClick(Qt.Key_2);
             verify(hint().startsWith("⇞ ⇟  views"), hint());
             keyClick(Qt.Key_Tab);
-            verify(hint().startsWith("12-08 title"), hint());
+            verify(hint().startsWith("↵ add   ↑↓ pick"), hint());
         }
 
         function test_typingFilters() {
