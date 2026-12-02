@@ -637,6 +637,7 @@ FocusScope {
                 required property var due
                 required property var start
                 required property string repeat
+                required property string priority
                 required property list<string> tags
                 required property bool planned
                 required property bool groupLine
@@ -716,6 +717,20 @@ FocusScope {
                         color: row.done ? column.style.mid : "transparent"
                         border.width: 1.5
                         border.color: column.style.mid
+                    }
+
+                    // The priority, small in the accent colour: it decides which todo the badge
+                    // shows next. Every todo keeps its place, so the titles line up.
+                    Text {
+                        objectName: "priority"
+
+                        visible: !row.groupLine
+                        Layout.preferredWidth: column.style.unit * 0.5
+                        text: row.priority
+                        color: column.style.accent
+                        font.family: column.style.mono
+                        font.pixelSize: column.style.unit * 0.62
+                        font.bold: true
                     }
 
                     Text {

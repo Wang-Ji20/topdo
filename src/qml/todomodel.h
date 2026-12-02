@@ -88,6 +88,7 @@ class TodoModel : public QAbstractListModel {
         StartRole,     // its start date while it is later (format.md, rule 21), or nothing
         RepeatRole,    // its rec: repeat without the "+", "1w", or empty
         EditTextRole,  // its text without the tags an edit keeps: editableText() in edits.h
+        PriorityRole,  // an open todo's priority letter, "A" to "Z", or empty
     };
     Q_ENUM(Role)
 

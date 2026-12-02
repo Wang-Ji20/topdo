@@ -282,6 +282,14 @@ Item {
             verify(file().includes("\nPlan trip +Holiday now id:1\n"), file());
         }
 
+        // An open todo's priority shows before its title. See docs/design/widget.md, "Todo".
+        function test_priorityShowsBeforeTheTitle() {
+            const list = findChild(panel, "todoList");
+            tryVerify(() => list.itemAtIndex(1) !== null);
+            compare(findChild(list.itemAtIndex(0), "priority").text, "A"); // (A) Call the bank
+            compare(findChild(list.itemAtIndex(1), "priority").text, "", "Buy milk has none");
+        }
+
         function test_escapeCancelsAnEdit() {
             keyClick(Qt.Key_E, Qt.ControlModifier);
             type("!!");

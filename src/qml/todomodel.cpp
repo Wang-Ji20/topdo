@@ -240,6 +240,7 @@ QVariant groupLineData(const TodoList &list, const Row &row, TodoModel::Role rol
     case TodoModel::TitleRole:
     case TodoModel::TextRole:
     case TodoModel::EditTextRole:
+    case TodoModel::PriorityRole:
     case TodoModel::ProjectRole:
     case TodoModel::RepeatRole:
         return QString();
@@ -359,6 +360,13 @@ QVariant TodoModel::data(const QModelIndex &index, int role) const {
         return item.text;
     case EditTextRole:
         return editableText(item.text);
+    case PriorityRole: {
+        if (!m_document || item.done) {
+            return QString();
+        }
+        const TodoLine line = splitTodoLine(m_document->lines.at(item.line));
+        return todoPriority(line);
+    }
     case DoneRole:
         return item.done;
     case DepthRole:
@@ -409,6 +417,7 @@ QHash<int, QByteArray> TodoModel::roleNames() const {
         {StartRole, "start"},
         {RepeatRole, "repeat"},
         {EditTextRole, "editText"},
+        {PriorityRole, "priority"},
     };
 }
 

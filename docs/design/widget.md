@@ -111,7 +111,9 @@ overview, then closes the panel.
   (case-insensitive, by substring) and adds a last row,
   `add "what you typed"`.
 - Numbers, the same as `topdo list`, appear only here.
-- Beside the title, small: the todo's contexts and any project other
+- Before the title, small in the accent colour: an open todo's
+  priority letter, `A`, which decides what the badge shows next. Beside
+  the title, small: the todo's contexts and any project other
   than its group (format.md, rule 9). A row looks the same highlighted
   or not, so the title never reflows; the keys are in the hint line at
   the bottom of the panel.
