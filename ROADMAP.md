@@ -52,3 +52,8 @@ Each milestone ends in something usable. Bigger scope changes go here first.
    view in the todo column, explicit `today:YYYY-MM-DD.N` order, badge priority
    for the first open planned todo, and CLI/MCP support. See
    [docs/design/today-plan.md](docs/design/today-plan.md).
+14. **Interaction review.** One rule for the panel's layers: Esc closes
+   the top one, the panel opens where it was left, a pin keeps it open,
+   and every todo's text can be copied. The QML loses the logic it has
+   gathered, and the todo list shows only recently done todos. Details in
+   [PLAN.md](PLAN.md), milestone 20.

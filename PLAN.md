@@ -183,18 +183,6 @@ long term.
 - [x] The manual in the todo folder explains `t:` and `rec:`.
 - [x] Check repeating todos in the real top bar.
 
-## Milestone 17: today's focus
-
-- [x] Decide the design: [docs/design/today-focus.md](docs/design/today-focus.md).
-- [x] `calendar`: `isNear()`, an event under way or within 3 hours.
-- [x] The column at rest leads with a near event, the plan, the timer, a
-      plan all done, an invitation to plan, or all clear.
-- [x] The day strip draws the timer's sessions.
-- [x] The open day drops an empty planned lane; the agenda leaves out
-      empty days.
-- [x] Good night from the wrap-up time to 05:00, from `WrapUpModel`.
-- [x] Check the today column in the real top bar.
-
 ## Milestone 15: the project page
 
 - [x] Decide the design: [docs/design/project-page.md](docs/design/project-page.md).
@@ -218,6 +206,18 @@ long term.
 - [x] Deploy the Worker again, for `journal/`.
 - [x] Check wrap-up in the real top bar.
 
+## Milestone 17: today's focus
+
+- [x] Decide the design: [docs/design/today-focus.md](docs/design/today-focus.md).
+- [x] `calendar`: `isNear()`, an event under way or within 3 hours.
+- [x] The column at rest leads with a near event, the plan, the timer, a
+      plan all done, an invitation to plan, or all clear.
+- [x] The day strip draws the timer's sessions.
+- [x] The open day drops an empty planned lane; the agenda leaves out
+      empty days.
+- [x] Good night from the wrap-up time to 05:00, from `WrapUpModel`.
+- [x] Check the today column in the real top bar.
+
 ## Milestone 18: today's plan view and order
 
 - [x] Decide the design: [docs/design/today-plan.md](docs/design/today-plan.md)
@@ -230,3 +230,30 @@ long term.
       phone hold-menu reorder.
 - [x] CLI & MCP: `topdo list --today`, `list_todos(today)`, `plan_todos`,
       `reorder_today`.
+- [ ] Check the TODAY view and the plan order in the real top bar.
+
+## Milestone 19: todo selection and detail page
+
+- [x] Decide the design: [docs/design/todo-detail.md](docs/design/todo-detail.md).
+- [x] `TodoModel`: `detail()` for a todo's fields, parent and subtasks.
+- [x] The todo column: click selects, the circle ticks, double-click or
+      Ctrl+O opens the detail page.
+
+## Milestone 20: interaction review
+
+- [ ] Decide the design: `docs/design/interaction.md`, with the layers of
+      the panel, what Esc closes, keeping the state between openings, the
+      pin, copying text and the key conflicts.
+- [ ] Refactor: logic out of the QML (`buildFields()`, `readingParts()`,
+      escaping, dates) into `core` or the models; one way for a layer to
+      handle Esc.
+- [ ] Esc closes the top layer; only the overview's Esc closes the panel.
+- [ ] Opening again within 5 minutes restores the column, page, highlight
+      and typed text.
+- [ ] The pin: a button in the panel and a key; a pinned panel stays open
+      when another window takes the focus.
+- [ ] Copy: Ctrl+C the highlighted todo's title, Ctrl+Shift+C its line;
+      the detail page's text can be selected.
+- [ ] Shown done todos: only the recent ones, the older ones folded into
+      one row (design in widget.md first).
+- [ ] Check the interaction in the real top bar.
