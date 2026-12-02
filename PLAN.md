@@ -258,3 +258,17 @@ long term.
 - [x] Shown done todos: only the recent ones, the older ones folded into
       one row (design in widget.md first).
 - [ ] Check the interaction in the real top bar.
+
+## Milestone 21: friendlier everyday use
+
+- [x] `plasmoid/shots.sh`: a picture of each panel state, to compare a change.
+- [x] Edits keep `id:`, `p:` and `today:` (format.md, rule 12); the edit box hides them.
+- [x] The list shows priorities; the filter matches every word, `+word` a project.
+- [x] Empty states: a project with only later todos, a project without
+      outcome, the today column without ActivityWatch; shorter hints.
+- [x] An edit keeps the list as it was; the detail page says each thing once.
+- [ ] Decide undo: [docs/design/undo.md](docs/design/undo.md).
+- [ ] Undo any edit of the panel.
+- [ ] Keys to set a priority.
+- [ ] Split the largest QML files.
+- [ ] Check in the real top bar.

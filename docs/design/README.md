@@ -26,3 +26,4 @@ One document per design decision. Each starts with its status: `Draft`,
 | [today-plan.md](today-plan.md): today's plan view, explicit `today:YYYY-MM-DD.N` order, badge priority, CLI and MCP | Decided |
 | [todo-detail.md](todo-detail.md): click selects, circle ticks, and double-click or Ctrl+O opens a todo detail page | Decided |
 | [interaction.md](interaction.md): the panel's layers, what Esc closes, opening where it was left, the pin, copying text | Decided |
+| [undo.md](undo.md): Ctrl+Z undoes any edit of the panel, by merging it back | Draft |
