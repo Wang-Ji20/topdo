@@ -52,6 +52,9 @@ FocusScope {
     readonly property real indent: style.unit * 1.1
 
     readonly property string typed: input.text.trim()
+    // What the list filters by: the typed text, but nothing while the input holds an edit or a
+    // new subtask, so the list stays as it was.
+    readonly property string filtering: busy ? "" : typed
     // How Enter will read what is typed, for the preview line; empty for plain words. See
     // docs/design/completion.md.
     readonly property var reading: column.todos.preview(input.text, column.subtaskOf, column.editing)
@@ -198,8 +201,8 @@ FocusScope {
         if (save) {
             column.todos.setText(column.editing, input.text);
         }
+        input.clear(); // before the edit ends, so its text never filters the list
         column.editing = -1;
-        input.clear();
         column.closeKeyboard();
     }
 
@@ -218,8 +221,8 @@ FocusScope {
         if (add) {
             column.todos.addSubtask(column.subtaskOf, input.text);
         }
+        input.clear(); // before the subtask ends, so its text never filters the list
         column.subtaskOf = -1;
-        input.clear();
         column.closeKeyboard();
     }
 
@@ -436,7 +439,7 @@ FocusScope {
     function marked(title: string): string {
         const escaped = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         // The typed words that match a title: not the +project and @context ones.
-        const words = column.typed.toLowerCase().split(/\s+/).filter(word => word !== "" && !/^[+@]./.test(word));
+        const words = column.filtering.toLowerCase().split(/\s+/).filter(word => word !== "" && !/^[+@]./.test(word));
         const lower = title.toLowerCase();
         const underlined = Array(title.length).fill(false);
         for (const word of words) {
@@ -461,7 +464,7 @@ FocusScope {
     Binding {
         target: column.todos
         property: "filter"
-        value: column.busy ? "" : column.typed
+        value: column.filtering
     }
 
     Component.onDestruction: {
@@ -470,7 +473,7 @@ FocusScope {
             column.todos.view = "";
         }
     }
-    onTypedChanged: column.highlight = list.count > 0 || !column.hasAddRow ? 0 : list.count
+    onFilteringChanged: column.highlight = list.count > 0 || !column.hasAddRow ? 0 : list.count
 
     ColumnLayout {
         anchors.fill: parent
@@ -573,7 +576,7 @@ FocusScope {
             // No headings while typing: the matches show as one list. Switching the property off,
             // not hiding the headings, because a ListView places a heading once and never sees its
             // height change: a heading that grew back would cover the rows under it.
-            section.property: column.typed === "" ? "section" : ""
+            section.property: column.filtering === "" ? "section" : ""
             // A group's heading: a click folds or unfolds the group. Its height never changes.
             section.delegate: Item {
                 id: heading
@@ -896,7 +899,7 @@ FocusScope {
                         }
                         column.pointer = mapToItem(list, mouse.x, mouse.y);
                         const moved = Math.hypot(mouse.x - pressedAt.x, mouse.y - pressedAt.y);
-                        if (!column.touch && !dragged && !row.groupLine && column.typed === "" && moved >= column.style.unit * 0.5) {
+                        if (!column.touch && !dragged && !row.groupLine && column.filtering === "" && moved >= column.style.unit * 0.5) {
                             dragged = true;
                             column.highlight = row.index;
                             const start = mapToItem(list.contentItem, pressedAt.x, pressedAt.y);
@@ -1007,7 +1010,7 @@ FocusScope {
                 Text {
                     objectName: "laterRow"
 
-                    visible: column.typed === "" && column.todos.laterCount > 0
+                    visible: column.filtering === "" && column.todos.laterCount > 0
                     topPadding: column.style.unit * 0.6
                     leftPadding: column.style.unit * 0.45
                     text: `${column.todos.showLater ? "▾" : "▸"} ${column.todos.laterCount} later`
@@ -1025,7 +1028,7 @@ FocusScope {
                 }
 
                 Text {
-                    visible: column.typed === "" && column.todos.doneCount > 0
+                    visible: column.filtering === "" && column.todos.doneCount > 0
                     topPadding: column.style.unit * 0.6
                     leftPadding: column.style.unit * 0.45
                     text: `${column.todos.showDone ? "▾" : "▸"} ${column.todos.doneCount} done`
@@ -1046,7 +1049,7 @@ FocusScope {
                 Text {
                     objectName: "earlierDoneRow"
 
-                    visible: column.typed === "" && column.todos.showDone && column.todos.earlierDoneCount > 0
+                    visible: column.filtering === "" && column.todos.showDone && column.todos.earlierDoneCount > 0
                     leftPadding: column.style.unit * 0.45
                     text: `${column.todos.showEarlierDone ? "▾" : "▸"} ${column.todos.earlierDoneCount} done earlier`
                     color: column.style.dim

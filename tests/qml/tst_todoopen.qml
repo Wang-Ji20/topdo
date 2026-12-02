@@ -298,6 +298,22 @@ Item {
             compare(findChild(list.itemAtIndex(1), "priority").text, "", "Buy milk has none");
         }
 
+        // While an edit is under way the list stays as it was: the highlight on the edited todo,
+        // and no words underlined, since the input doesn't filter.
+        function test_anEditKeepsTheHighlightAndMarksNothing() {
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Down); // Book hotel, under Plan trip
+            const at = findChild(panel, "todoOpen").highlight;
+            keyClick(Qt.Key_E, Qt.ControlModifier);
+            compare(findChild(panel, "todoOpen").highlight, at);
+            const list = findChild(panel, "todoList");
+            for (let row = 0; row < list.count; ++row) {
+                const item = list.itemAtIndex(row);
+                verify(!item || !findChild(item, "title").text.includes("<u>"), `row ${row}`);
+            }
+        }
+
         function test_escapeCancelsAnEdit() {
             keyClick(Qt.Key_E, Qt.ControlModifier);
             type("!!");
