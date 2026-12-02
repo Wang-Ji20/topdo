@@ -16,6 +16,7 @@ FocusScope {
     property alias text: input.text
     property alias cursorPosition: input.cursorPosition
     readonly property int length: input.length
+    readonly property string selectedText: input.selectedText
     property string placeholder
     // The text field's objectName, for tests.
     property string inputName: "input"

@@ -174,6 +174,9 @@ class TodoModel : public QAbstractListModel {
     // The fields, parent and subtasks of todo `number` (1-based), for the detail page
     // (docs/design/todo-detail.md). Empty if `number` no longer names a todo.
     [[nodiscard]] Q_INVOKABLE QVariantMap detail(int number) const;
+    // Puts todo `number`'s title, or with `whole` its line as in the file, on the clipboard
+    // (docs/design/interaction.md, "Copying text"). Nothing if `number` no longer names a todo.
+    Q_INVOKABLE void copy(int number, bool whole) const;
 
   Q_SIGNALS:
     void pathChanged();

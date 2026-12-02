@@ -80,6 +80,7 @@ Item {
             todoModel.path = root.path;
             todoModel.showDone = false;
             todoModel.showLater = false;
+            panel.notice = ""; // a notice from the test before
             panel.open(-1);
             panel.forceActiveFocus();
             keyClick(Qt.Key_1); // open the todo column
@@ -105,6 +106,29 @@ Item {
 
         function hint(): string {
             return findChild(panel, "hintLine").text;
+        }
+
+        // Ctrl+C copies the highlighted todo's title, Ctrl+Shift+C its line; pasting into the input
+        // line reads the clipboard back. See docs/design/interaction.md, "Copying text".
+        function test_ctrlCCopiesTheHighlightedTodo() {
+            const input = findChild(panel, "input");
+            keyClick(Qt.Key_C, Qt.ControlModifier); // (A) Call the bank
+            keyClick(Qt.Key_V, Qt.ControlModifier);
+            compare(input.text, "Call the bank");
+            input.text = "";
+            keyClick(Qt.Key_C, Qt.ControlModifier | Qt.ShiftModifier);
+            keyClick(Qt.Key_V, Qt.ControlModifier);
+            compare(input.text, "(A) Call the bank @phone due:2026-11-21");
+        }
+
+        function test_ctrlCCopiesTheSelectionWhenThereIsOne() {
+            const input = findChild(panel, "input");
+            type("milk tea");
+            input.select(0, 4);
+            keyClick(Qt.Key_C, Qt.ControlModifier);
+            input.text = "";
+            keyClick(Qt.Key_V, Qt.ControlModifier);
+            compare(input.text, "milk");
         }
 
         // The pin keeps the panel open; Esc on the overview still closes it.

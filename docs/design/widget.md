@@ -228,6 +228,8 @@ Dragging, outliner style:
 | Ctrl+S | starts the timer on the highlighted todo's project, or stops it ([timer.md](timer.md)) |
 | Ctrl+Shift+S | stops the running timer, in any column |
 | Ctrl+U | wraps up the day, in any column ([wrapup.md](wrapup.md)) |
+| Ctrl+C | copies the highlighted todo's title; with text selected in the input, the selection ([interaction.md](interaction.md)) |
+| Ctrl+Shift+C | copies the highlighted todo's whole line, as in the file |
 | Ctrl+P | pins the panel, or unpins it, in any column ([interaction.md](interaction.md)) |
 | Alt+↑ ↓ ← → | moves the highlighted todo; see "Moving todos" |
 | Ctrl+← → | folds or unfolds; see "Folding" |

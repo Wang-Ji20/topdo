@@ -6,9 +6,11 @@
 #include "store.h"
 #include "todoline.h"
 
+#include <QClipboard>
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QLocale>
 
 #include <algorithm>
@@ -877,6 +879,16 @@ QVariantMap TodoModel::detail(int number) const {
         {u"parentTitle"_s, parentTitle},
         {u"subtasks"_s, subtasks},
     };
+}
+
+void TodoModel::copy(int number, bool whole) const {
+    const qsizetype todo = number - 1;
+    if (!m_document || todo < 0 || todo >= m_list.todos.size()) {
+        return;
+    }
+    const Todo &item = m_list.todos.at(todo);
+    QClipboard *clipboard = QGuiApplication::clipboard();
+    clipboard->setText(whole ? m_document->lines.at(item.line) : item.title);
 }
 
 void TodoModel::reload() {

@@ -164,6 +164,15 @@ FocusScope {
         column.detailNumber = column.roleAt(column.highlight, TodoModel.NumberRole);
     }
 
+    // Ctrl+C: the highlighted todo's title, or with `whole` its line, on the clipboard.
+    function copyTodo(whole: bool) {
+        if (!column.onTodo()) {
+            return;
+        }
+        column.todos.copy(column.roleAt(column.highlight, TodoModel.NumberRole), whole);
+        column.told(whole ? "copied the line" : "copied the title");
+    }
+
     // From one detail page to another: a parent or a subtask.
     function followDetail(number: int) {
         column.detailTrail.push(column.detailNumber);
@@ -371,6 +380,9 @@ FocusScope {
             column.startSubtask();
         } else if (enter) {
             column.activate();
+        } else if (ctrl && event.key === Qt.Key_C && input.selectedText === "") {
+            // With text selected, Ctrl+C is the text field's: it copies the selection.
+            column.copyTodo(shift);
         } else if (ctrl && event.key === Qt.Key_E) {
             column.startEditing();
         } else if (ctrl && event.key === Qt.Key_O) {
