@@ -244,9 +244,10 @@ long term.
 - [x] Decide the design: [docs/design/interaction.md](docs/design/interaction.md), with the layers of
       the panel, what Esc closes, keeping the state between openings, the
       pin, copying text and the key conflicts.
-- [ ] Refactor: logic out of the QML (`buildFields()`, `readingParts()`,
-      escaping, dates) into `core` or the models; one way for a layer to
-      handle Esc.
+- [x] Refactor: the models give the preview line's parts (three copies
+      in QML before); each column offers its hint line, so the panel
+      no longer tracks the todo column's modes. `buildFields()` stays in
+      `TodoDetail.qml`: it picks labels and colours, the view's work.
 - [x] Esc closes the top layer; only the overview's Esc closes the panel.
 - [x] Opening again within 5 minutes restores the column, page, highlight
       and typed text.
