@@ -270,6 +270,18 @@ Item {
             verify(file().includes("\nBuy eggs\n"), file());
         }
 
+        // The edit box shows the user's words; the tags that tie todos come back on save.
+        // See docs/design/format.md, rule 12.
+        function test_editLeavesOutTheTagsThatTieTodos() {
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Down); // Plan trip +Holiday id:1
+            keyClick(Qt.Key_E, Qt.ControlModifier);
+            compare(findChild(panel, "input").text, "Plan trip +Holiday");
+            type(" now");
+            keyClick(Qt.Key_Return);
+            verify(file().includes("\nPlan trip +Holiday now id:1\n"), file());
+        }
+
         function test_escapeCancelsAnEdit() {
             keyClick(Qt.Key_E, Qt.ControlModifier);
             type("!!");

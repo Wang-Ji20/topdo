@@ -190,7 +190,7 @@ logic of their own:
 
 - `qml` is the QML module `io.github.wangji20.topdo` that the plasmoid
   imports. `TodoModel` lists the todos the panel shows (after
-  `filterTodos`), with each todo's number, title, text, done state,
+  `filterTodos`), with each todo's number, title, text, the text an edit shows, done state,
   depth, section, due date, tags, whether it is planned for today, and a
   later todo's start date and repeat as roles, and what the badge and
   the today column need as properties, among them `plans`, the planned

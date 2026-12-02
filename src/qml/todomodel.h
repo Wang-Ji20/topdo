@@ -87,6 +87,7 @@ class TodoModel : public QAbstractListModel {
         ProjectRole,   // its group's project (format.md, rule 10), or empty: what Ctrl+S times
         StartRole,     // its start date while it is later (format.md, rule 21), or nothing
         RepeatRole,    // its rec: repeat without the "+", "1w", or empty
+        EditTextRole,  // its text without the tags an edit keeps: editableText() in edits.h
     };
     Q_ENUM(Role)
 

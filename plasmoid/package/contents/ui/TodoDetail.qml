@@ -35,7 +35,7 @@ FocusScope {
     signal told(string message)
 
     function syncText() {
-        const next = detail.info.text ?? "";
+        const next = detail.info.editText ?? "";
         if (editInput.text === detail.savedText || detail.savedText === "") {
             editInput.text = next;
         }

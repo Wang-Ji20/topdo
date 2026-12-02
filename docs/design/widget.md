@@ -128,7 +128,9 @@ overview, then closes the panel.
   or late. A done todo without a completion date counts as earlier. 14
   days is fixed, not a setting.
 - While it edits a todo or writes a new subtask, the input line doesn't
-  filter, and Tab doesn't switch columns.
+  filter, and Tab doesn't switch columns. The edit shows the todo's words
+  without its `id:`, `p:` and `today:` tags, which the save keeps
+  (format.md, rule 12); Ctrl+T plans and unplans.
 - Enter writes date shorthands as dates: `due:fri` becomes the coming
   Friday's date. See [input-line.md](input-line.md).
 - Under the input line, the preview line: while you type a `+project`

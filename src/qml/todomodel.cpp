@@ -239,6 +239,7 @@ QVariant groupLineData(const TodoList &list, const Row &row, TodoModel::Role rol
         return QStringList();
     case TodoModel::TitleRole:
     case TodoModel::TextRole:
+    case TodoModel::EditTextRole:
     case TodoModel::ProjectRole:
     case TodoModel::RepeatRole:
         return QString();
@@ -356,6 +357,8 @@ QVariant TodoModel::data(const QModelIndex &index, int role) const {
         return item.title;
     case TextRole:
         return item.text;
+    case EditTextRole:
+        return editableText(item.text);
     case DoneRole:
         return item.done;
     case DepthRole:
@@ -405,6 +408,7 @@ QHash<int, QByteArray> TodoModel::roleNames() const {
         {ProjectRole, "project"},
         {StartRole, "start"},
         {RepeatRole, "repeat"},
+        {EditTextRole, "editText"},
     };
 }
 
@@ -873,6 +877,7 @@ QVariantMap TodoModel::detail(int number) const {
         {u"number"_s, number},
         {u"title"_s, item.title},
         {u"text"_s, item.text},
+        {u"editText"_s, editableText(item.text)},
         {u"done"_s, item.done},
         {u"priority"_s, todoPriority(line)},
         {u"created"_s, line.created.value_or(QString())},

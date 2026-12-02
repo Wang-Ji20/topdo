@@ -149,7 +149,7 @@ FocusScope {
         if (!column.onTodo()) {
             return;
         }
-        const text = column.roleAt(column.highlight, TodoModel.TextRole);
+        const text = column.roleAt(column.highlight, TodoModel.EditTextRole);
         column.editing = column.roleAt(column.highlight, TodoModel.NumberRole);
         if (!column.touch) {
             input.text = text; // on the phone the row itself turns into the box
@@ -815,7 +815,7 @@ FocusScope {
                     font.pixelSize: column.style.unit * 0.85
                     onVisibleChanged: {
                         if (visible) {
-                            text = column.roleAt(row.index, TodoModel.TextRole);
+                            text = column.roleAt(row.index, TodoModel.EditTextRole);
                             cursorPosition = length;
                             forceActiveFocus(); // opens the soft keyboard
                         }
