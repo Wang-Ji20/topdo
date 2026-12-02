@@ -17,7 +17,7 @@ Item {
         },
         {
             name: "CTRL",
-            keys: [["↵", "add what you typed"], ["E", "edit"], ["O", "open detail"], ["Z", "undo a remove"], ["T", "plan for today"], ["⇧T", "today's plan view"], ["W", "@waiting"], ["M", "@someday"], ["S", "timer on its project"], ["⇧S", "stop the timer"], ["H", "show done"], ["L", "show later"], ["U", "wrap up the day"], ["J K", "pick"], ["← →", "fold, unfold"]]
+            keys: [["↵", "add what you typed"], ["E", "edit"], ["O", "open detail"], ["Z", "undo a remove"], ["T", "plan for today"], ["⇧T", "today's plan view"], ["W", "@waiting"], ["M", "@someday"], ["S", "timer on its project"], ["⇧S", "stop the timer"], ["H", "show done"], ["L", "show later"], ["U", "wrap up the day"], ["P", "pin the panel"], ["J K", "pick"], ["← →", "fold, unfold"]]
         },
         {
             name: "ALT",

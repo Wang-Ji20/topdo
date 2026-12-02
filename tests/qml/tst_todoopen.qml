@@ -45,6 +45,13 @@ Item {
         id: fakeDay
     }
 
+    SignalSpy {
+        id: closeSpy
+
+        target: panel
+        signalName: "closeRequested"
+    }
+
     // Takes the keyboard focus, as another window does while the panel is hidden.
     Item {
         id: elsewhere
@@ -98,6 +105,22 @@ Item {
 
         function hint(): string {
             return findChild(panel, "hintLine").text;
+        }
+
+        // The pin keeps the panel open; Esc on the overview still closes it.
+        // See docs/design/interaction.md, "The pin".
+        function test_pinTogglesAndEscStillCloses() {
+            panel.pinned = false;
+            keyClick(Qt.Key_P, Qt.ControlModifier);
+            compare(panel.pinned, true, "Ctrl+P pins, even from the open todo column");
+            mouseClick(findChild(panel, "pin"));
+            compare(panel.pinned, false, "a click on the pin unpins");
+            mouseClick(findChild(panel, "pin"));
+            closeSpy.clear();
+            keyClick(Qt.Key_Escape);
+            keyClick(Qt.Key_Escape);
+            compare(closeSpy.count, 1, "Esc on the overview closes a pinned panel too");
+            panel.pinned = false;
         }
 
         // Opened again within 5 minutes, the panel is as it was left; later, it is the overview.

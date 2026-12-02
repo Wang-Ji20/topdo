@@ -30,6 +30,8 @@ FocusScope {
     // The open column's content, which offers the hint line its keys; null on the overview.
     property var openContent: null
 
+    // Whether the panel stays open while another window has the focus; Ctrl+P or the pin.
+    property bool pinned: false
     // When the panel was last hidden, in milliseconds since the epoch; 0 for never.
     property real closedAt: 0
 
@@ -110,7 +112,9 @@ FocusScope {
         const overview = panel.openColumn < 0;
         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
         const shift = (event.modifiers & Qt.ShiftModifier) !== 0;
-        if (ctrl && shift && event.key === Qt.Key_S) {
+        if (ctrl && event.key === Qt.Key_P) {
+            panel.pinned = !panel.pinned;
+        } else if (ctrl && shift && event.key === Qt.Key_S) {
             panel.timer.stop();
         } else if (ctrl && event.key === Qt.Key_U) {
             panel.wrapUpShownDay();
@@ -440,27 +444,54 @@ FocusScope {
                 color: theme.hair
             }
 
-            Text {
-                objectName: "hintLine"
-
+            // The hint line, with the pin at its right end.
+            RowLayout {
                 Layout.fillWidth: true
                 Layout.margins: theme.unit * 0.6
                 Layout.leftMargin: theme.unit * 1.4
-                text: {
-                    if (panel.notice !== "") {
-                        return panel.notice;
+                spacing: theme.unit * 0.6
+
+                Text {
+                    objectName: "hintLine"
+
+                    Layout.fillWidth: true
+                    text: {
+                        if (panel.notice !== "") {
+                            return panel.notice;
+                        }
+                        if (panel.wrappingUp) {
+                            return "↑↓ pick   ⇧↑↓ more   1–9 A–L sort   X split   C cut   ⌦ unsort   ⌃Z undo   ⇥ next   ⌃↵ done   esc leave";
+                        }
+                        if (panel.openColumn < 0) {
+                            return "← →  pick     1 2 3  open     ↵  open     esc  close";
+                        }
+                        return panel.openContent?.hint ?? "";
                     }
-                    if (panel.wrappingUp) {
-                        return "↑↓ pick   ⇧↑↓ more   1–9 A–L sort   X split   C cut   ⌦ unsort   ⌃Z undo   ⇥ next   ⌃↵ done   esc leave";
-                    }
-                    if (panel.openColumn < 0) {
-                        return "← →  pick     1 2 3  open     ↵  open     esc  close";
-                    }
-                    return panel.openContent?.hint ?? "";
+                    color: theme.dim
+                    font.family: theme.mono
+                    font.pixelSize: theme.unit * 0.6
+                    elide: Text.ElideRight
                 }
-                color: theme.dim
-                font.family: theme.mono
-                font.pixelSize: theme.unit * 0.6
+
+                Kirigami.Icon {
+                    objectName: "pin"
+
+                    implicitWidth: theme.unit * 0.9
+                    implicitHeight: theme.unit * 0.9
+                    source: "window-pin"
+                    isMask: true
+                    color: panel.pinned ? theme.accent : theme.dim
+                    opacity: panel.pinned || pinArea.containsMouse ? 1 : 0.5
+
+                    MouseArea {
+                        id: pinArea
+
+                        anchors.fill: parent
+                        anchors.margins: -theme.unit * 0.3
+                        hoverEnabled: true
+                        onClicked: panel.pinned = !panel.pinned
+                    }
+                }
             }
         }
     }

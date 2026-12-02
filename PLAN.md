@@ -250,7 +250,7 @@ long term.
 - [x] Esc closes the top layer; only the overview's Esc closes the panel.
 - [x] Opening again within 5 minutes restores the column, page, highlight
       and typed text.
-- [ ] The pin: a button in the panel and a key; a pinned panel stays open
+- [x] The pin: a button in the panel and a key; a pinned panel stays open
       when another window takes the focus.
 - [ ] Copy: Ctrl+C the highlighted todo's title, Ctrl+Shift+C its line;
       the detail page's text can be selected.

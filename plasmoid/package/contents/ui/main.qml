@@ -144,7 +144,7 @@ PlasmoidItem {
         location: PlasmaCore.Types.Floating
         type: PlasmaCore.Dialog.PopupMenu
         backgroundHints: PlasmaCore.Dialog.NoBackground
-        hideOnWindowDeactivate: true
+        hideOnWindowDeactivate: !content.pinned
         onWidthChanged: Qt.callLater(blur) // one blur request per resize, not one per side
         onHeightChanged: Qt.callLater(blur)
         // Opened again soon, the panel is as it was left; see Panel.shown().

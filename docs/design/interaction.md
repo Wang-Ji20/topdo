@@ -73,9 +73,9 @@ the calm overview.
 
 ## The pin
 
-A pin button, `window-pin` from the icon theme so it follows the theme,
-sits at the right end of the panel's tab row and in the overview's corner.
-**Ctrl+P** toggles it too.
+A pin, `window-pin` from the icon theme so it follows the theme, sits at
+the right end of the hint line, where every layer shows it. A click on it
+or **Ctrl+P** toggles it.
 
 - **Pinned:** the panel stays open when another window takes the focus.
   A click on it gives it the focus back. The pin shows in the accent
