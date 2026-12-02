@@ -652,326 +652,49 @@ FocusScope {
                 }
             }
 
-            delegate: Item {
-                id: row
+            delegate: TodoRow {
+                id: todoRow
 
-                required property int index
-                required property int number
-                required property string title
-                required property bool done
-                required property int depth
-                required property var due
-                required property var start
-                required property string repeat
-                required property string priority
-                required property list<string> tags
-                required property bool planned
-                required property bool groupLine
-                required property bool foldable
-                required property bool folded
-                required property int hidden
-                readonly property bool highlighted: index === column.highlight
-                readonly property var dueLabel: column.style.dueLabel(due)
-                // Touch: the row is the box that edits its todo.
-                readonly property bool editingHere: column.touch && column.editing === number
-
-                width: ListView.view.width
-                height: (editingHere ? editor.implicitHeight : cells.implicitHeight) + column.style.unit * 0.75
-                opacity: column.dragNumber === number ? 0.4 : 1
-
-                Rectangle {
-                    objectName: "rowBackground"
-                    anchors.fill: parent
-                    radius: column.style.unit * 0.4
-                    color: row.highlighted ? column.style.withAlpha(column.style.accent, 0.16) : (rowArea.containsMouse && !column.touch && column.dragNumber < 0 ? column.style.withAlpha(column.style.text, 0.06) : "transparent")
+                style: column.style
+                todos: column.todos
+                view: list
+                touch: column.touch
+                highlighted: index === column.highlight
+                shownTitle: column.marked(title)
+                showPlanned: !column.inTodayView
+                canDrag: column.filtering === ""
+                dragNumber: column.dragNumber
+                editingHere: column.touch && column.editing === number
+                onSelected: {
+                    column.highlight = todoRow.index;
+                    column.refocus();
                 }
-
-                RowLayout {
-                    id: cells
-
-                    visible: !row.editingHere
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.leftMargin: column.style.unit * 0.45
-                    anchors.rightMargin: column.style.unit * 0.45
-                    spacing: column.style.unit * 0.6
-
-                    Text {
-                        Layout.preferredWidth: column.style.unit * 1.2
-                        horizontalAlignment: Text.AlignRight
-                        opacity: row.groupLine ? 0 : 1
-                        text: row.number
-                        color: column.style.dim
-                        font.family: column.style.mono
-                        font.pixelSize: column.style.unit * 0.55
-                    }
-
-                    // ▾ or ▸ before a todo with subtasks, or the line of a folded group; a click on it
-                    // folds or unfolds. Empty space before other todos, so the circles line up.
-                    Text {
-                        id: chevron
-
-                        objectName: "chevron"
-
-                        Layout.preferredWidth: column.style.unit * 0.6
-                        horizontalAlignment: Text.AlignHCenter
-                        opacity: row.foldable || row.groupLine ? 1 : 0
-                        text: row.folded ? "▸" : "▾"
-                        color: column.style.dim
-                        font.pixelSize: column.style.unit * 0.65
-                    }
-
-                    // Subtasks: indented, with a short line before the circle.
-                    Rectangle {
-                        visible: row.depth > 0
-                        Layout.leftMargin: (row.depth - 1) * column.style.unit * 1.1
-                        implicitWidth: column.style.unit * 0.55
-                        implicitHeight: 1
-                        color: column.style.dim
-                    }
-
-                    Rectangle {
-                        id: circle
-
-                        objectName: "circle"
-
-                        visible: !row.groupLine
-                        implicitWidth: column.style.unit * 0.55
-                        implicitHeight: implicitWidth
-                        radius: width / 2
-                        color: row.done ? column.style.mid : "transparent"
-                        border.width: 1.5
-                        border.color: column.style.mid
-                    }
-
-                    // The priority, small in the accent colour: it decides which todo the badge
-                    // shows next. Every todo keeps its place, so the titles line up.
-                    Text {
-                        objectName: "priority"
-
-                        visible: !row.groupLine
-                        Layout.preferredWidth: column.style.unit * 0.5
-                        text: row.priority
-                        color: column.style.accent
-                        font.family: column.style.mono
-                        font.pixelSize: column.style.unit * 0.62
-                        font.bold: true
-                    }
-
-                    Text {
-                        objectName: "title"
-
-                        Layout.fillWidth: true
-                        textFormat: Text.StyledText
-                        text: row.groupLine ? `${row.hidden} todos` : column.marked(row.title)
-                        wrapMode: Text.Wrap
-                        color: row.done || row.groupLine ? column.style.dim : column.style.text
-                        font.strikeout: row.done
-                        font.family: column.style.geometric
-                        font.pixelSize: column.style.unit * 0.85
-                    }
-
-                    // Contexts and other projects, small: they belong to the todo but aren't its
-                    // title. The keys are in the panel's hint line, so nothing here changes with
-                    // the highlight and the title never reflows.
-                    Text {
-                        visible: row.tags.length > 0
-                        text: row.tags.join("  ")
-                        color: column.style.dim
-                        font.family: column.style.mono
-                        font.pixelSize: column.style.unit * 0.55
-                    }
-
-                    Text {
-                        visible: row.folded && !row.groupLine
-                        text: `${row.hidden} hidden`
-                        color: column.style.dim
-                        font.family: column.style.mono
-                        font.pixelSize: column.style.unit * 0.55
-                    }
-
-                    Text {
-                        visible: row.planned && !column.inTodayView
-                        text: "for today" // "today" alone is the due label
-                        color: column.style.accent
-                        font.family: column.style.mono
-                        font.pixelSize: column.style.unit * 0.55
-                    }
-
-                    Text {
-                        visible: text !== ""
-                        text: row.dueLabel.text
-                        color: row.dueLabel.colour
-                        font.family: column.style.mono
-                        font.pixelSize: column.style.unit * 0.6
-                    }
-
-                    // A later todo's start date, "Sun 29 Nov", and a repeat, "↻ 1w".
-                    Text {
-                        objectName: "start"
-
-                        visible: text !== ""
-                        text: {
-                            const parts = [];
-                            if (row.start && !isNaN(row.start.getTime()))
-                                parts.push(Qt.locale().toString(row.start, "ddd d MMM"));
-                            if (row.repeat !== "")
-                                parts.push(`↻ ${row.repeat}`);
-                            return parts.join("  ");
-                        }
-                        color: column.style.dim
-                        font.family: column.style.mono
-                        font.pixelSize: column.style.unit * 0.55
-                    }
+                onTicked: {
+                    column.highlight = todoRow.index;
+                    column.activate();
+                    column.refocus();
                 }
-
-                // Touch: the todo's whole line, wrapped, edited where it stands. Enter saves, Back or
-                // Esc cancels. See docs/design/phone.md, "Touch".
-                Rectangle {
-                    anchors.fill: editor
-                    anchors.margins: -column.style.unit * 0.3
-                    visible: row.editingHere
-                    radius: column.style.unit * 0.3
-                    color: column.style.withAlpha(column.style.accent, 0.08)
-                    border.width: 1
-                    border.color: column.style.withAlpha(column.style.accent, 0.5)
+                onHeld: {
+                    column.highlight = todoRow.index;
+                    column.held();
                 }
-
-                TextEdit {
-                    id: editor
-
-                    objectName: "editor"
-
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.leftMargin: column.style.unit * 0.75
-                    anchors.rightMargin: column.style.unit * 0.75
-                    visible: row.editingHere
-                    wrapMode: TextEdit.Wrap
-                    color: column.style.text
-                    selectionColor: column.style.accent
-                    font.family: column.style.geometric
-                    font.pixelSize: column.style.unit * 0.85
-                    onVisibleChanged: {
-                        if (visible) {
-                            text = column.roleAt(row.index, TodoModel.EditTextRole);
-                            cursorPosition = length;
-                            forceActiveFocus(); // opens the soft keyboard
-                        }
-                    }
-                    Keys.onPressed: event => {
-                        const enter = event.key === Qt.Key_Return || event.key === Qt.Key_Enter;
-                        if (!enter && event.key !== Qt.Key_Escape && event.key !== Qt.Key_Back) {
-                            return;
-                        }
-                        event.accepted = true;
-                        focus = false; // closes the soft keyboard; hiding the box alone doesn't
-                        if (enter) {
-                            column.saveInPlace(text);
-                        } else {
-                            column.editing = -1;
-                        }
-                    }
+                onEditWanted: {
+                    column.highlight = todoRow.index;
+                    column.startEditing();
                 }
-
-                // Desktop: hover tints faintly without moving selection, click selects, clicking the
-                // circle ticks, double-click opens the detail page, press and move drags.
-                // Touch: see column.touch.
-                MouseArea {
-                    id: rowArea
-
-                    property point pressedAt
-                    property bool dragged: false
-
-                    function onCircle(x: real, y: real): bool {
-                        if (row.groupLine) {
-                            return false;
-                        }
-                        const pad = column.style.unit * 0.35;
-                        const at = mapToItem(circle, x, y);
-                        return at.x >= -pad && at.x <= circle.width + pad && at.y >= -pad && at.y <= circle.height + pad;
-                    }
-
-                    anchors.fill: parent
-                    enabled: !row.editingHere // the box takes the taps
-                    hoverEnabled: true
-                    preventStealing: !column.touch
-                    onPressed: mouse => {
-                        pressedAt = Qt.point(mouse.x, mouse.y);
-                        dragged = false;
-                    }
-                    onPositionChanged: mouse => {
-                        if (!pressed) {
-                            return;
-                        }
-                        column.pointer = mapToItem(list, mouse.x, mouse.y);
-                        const moved = Math.hypot(mouse.x - pressedAt.x, mouse.y - pressedAt.y);
-                        if (!column.touch && !dragged && !row.groupLine && column.filtering === "" && moved >= column.style.unit * 0.5) {
-                            dragged = true;
-                            column.highlight = row.index;
-                            const start = mapToItem(list.contentItem, pressedAt.x, pressedAt.y);
-                            column.startDrag(row.index, row.number, row.depth, start.x);
-                        }
-                        if (column.dragNumber >= 0) {
-                            column.dragOver();
-                        }
-                    }
-                    onReleased: {
-                        if (column.dragNumber >= 0) {
-                            column.endDrag(true);
-                        }
-                    }
-                    onPressAndHold: mouse => {
-                        if (!column.touch) {
-                            mouse.accepted = false; // a slow click still selects or ticks
-                            return;
-                        }
-                        if (!row.groupLine) {
-                            column.highlight = row.index;
-                            column.held();
-                        }
-                    }
-                    onClicked: mouse => {
-                        if (dragged) {
-                            return; // the end of a drag, or one Esc cancelled
-                        }
-                        column.highlight = row.index;
-                        const onChevron = mapToItem(chevron, mouse.x, mouse.y);
-                        if (row.foldable && chevron.contains(onChevron)) {
-                            row.folded ? column.todos.unfold(row.index) : column.todos.fold(row.index);
-                            column.refocus();
-                            return;
-                        }
-                        if (row.groupLine) {
-                            column.todos.unfold(row.index);
-                            column.refocus();
-                            return;
-                        }
-                        if (onCircle(mouse.x, mouse.y)) {
-                            column.activate();
-                            column.refocus();
-                            return;
-                        }
-                        if (column.touch) {
-                            column.startEditing(); // the row turns into its box
-                            return;
-                        }
-                        column.refocus();
-                    }
-                    onDoubleClicked: mouse => {
-                        if (column.touch || row.groupLine) {
-                            return;
-                        }
-                        const onChevron = mapToItem(chevron, mouse.x, mouse.y);
-                        if ((row.foldable && chevron.contains(onChevron)) || onCircle(mouse.x, mouse.y)) {
-                            return;
-                        }
-                        column.highlight = row.index;
-                        column.openDetail();
-                    }
+                onDetailWanted: {
+                    column.highlight = todoRow.index;
+                    column.openDetail();
                 }
+                onEdited: text => column.saveInPlace(text)
+                onEditCancelled: column.editing = -1
+                onPointerMoved: at => column.pointer = at
+                onDragStarted: x => {
+                    column.highlight = todoRow.index;
+                    column.startDrag(todoRow.index, todoRow.number, todoRow.depth, x);
+                }
+                onDragMoved: column.dragOver()
+                onDropped: column.endDrag(true)
             }
 
             footer: ColumnLayout {

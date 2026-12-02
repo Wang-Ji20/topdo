@@ -90,7 +90,8 @@ detail first ([interaction.md](interaction.md)).
 src/qml/todomodel.*               TodoModel::detail(number): returns a todo's
         |                         parsed fields, parent and subtasks as a map
 plasmoid/.../TodoDetail.qml       the detail page view and handlers
-plasmoid/.../TodoOpen.qml         click/hover/double-click, Ctrl+O, detail state
+plasmoid/.../TodoRow.qml          a row: says what was clicked, double-clicked, dragged
+plasmoid/.../TodoOpen.qml         Ctrl+O, the highlight and detail state
 ```
 
 No changes to `docs/design/format.md` or `src/core/`: every field already exists
