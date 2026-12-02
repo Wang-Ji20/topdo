@@ -2,6 +2,7 @@
 #include "query.h"
 
 #include <algorithm>
+#include <functional>
 
 namespace topdo {
 
@@ -133,18 +134,52 @@ bool isInProject(const TodoList &list, qsizetype todo, const QString &project) {
     return list.sections.at(list.todos.at(todo).section).title == project;
 }
 
+// How many todos for which `folded` holds a view keeps folded away: those of every group in All,
+// of the project in Project, none in a GTD list or today's plan.
+int foldedCount(const TodoList &list,
+                const View &view,
+                const std::function<bool(const Todo &)> &folded) {
+    int count = 0;
+    for (qsizetype todo = 0; todo < list.todos.size(); ++todo) {
+        if (!folded(list.todos.at(todo))) {
+            continue;
+        }
+        switch (view.kind) {
+        case View::Kind::All:
+            ++count;
+            break;
+        case View::Kind::Project:
+            count += isInProject(list, todo, view.project) ? 1 : 0;
+            break;
+        case View::Kind::Today:
+        case View::Kind::Inbox:
+        case View::Kind::Next:
+        case View::Kind::Waiting:
+        case View::Kind::Someday:
+            break;
+        }
+    }
+    return count;
+}
+
 } // namespace
+
+bool isEarlierDone(const Todo &todo, QDate today) {
+    return todo.done && (!todo.completed || *todo.completed <= today.addDays(-RecentDoneDays));
+}
 
 QList<qsizetype> viewTodos(const TodoList &list,
                            const View &view,
                            const QString &filter,
-                           bool showDone,
-                           bool showLater,
+                           const Shown &shown,
                            QDate today) {
-    QList<qsizetype> matching = filterTodos(list, filter, showDone);
-    if (!showLater && filter.isEmpty()) {
-        matching.removeIf(
-            [&list, today](qsizetype todo) { return isLater(list.todos.at(todo), today); });
+    QList<qsizetype> matching = filterTodos(list, filter, shown.done);
+    if (filter.isEmpty()) {
+        matching.removeIf([&list, &shown, today](qsizetype todo) {
+            const Todo &item = list.todos.at(todo);
+            return (!shown.later && isLater(item, today)) ||
+                   (!shown.earlierDone && isEarlierDone(item, today));
+        });
     }
     QList<qsizetype> listed;
     switch (view.kind) {
@@ -183,27 +218,12 @@ QList<qsizetype> viewTodos(const TodoList &list,
 }
 
 int laterCount(const TodoList &list, const View &view, QDate today) {
-    int count = 0;
-    for (qsizetype todo = 0; todo < list.todos.size(); ++todo) {
-        if (!isLater(list.todos.at(todo), today)) {
-            continue;
-        }
-        switch (view.kind) {
-        case View::Kind::All:
-            ++count;
-            break;
-        case View::Kind::Project:
-            count += isInProject(list, todo, view.project) ? 1 : 0;
-            break;
-        case View::Kind::Today:
-        case View::Kind::Inbox:
-        case View::Kind::Next:
-        case View::Kind::Waiting:
-        case View::Kind::Someday:
-            break; // the GTD lists and today's plan leave later counts out
-        }
-    }
-    return count;
+    return foldedCount(list, view, [today](const Todo &todo) { return isLater(todo, today); });
+}
+
+int earlierDoneCount(const TodoList &list, const View &view, QDate today) {
+    return foldedCount(
+        list, view, [today](const Todo &todo) { return isEarlierDone(todo, today); });
 }
 
 QString viewGroup(const TodoList &list, qsizetype todo, const View &view) {

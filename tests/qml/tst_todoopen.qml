@@ -79,6 +79,7 @@ Item {
             root.path = Fixture.write(root.example);
             todoModel.path = root.path;
             todoModel.showDone = false;
+            todoModel.showEarlierDone = false;
             todoModel.showLater = false;
             panel.notice = ""; // a notice from the test before
             panel.open(-1);
@@ -405,10 +406,26 @@ Item {
             compare(file(), root.example, "and doesn't tick");
         }
 
-        function test_ctrlHShowsDoneTodos() {
-            compare(rows(), 5);
+        // Ctrl+H shows the todos done in the last 14 days; the earlier ones fold into a row of
+        // their own. Dates from today, so the test doesn't age. See docs/design/widget.md, "Todo".
+        function test_ctrlHShowsRecentDoneTodos() {
+            const today = Qt.formatDate(new Date(), "yyyy-MM-dd");
+            root.path = Fixture.write(`Open\nx ${today} Fresh\nx 2000-01-01 Old\n`);
+            todoModel.path = root.path;
+            const earlier = findChild(panel, "earlierDoneRow");
+            compare(rows(), 1);
+            verify(!earlier.visible, "no earlier row while done todos are hidden");
             keyClick(Qt.Key_H, Qt.ControlModifier);
-            compare(rows(), 7);
+            compare(rows(), 2, "Open and Fresh");
+            verify(earlier.visible);
+            compare(earlier.text, "▸ 1 done earlier");
+            mouseClick(earlier);
+            compare(rows(), 3, "and Old");
+            compare(earlier.text, "▾ 1 done earlier");
+            mouseClick(earlier);
+            keyClick(Qt.Key_H, Qt.ControlModifier);
+            type("old");
+            compare(rows(), 1, "typed text finds an earlier done todo");
         }
 
         // docs/design/recurring.md: a later todo folds away; Ctrl+L or a click on the later row

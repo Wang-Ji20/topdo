@@ -36,6 +36,11 @@ class TodoModel : public QAbstractListModel {
     // Text to filter the list by; see filterTodos().
     Q_PROPERTY(QString filter READ filter WRITE setFilter NOTIFY filterChanged)
     Q_PROPERTY(bool showDone READ showDone WRITE setShowDone NOTIFY showDoneChanged)
+    // With showDone, whether the list shows the earlier done todos too; see Shown in gtd.h.
+    Q_PROPERTY(bool showEarlierDone READ showEarlierDone WRITE setShowEarlierDone NOTIFY
+                   showEarlierDoneChanged)
+    // Earlier done todos of the view; see earlierDoneCount() in gtd.h.
+    Q_PROPERTY(int earlierDoneCount READ earlierDoneCount NOTIFY todosChanged)
     // Whether the list shows later todos, those whose start date t: is still to come.
     Q_PROPERTY(bool showLater READ showLater WRITE setShowLater NOTIFY showLaterChanged)
     // Later todos of the view; see laterCount() in gtd.h.
@@ -111,6 +116,9 @@ class TodoModel : public QAbstractListModel {
     void setFilter(const QString &filter);
     [[nodiscard]] bool showDone() const { return m_showDone; }
     void setShowDone(bool showDone);
+    [[nodiscard]] bool showEarlierDone() const { return m_showEarlierDone; }
+    void setShowEarlierDone(bool showEarlierDone);
+    [[nodiscard]] int earlierDoneCount() const;
     [[nodiscard]] bool showLater() const { return m_showLater; }
     void setShowLater(bool showLater);
     [[nodiscard]] int laterCount() const;
@@ -183,6 +191,7 @@ class TodoModel : public QAbstractListModel {
     void viewChanged();
     void filterChanged();
     void showDoneChanged();
+    void showEarlierDoneChanged();
     void showLaterChanged();
     void todosChanged();
     void errorChanged();
@@ -219,6 +228,7 @@ class TodoModel : public QAbstractListModel {
     View m_view;
     QString m_filter;
     bool m_showDone = false;
+    bool m_showEarlierDone = false;
     bool m_showLater = false;
     QString m_error;
     std::optional<Document> m_document; // empty until the first load

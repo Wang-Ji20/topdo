@@ -195,7 +195,8 @@ logic of their own:
   later todo's start date and repeat as roles, and what the badge and
   the today column need as properties, among them `plans`, the planned
   todos of yesterday, today and tomorrow, for the column's good night. `showLater` shows the later todos
-  (`viewTodos` leaves them out otherwise). A timer refreshes the list
+  and `showEarlierDone` the earlier done ones (`viewTodos` leaves them
+  out otherwise, as its `Shown` says). A timer refreshes the list
   and the counts just after midnight, since later todos, plans and late
   counts follow the date. Its `add`, `setDone`, `setText`, `togglePlanned` and `remove` go through the
   store's `update`, taking todo numbers as `topdo list` shows them; a

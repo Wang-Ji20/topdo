@@ -254,6 +254,6 @@ long term.
       when another window takes the focus.
 - [x] Copy: Ctrl+C the highlighted todo's title, Ctrl+Shift+C its line;
       the detail page's text can be selected.
-- [ ] Shown done todos: only the recent ones, the older ones folded into
+- [x] Shown done todos: only the recent ones, the older ones folded into
       one row (design in widget.md first).
 - [ ] Check the interaction in the real top bar.

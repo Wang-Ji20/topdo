@@ -462,6 +462,19 @@ void TodoModel::setShowDone(bool showDone) {
     refilter();
 }
 
+void TodoModel::setShowEarlierDone(bool showEarlierDone) {
+    if (showEarlierDone == m_showEarlierDone) {
+        return;
+    }
+    m_showEarlierDone = showEarlierDone;
+    Q_EMIT showEarlierDoneChanged();
+    refilter();
+}
+
+int TodoModel::earlierDoneCount() const {
+    return topdo::earlierDoneCount(m_list, m_view, QDate::currentDate());
+}
+
 void TodoModel::setShowLater(bool showLater) {
     if (showLater == m_showLater) {
         return;
@@ -949,7 +962,11 @@ void TodoModel::refilter() {
 // view. While something is typed, folds don't count: every match shows.
 QList<Row> TodoModel::rowsFor(const TodoList &list) const {
     const QList<qsizetype> shown =
-        viewTodos(list, m_view, m_filter, m_showDone, m_showLater, QDate::currentDate());
+        viewTodos(list,
+                  m_view,
+                  m_filter,
+                  {.done = m_showDone, .earlierDone = m_showEarlierDone, .later = m_showLater},
+                  QDate::currentDate());
     const bool folded = m_filter.isEmpty() && isTree(m_view);
     return foldedRows(list, shown, folded ? m_folds : Folds{});
 }

@@ -144,7 +144,7 @@ class TestGtd : public QObject {
         using Kind = topdo::View::Kind;
         const TodoList list = todosIn(example());
         const auto listed = [&list](const topdo::View &view, const QString &filter) {
-            return titles(list, topdo::viewTodos(list, view, filter, false, false, today()));
+            return titles(list, topdo::viewTodos(list, view, filter, {}, today()));
         };
 
         QCOMPARE(listed({.kind = Kind::Project, .project = "AidWalk"}, ""),
@@ -152,6 +152,34 @@ class TestGtd : public QObject {
         QCOMPARE(listed({.kind = Kind::Next, .project = {}}, "bulb"), QStringList{"Buy bulb"});
         QCOMPARE(listed({.kind = Kind::Waiting, .project = {}}, "visa"), QStringList{"Visa"});
         QCOMPARE(listed({.kind = Kind::Inbox, .project = {}}, ""), QStringList{"Buy a lamp"});
+    }
+
+    // Shown done todos are those of the last 14 days; earlier ones fold away unless shown or
+    // typed for. See docs/design/widget.md, "Todo".
+    void foldsAwayEarlierDoneTodos() {
+        using Kind = topdo::View::Kind;
+        const TodoList list = todosIn({
+            "x 2026-11-26 today +Home",
+            "x 2026-11-13 two weeks ago",          // the 14th day back from 2026-11-26: recent
+            "x 2026-11-12 fifteen days ago +Home", // earlier
+            "x no date",                           // earlier
+            "open +Home",
+        });
+        const topdo::View all{.kind = Kind::All, .project = {}};
+        const topdo::View home{.kind = Kind::Project, .project = "Home"};
+        const auto listed =
+            [&list](const topdo::View &view, const QString &filter, const topdo::Shown &shown) {
+                return titles(list, topdo::viewTodos(list, view, filter, shown, today()));
+            };
+
+        QCOMPARE(listed(all, "", {}), QStringList{"open"});
+        QCOMPARE(listed(all, "", {.done = true}), (QStringList{"two weeks ago", "today", "open"}));
+        QCOMPARE(listed(all, "", {.done = true, .earlierDone = true}).size(), 5);
+        QCOMPARE(listed(all, "fifteen", {}), QStringList{"fifteen days ago"});
+        QCOMPARE(listed(home, "", {.done = true}), (QStringList{"today", "open"}));
+        QCOMPARE(topdo::earlierDoneCount(list, all, today()), 2);
+        QCOMPARE(topdo::earlierDoneCount(list, home, today()), 1);
+        QCOMPARE(topdo::earlierDoneCount(list, {.kind = Kind::Next, .project = {}}, today()), 0);
     }
 
     // Later todos fold away from the todo column and a project, unless shown or typed for.
@@ -162,7 +190,7 @@ class TestGtd : public QObject {
         const topdo::View all{.kind = Kind::All, .project = {}};
         const topdo::View home{.kind = Kind::Project, .project = "Home"};
         const auto listed = [&list](const topdo::View &view, const QString &filter, bool later) {
-            return titles(list, topdo::viewTodos(list, view, filter, false, later, today()));
+            return titles(list, topdo::viewTodos(list, view, filter, {.later = later}, today()));
         };
 
         QCOMPARE(listed(all, "", false), QStringList{"Buy milk"});
@@ -224,10 +252,8 @@ class TestGtd : public QObject {
         const topdo::View view{.kind = topdo::View::Kind::Today, .project = {}};
 
         QVERIFY(!topdo::isTree(view));
-        QCOMPARE(topdo::viewTodos(list, view, {}, false, false, today()),
-                 (QList<qsizetype>{3, 1, 4, 2}));
-        QCOMPARE(topdo::viewTodos(list, view, "Work", false, false, today()),
-                 (QList<qsizetype>{1}));
+        QCOMPARE(topdo::viewTodos(list, view, {}, {}, today()), (QList<qsizetype>{3, 1, 4, 2}));
+        QCOMPARE(topdo::viewTodos(list, view, "Work", {}, today()), (QList<qsizetype>{1}));
         QCOMPARE(topdo::viewGroup(list, 1, view), QString());
         QCOMPARE(topdo::laterCount(list, view, today()), 0);
     }

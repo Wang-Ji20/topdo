@@ -60,19 +60,31 @@ struct View {
 // a flat list.
 bool isTree(const View &view);
 
+// What the todo column shows besides open todos, while no filter is typed.
+struct Shown {
+    bool done = false;        // done todos of the last RecentDoneDays days
+    bool earlierDone = false; // with `done`, the earlier done todos too
+    bool later = false;       // todos whose start date is still to come
+};
+
+// How many days, today included, a done todo counts as recent (docs/design/widget.md, "Todo").
+constexpr int RecentDoneDays = 14;
+
+// Whether a done todo was done before the last RecentDoneDays days, or has no completion date.
+bool isEarlierDone(const Todo &todo, QDate today);
+
 // The todos a view lists for a filter (as filterTodos() matches it): All and Project as
-// filterTodos() orders them, without later todos unless showLater is set or a filter is typed; the
+// filterTodos() orders them, with only the todos `shown` asks for unless a filter is typed; the
 // GTD lists as their functions above do, open todos only.
-QList<qsizetype> viewTodos(const TodoList &list,
-                           const View &view,
-                           const QString &filter,
-                           bool showDone,
-                           bool showLater,
-                           QDate today);
+QList<qsizetype> viewTodos(
+    const TodoList &list, const View &view, const QString &filter, const Shown &shown, QDate today);
 
 // How many later todos a view keeps folded away: those of every group in All, of the project in
 // Project, none in a GTD list.
 int laterCount(const TodoList &list, const View &view, QDate today);
+
+// How many earlier done todos (isEarlierDone()) a view keeps folded away, as laterCount() counts.
+int earlierDoneCount(const TodoList &list, const View &view, QDate today);
 
 // The heading a todo is grouped under in a view: its group (project) in All, Project, Waiting and
 // Someday, its first context in Next, none in the inbox. Empty for no heading.

@@ -120,6 +120,13 @@ overview, then closes the panel.
 - Undo covers removals only, from the panel, for as long as Plasma runs.
   The lines go back at their old line number; if the file changed above
   them since, they may land in another place, but no line is lost.
+- Done todos: a row at the end of the list, `▸ 26 done`, counts them; a
+  click on it, or Ctrl+H, shows them in their places. Only those done in
+  the last 14 days, so a project shows what it got done lately without
+  years of ticks. The older ones fold into a second row, `▸ 19 done
+  earlier`, which a click opens. Typed text finds every done todo, early
+  or late. A done todo without a completion date counts as earlier. 14
+  days is fixed, not a setting.
 - While it edits a todo or writes a new subtask, the input line doesn't
   filter, and Tab doesn't switch columns.
 - Enter writes date shorthands as dates: `due:fri` becomes the coming

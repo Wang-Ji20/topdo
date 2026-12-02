@@ -1012,6 +1012,26 @@ FocusScope {
                         }
                     }
                 }
+
+                // Under the shown done todos, the earlier ones, folded. See docs/design/widget.md.
+                Text {
+                    objectName: "earlierDoneRow"
+
+                    visible: column.typed === "" && column.todos.showDone && column.todos.earlierDoneCount > 0
+                    leftPadding: column.style.unit * 0.45
+                    text: `${column.todos.showEarlierDone ? "▾" : "▸"} ${column.todos.earlierDoneCount} done earlier`
+                    color: column.style.dim
+                    font.family: column.style.mono
+                    font.pixelSize: column.style.unit * 0.62
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            column.todos.showEarlierDone = !column.todos.showEarlierDone;
+                            column.refocus();
+                        }
+                    }
+                }
             }
         }
     }

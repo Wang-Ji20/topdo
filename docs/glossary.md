@@ -49,6 +49,11 @@ the dragged todo will land and at which level.
 **Due date.** A `due:2026-11-21` word in a todo's text. The popup shows it
 as a date.
 
+**Earlier done todo.** A done todo finished more than 14 days ago, or
+without a completion date. The todo column folds these into a row of
+their own under the recent done todos; see
+[design/widget.md](design/widget.md).
+
 **Ensō.** A circle drawn in one brush stroke, from Zen. Wrap-up draws
 one that closes as more of the day is sorted.
 
