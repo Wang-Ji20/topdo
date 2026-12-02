@@ -129,38 +129,6 @@ FocusScope {
         return rows;
     }
 
-    function readingParts(reading: var): var {
-        if (reading.title === undefined) {
-            return [];
-        }
-        const day = date => Qt.locale().toString(date, "ddd MM-dd");
-        const isToday = date => Qt.locale().toString(date, "yyyy-MM-dd") === Qt.locale().toString(new Date(), "yyyy-MM-dd");
-        const parts = [];
-        if (reading.group !== "") {
-            parts.push(reading.group.toUpperCase());
-        }
-        parts.push(...reading.tags);
-        if (reading.priority !== "") {
-            parts.push(reading.priority);
-        }
-        if (reading.due) {
-            parts.push(`due ${day(reading.due)}`);
-        }
-        if (reading.start) {
-            parts.push(`starts ${day(reading.start)}`);
-        }
-        if (reading.planned) {
-            parts.push(isToday(reading.planned) ? "for today" : `for ${day(reading.planned)}`);
-        }
-        if (reading.followUp) {
-            parts.push(`follow up ${day(reading.followUp)}`);
-        }
-        if (reading.repeat !== "") {
-            parts.push(reading.repeat);
-        }
-        return parts;
-    }
-
     function toggleDone() {
         if (detail.valid) {
             detail.todos.setDone(detail.number, !detail.info.done);
@@ -409,7 +377,7 @@ FocusScope {
                 }
                 suggestions: editInput.word === "" ? [] : detail.todos.completions(editInput.word)
                 previewTitle: detail.editReading.title ?? ""
-                previewParts: detail.readingParts(detail.editReading)
+                previewParts: detail.editReading.parts ?? []
                 previewWarnings: (detail.editReading.notDates ?? []).map(word => `${word} is not a date`)
                 onKeyPressed: event => {
                     if (detail.handleCommonKey(event)) {
@@ -722,7 +690,7 @@ FocusScope {
                 }
                 suggestions: subtaskInput.word === "" ? [] : detail.todos.completions(subtaskInput.word)
                 previewTitle: detail.subtaskReading.title ?? ""
-                previewParts: detail.readingParts(detail.subtaskReading)
+                previewParts: detail.subtaskReading.parts ?? []
                 previewWarnings: (detail.subtaskReading.notDates ?? []).map(word => `${word} is not a date`)
                 onKeyPressed: event => {
                     if (detail.handleCommonKey(event)) {

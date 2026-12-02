@@ -3,6 +3,7 @@
 #include <QAbstractItemModelTester>
 #include <QDate>
 #include <QFile>
+#include <QLocale>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
@@ -100,6 +101,8 @@ class TestDeadlineModel : public QObject {
         QCOMPARE(read.value("date"), today.addDays(3));
         QCOMPARE(read.value("days"), 3);
         QCOMPARE(read.value("repeat"), "every week");
+        const QString day = QLocale().toString(today.addDays(3), QStringLiteral("ddd MM-dd"));
+        QCOMPARE(read.value("parts"), (QStringList{day, "in 3 days", "every week"}));
     }
 
     void editsByNumber() {

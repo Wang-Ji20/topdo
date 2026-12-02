@@ -5,6 +5,7 @@
 
 #include <QDate>
 #include <QFileInfo>
+#include <QLocale>
 
 namespace topdo {
 
@@ -23,6 +24,16 @@ QStringList kindsOf(const Deadline &deadline) {
         kinds.append(u'@' + kind);
     }
     return kinds;
+}
+
+QString daysInWords(qint64 days) {
+    if (days == 0) {
+        return QStringLiteral("today");
+    }
+    if (days == 1) {
+        return QStringLiteral("tomorrow");
+    }
+    return QStringLiteral("in %1 days").arg(days);
 }
 
 } // namespace
@@ -150,11 +161,17 @@ QVariantMap DeadlineModel::preview(const QString &text) const {
         step.strict = true;
         return step;
     });
+    const qint64 days = today.daysTo(next);
+    QStringList parts{QLocale().toString(next, QStringLiteral("ddd MM-dd")), daysInWords(days)};
+    if (repeat) {
+        parts.append(repeatInWords(*repeat));
+    }
     return {
         {QStringLiteral("title"), deadline.title},
         {QStringLiteral("date"), next},
-        {QStringLiteral("days"), static_cast<int>(today.daysTo(next))},
+        {QStringLiteral("days"), static_cast<int>(days)},
         {QStringLiteral("repeat"), repeat ? repeatInWords(*repeat) : QString()},
+        {QStringLiteral("parts"), parts},
     };
 }
 

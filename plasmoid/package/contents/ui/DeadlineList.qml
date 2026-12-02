@@ -116,19 +116,6 @@ FocusScope {
         event.accepted = true;
     }
 
-    // The preview line's parts: the day the typed deadline counts down to, and its repeat.
-    function readingParts(reading: var): var {
-        if (reading.title === undefined) {
-            return [];
-        }
-        const days = reading.days === 0 ? "today" : reading.days === 1 ? "tomorrow" : `in ${reading.days} days`;
-        const parts = [Qt.locale().toString(reading.date, "ddd MM-dd"), days];
-        if (reading.repeat !== "") {
-            parts.push(reading.repeat);
-        }
-        return parts;
-    }
-
     implicitHeight: content.implicitHeight
 
     ColumnLayout {
@@ -163,7 +150,7 @@ FocusScope {
             placeholder: list.editing >= 0 ? "a date and a title" : "12-08 CVPR submission"
             suggestions: input.word === "" ? [] : list.todos.completions(input.word, list.deadlines.texts)
             previewTitle: list.reading.title ?? ""
-            previewParts: list.readingParts(list.reading)
+            previewParts: list.reading.parts ?? []
             previewWarnings: input.text.trim() !== "" && list.reading.title === undefined ? ["needs a date and a title"] : []
             onTextChanged: list.unreadable = false
             onKeyPressed: event => list.handleKey(event)

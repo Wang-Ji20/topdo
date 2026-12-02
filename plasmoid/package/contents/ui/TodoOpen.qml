@@ -290,39 +290,6 @@ FocusScope {
         column.move(0);
     }
 
-    // The preview line's small parts of a reading: the group, tags, priority, dates and repeat.
-    function readingParts(reading: var): var {
-        if (reading.title === undefined) {
-            return [];
-        }
-        const day = date => Qt.locale().toString(date, "ddd MM-dd");
-        const isToday = date => Qt.locale().toString(date, "yyyy-MM-dd") === Qt.locale().toString(new Date(), "yyyy-MM-dd");
-        const parts = [];
-        if (reading.group !== "") {
-            parts.push(reading.group.toUpperCase());
-        }
-        parts.push(...reading.tags);
-        if (reading.priority !== "") {
-            parts.push(reading.priority);
-        }
-        if (reading.due) {
-            parts.push(`due ${day(reading.due)}`);
-        }
-        if (reading.start) {
-            parts.push(`starts ${day(reading.start)}`);
-        }
-        if (reading.planned) {
-            parts.push(isToday(reading.planned) ? "for today" : `for ${day(reading.planned)}`);
-        }
-        if (reading.followUp) {
-            parts.push(`follow up ${day(reading.followUp)}`);
-        }
-        if (reading.repeat !== "") {
-            parts.push(reading.repeat);
-        }
-        return parts;
-    }
-
     // The keys of the column, which the input line hands on; see the table in widget.md.
     function handleKey(event: KeyEvent) {
         const ctrl = (event.modifiers & Qt.ControlModifier) !== 0;
@@ -522,7 +489,7 @@ FocusScope {
             }
             suggestions: input.word === "" ? [] : column.todos.completions(input.word)
             previewTitle: column.reading.title ?? ""
-            previewParts: column.readingParts(column.reading)
+            previewParts: column.reading.parts ?? []
             previewWarnings: (column.reading.notDates ?? []).map(word => `${word} is not a date`)
             onKeyPressed: event => column.handleKey(event)
         }

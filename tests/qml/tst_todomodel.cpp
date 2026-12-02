@@ -4,6 +4,7 @@
 #include <QAbstractItemModelTester>
 #include <QDir>
 #include <QFile>
+#include <QLocale>
 #include <QSaveFile>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -411,6 +412,26 @@ class TestTodoModel : public QObject {
         QCOMPARE(added.value("tags"), QStringList{"@home"});
         QCOMPARE(added.value("repeat"), "every week");
         QCOMPARE(added.value("due"), QVariant());
+        QCOMPARE(added.value("parts"), (QStringList{"HOLIDAY", "@home", "every week"}));
+
+        // The preview line's parts, in the order the line shows them.
+        const QDate today = QDate::currentDate();
+        const auto day = [](QDate date) {
+            return QLocale().toString(date, QStringLiteral("ddd MM-dd"));
+        };
+        const QVariantMap dated =
+            model.preview(QStringLiteral("(A) Call +Work due:%1 t:%2 today:%3")
+                              .arg(today.addDays(2).toString(Qt::ISODate),
+                                   today.addDays(1).toString(Qt::ISODate),
+                                   today.toString(Qt::ISODate)),
+                          -1,
+                          -1);
+        QCOMPARE(dated.value("parts"),
+                 (QStringList{"WORK",
+                              "A",
+                              "due " + day(today.addDays(2)),
+                              "starts " + day(today.addDays(1)),
+                              "for today"}));
 
         // A subtask of "Plan trip", new or edited, is in its group, whatever it names.
         QCOMPARE(model.preview("Visa +Work", 3, -1).value("group"), "Holiday");

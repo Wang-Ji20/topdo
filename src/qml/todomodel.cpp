@@ -9,6 +9,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
+#include <QLocale>
 
 #include <algorithm>
 
@@ -170,7 +171,37 @@ std::optional<qsizetype> plannedDropTarget(
 }
 
 // A reading for QML: dates as QDate, nothing as an invalid QVariant.
-QVariantMap readingMap(const Reading &reading) {
+// The preview line's small parts after the title: the group, tags, priority, dates and repeat.
+QStringList readingParts(const Reading &reading, QDate today) {
+    const auto day = [](QDate date) { return QLocale().toString(date, u"ddd MM-dd"_s); };
+    QStringList parts;
+    if (!reading.group.isEmpty()) {
+        parts.append(reading.group.toUpper());
+    }
+    parts.append(reading.tags);
+    if (reading.priority) {
+        parts.append(QString(*reading.priority));
+    }
+    if (reading.due) {
+        parts.append(u"due "_s + day(*reading.due));
+    }
+    if (reading.start) {
+        parts.append(u"starts "_s + day(*reading.start));
+    }
+    if (reading.planned) {
+        parts.append(*reading.planned == today ? u"for today"_s
+                                               : u"for "_s + day(*reading.planned));
+    }
+    if (reading.followUp) {
+        parts.append(u"follow up "_s + day(*reading.followUp));
+    }
+    if (reading.repeat) {
+        parts.append(repeatInWords(*reading.repeat));
+    }
+    return parts;
+}
+
+QVariantMap readingMap(const Reading &reading, QDate today) {
     const auto date = [](const std::optional<QDate> &day) {
         return day ? QVariant(*day) : QVariant();
     };
@@ -185,6 +216,7 @@ QVariantMap readingMap(const Reading &reading) {
         {u"followUp"_s, date(reading.followUp)},
         {u"repeat"_s, reading.repeat ? repeatInWords(*reading.repeat) : QString()},
         {u"notDates"_s, reading.notDates},
+        {u"parts"_s, readingParts(reading, today)},
     };
 }
 
@@ -798,7 +830,7 @@ QVariantMap TodoModel::preview(const QString &text, int subtaskOf, int editing) 
         const QString group = m_list.sections.at(todo.section).title;
         const std::optional<Reading> reading =
             readInput(text, today, inGroup ? std::optional(group) : std::nullopt);
-        return reading ? readingMap(*reading) : QVariantMap();
+        return reading ? readingMap(*reading, today) : QVariantMap();
     }
     // A new todo: with the words the view adds, as add() and addTodo() write it.
     QString written = textIn(m_view, text.simplified());
@@ -807,7 +839,7 @@ QVariantMap TodoModel::preview(const QString &text, int subtaskOf, int editing) 
         written += u" +"_s + m_view.project;
     }
     const std::optional<Reading> reading = readInput(written, today, std::nullopt);
-    return reading ? readingMap(*reading) : QVariantMap();
+    return reading ? readingMap(*reading, today) : QVariantMap();
 }
 
 QVariantMap TodoModel::detail(int number) const {
