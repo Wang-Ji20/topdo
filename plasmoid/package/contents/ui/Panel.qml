@@ -27,12 +27,8 @@ FocusScope {
     property real fullHeight: theme.unit * 40
     // Whether the evening wrap-up takes the panel, in place of the columns.
     property bool wrappingUp: false
-    // Whether the open todo column is editing a todo; the hint line follows it.
-    property bool todoEditing: false
-    // Whether the open todo column is writing a new subtask; the hint line follows it.
-    property bool todoAddingSubtask: false
-    // Whether the open todo column is showing a todo's detail page; the hint line follows it.
-    property bool todoDetail: false
+    // The open column's content, which offers the hint line its keys; null on the overview.
+    property var openContent: null
 
     // A short message in the hint line, such as why Ctrl+S did nothing; it fades after a while.
     property string notice: ""
@@ -322,6 +318,8 @@ FocusScope {
                         }
 
                         Loader {
+                            id: loader
+
                             anchors.fill: parent
                             anchors.margins: theme.unit * 1.4
                             focus: panel.openColumn === column.index
@@ -347,6 +345,13 @@ FocusScope {
                             }
                         }
 
+                        Binding {
+                            target: panel
+                            property: "openContent"
+                            value: loader.item
+                            when: panel.openColumn === column.index
+                        }
+
                         Component {
                             id: todoOverview
 
@@ -366,14 +371,6 @@ FocusScope {
                                 todos: panel.todos
                                 timer: panel.timer
                                 onTold: message => panel.tell(message)
-                                onEditingChanged: panel.todoEditing = editing >= 0
-                                onSubtaskOfChanged: panel.todoAddingSubtask = subtaskOf >= 0
-                                onDetailNumberChanged: panel.todoDetail = detailNumber >= 0
-                                Component.onDestruction: {
-                                    panel.todoEditing = false;
-                                    panel.todoAddingSubtask = false;
-                                    panel.todoDetail = false;
-                                }
                             }
                         }
 
@@ -425,6 +422,8 @@ FocusScope {
             }
 
             Text {
+                objectName: "hintLine"
+
                 Layout.fillWidth: true
                 Layout.margins: theme.unit * 0.6
                 Layout.leftMargin: theme.unit * 1.4
@@ -438,25 +437,7 @@ FocusScope {
                     if (panel.openColumn < 0) {
                         return "← →  pick     1 2 3  open     ↵  open     esc  close";
                     }
-                    if (panel.openColumn === 1) {
-                        return "⇞ ⇟  views     ↑ ↓  pick     ↵  open or tick     ⌃S  timer     ⌃E  rename or edit     ⌃D  deadline     ⌃W ⌃M  waiting someday     esc  back";
-                    }
-                    if (panel.openColumn === 2) {
-                        return "12-08 title ↵ deadline   9:30-11:05 +project ↵ time (↑ from deadlines)   ↑↓ pick   ⌃E edit   ⇧⌦ remove   ⇞⇟ day   ⇥ column   esc back";
-                    }
-                    if (panel.openColumn !== 0) {
-                        return "← → ⇥  other columns     esc  back";
-                    }
-                    if (panel.todoDetail) {
-                        return "↵ save   ⌃T today   ⌃W ⌃M waiting someday   ⌃S timer   ⇧⌦ remove   esc back";
-                    }
-                    if (panel.todoEditing) {
-                        return "↵  save     esc  cancel";
-                    }
-                    if (panel.todoAddingSubtask) {
-                        return "↵  add subtask     esc  cancel";
-                    }
-                    return "↵ tick   ⌃↵ add   ⇧↵ subtask   ⌃E edit   ⇧⌦ remove   ⌃Z undo   ⇥ column   ? all keys   esc back";
+                    return panel.openContent?.hint ?? "";
                 }
                 color: theme.dim
                 font.family: theme.mono

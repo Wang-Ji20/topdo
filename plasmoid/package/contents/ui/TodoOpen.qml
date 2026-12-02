@@ -53,6 +53,19 @@ FocusScope {
     // How Enter will read what is typed, for the preview line; empty for plain words. See
     // docs/design/completion.md.
     readonly property var reading: column.todos.preview(input.text, column.subtaskOf, column.editing)
+    // The panel's hint line: the keys of the top layer.
+    readonly property string hint: {
+        if (detailNumber >= 0) {
+            return "↵ save   ⌃T today   ⌃W ⌃M waiting someday   ⌃S timer   ⇧⌦ remove   esc back";
+        }
+        if (editing >= 0) {
+            return "↵  save     esc  cancel";
+        }
+        if (subtaskOf >= 0) {
+            return "↵  add subtask     esc  cancel";
+        }
+        return "↵ tick   ⌃↵ add   ⇧↵ subtask   ⌃E edit   ⇧⌦ remove   ⌃Z undo   ⇥ column   ? all keys   esc back";
+    }
     readonly property bool hasAddRow: !busy && typed !== ""
     readonly property int rowCount: list.count + (hasAddRow ? 1 : 0)
     // The keys that, with Alt, move the highlighted todo.

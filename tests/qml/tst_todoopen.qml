@@ -85,6 +85,35 @@ Item {
             return todoModel.rowCount();
         }
 
+        function column(): var {
+            return findChild(panel, "todoOpen");
+        }
+
+        function hint(): string {
+            return findChild(panel, "hintLine").text;
+        }
+
+        // The hint line shows the keys of the top layer. See docs/design/interaction.md.
+        function test_hintLineFollowsTheTopLayer() {
+            verify(hint().startsWith("↵ tick"), hint());
+            keyClick(Qt.Key_E, Qt.ControlModifier);
+            verify(hint().startsWith("↵  save"), hint());
+            keyClick(Qt.Key_Escape);
+            keyClick(Qt.Key_Return, Qt.ShiftModifier);
+            verify(hint().startsWith("↵  add subtask"), hint());
+            keyClick(Qt.Key_Escape);
+            keyClick(Qt.Key_O, Qt.ControlModifier);
+            tryVerify(() => hint().startsWith("↵ save"));
+            keyClick(Qt.Key_Escape);
+            keyClick(Qt.Key_Escape);
+            compare(panel.openColumn, -1);
+            verify(hint().startsWith("← →  pick"), hint());
+            keyClick(Qt.Key_2);
+            verify(hint().startsWith("⇞ ⇟  views"), hint());
+            keyClick(Qt.Key_Tab);
+            verify(hint().startsWith("12-08 title"), hint());
+        }
+
         function test_typingFilters() {
             type("BOOK");
             compare(todoModel.filter, "BOOK");
@@ -118,13 +147,13 @@ Item {
         function test_ctrlEEditsAndEnterSaves() {
             keyClick(Qt.Key_Down); // Buy milk
             keyClick(Qt.Key_E, Qt.ControlModifier);
-            compare(panel.todoEditing, true);
+            compare(column().editing >= 0, true);
             for (let i = 0; i < 4; ++i) {
                 keyClick(Qt.Key_Backspace);
             }
             type("eggs");
             keyClick(Qt.Key_Return);
-            compare(panel.todoEditing, false);
+            compare(column().editing, -1);
             verify(file().includes("\nBuy eggs\n"), file());
         }
 
@@ -134,7 +163,7 @@ Item {
             keyClick(Qt.Key_Tab);
             compare(panel.openColumn, 0, "no switching columns in the middle of an edit");
             keyClick(Qt.Key_Escape);
-            compare(panel.todoEditing, false);
+            compare(column().editing, -1);
             compare(file(), root.example);
             keyClick(Qt.Key_Escape);
             compare(panel.openColumn, -1, "then Esc goes back to the overview");
@@ -144,13 +173,13 @@ Item {
             keyClick(Qt.Key_Down);
             keyClick(Qt.Key_Down); // Plan trip
             keyClick(Qt.Key_Return, Qt.ShiftModifier);
-            compare(panel.todoAddingSubtask, true);
+            compare(column().subtaskOf >= 0, true);
             type("Pack");
             compare(todoModel.filter, "", "a new subtask doesn't filter");
             keyClick(Qt.Key_Tab);
             compare(panel.openColumn, 0, "no switching columns in the middle of a new subtask");
             keyClick(Qt.Key_Return);
-            compare(panel.todoAddingSubtask, false);
+            compare(column().subtaskOf, -1);
             verify(file().includes("Book hotel +Holiday p:1\nPack p:1\n"), file());
         }
 
@@ -158,7 +187,7 @@ Item {
             keyClick(Qt.Key_Return, Qt.ShiftModifier);
             type("Pack");
             keyClick(Qt.Key_Escape);
-            compare(panel.todoAddingSubtask, false);
+            compare(column().subtaskOf, -1);
             compare(file(), root.example);
         }
 

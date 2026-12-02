@@ -70,6 +70,8 @@ FocusScope {
     readonly property bool showsCards: view === 0 && opened === ""
     readonly property bool showsReview: view === 5
     // Active projects with this week's time, most time first, for the overview squares.
+    // The panel's hint line while the column is open.
+    readonly property string hint: "⇞ ⇟  views     ↑ ↓  pick     ↵  open or tick     ⌃S  timer     ⌃E  rename or edit     ⌃D  deadline     ⌃W ⌃M  waiting someday     esc  back"
     readonly property var weekSquares: {
         const items = project.cards.map(card => {
             const times = timer.projectTimes[card.name] ?? null;

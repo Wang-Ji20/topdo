@@ -127,11 +127,10 @@ them only at either end of the text, so they don't switch columns.
 
 ## The hint line
 
-The hint line follows the top layer. Today the panel learns the todo
-column's modes through three flags (`todoEditing`, `todoAddingSubtask`,
-`todoDetail`) and builds every column's hints itself. Instead, each column
-offers a `hint` property for its top layer, and the panel shows a notice
-or the open column's hint.
+The hint line follows the top layer. Each column offers a `hint` property
+with the keys of its own top layer; the panel shows a notice, or the
+overview's keys, or the open column's `hint`. The panel knows nothing of a
+column's modes.
 
 ## Rejected options
 

@@ -31,6 +31,8 @@ ColumnLayout {
     // "Touch".
     property bool touch: false
 
+    // The panel's hint line while the column is open.
+    readonly property string hint: "12-08 title ↵ deadline   9:30-11:05 +project ↵ time (↑ from deadlines)   ↑↓ pick   ⌃E edit   ⇧⌦ remove   ⇞⇟ day   ⇥ column   esc back"
     readonly property var timed: day.events.filter(event => !event.allDay)
     readonly property var allDay: day.events.filter(event => event.allDay)
     readonly property var next: day.next >= 0 ? day.events[day.next] : null
