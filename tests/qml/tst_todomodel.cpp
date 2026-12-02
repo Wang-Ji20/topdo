@@ -342,7 +342,8 @@ class TestTodoModel : public QObject {
         const QString in10 = QDate::currentDate().addDays(10).toString(Qt::ISODate);
         Fixture fixture(("Paper +AidWalk id:1\nx " + today +
                          " Run baselines p:1\nWrite p:1 @computer\nAsk +Visa @waiting\n"
-                         "Sail +Boat @someday\nBuy a lamp\nTax +Home\n")
+                         "Sail +Boat @someday\nBuy a lamp\nTax +Home t:" +
+                         in10 + "\n")
                             .toUtf8());
         DeadlineModel deadlines;
         const QString ddl = fixture.dir.filePath("ddl.txt");
@@ -365,6 +366,12 @@ class TestTodoModel : public QObject {
         QCOMPARE(aidWalk.value("pace").toDouble(), 0.2);
         QCOMPARE(cards.at(1).toMap().value("name"), "Visa"); // no progress: file order
         QVERIFY(cards.at(1).toMap().value("stalled").toBool());
+        // Home's only todo is later: its card names it and the day it starts.
+        const QVariantMap home = cards.at(2).toMap();
+        QCOMPARE(home.value("next"), QString());
+        QCOMPARE(home.value("later"), "Tax");
+        QCOMPARE(home.value("laterStart"), QDate::currentDate().addDays(10));
+        QCOMPARE(aidWalk.value("later"), QString());
         QCOMPARE(project.inboxCount(), 1);
         QCOMPARE(project.waitingCount(), 1);
         QCOMPARE(project.somedayCount(), 1);

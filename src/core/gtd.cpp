@@ -84,6 +84,20 @@ std::optional<qsizetype> nextActionOf(const TodoList &list, qsizetype section, Q
     return actionUnder(list, *current, today);
 }
 
+std::optional<qsizetype> firstLaterOf(const TodoList &list, qsizetype section, QDate today) {
+    std::optional<qsizetype> first;
+    for (qsizetype todo = 0; todo < list.todos.size(); ++todo) {
+        const Todo &item = list.todos.at(todo);
+        if (item.section != section || item.done || !isLater(item, today)) {
+            continue;
+        }
+        if (!first || item.start < list.todos.at(*first).start) {
+            first = todo;
+        }
+    }
+    return first;
+}
+
 QList<qsizetype> nextActions(const TodoList &list, QDate today) {
     QList<qsizetype> actions;
     for (qsizetype section = 1; section < list.sections.size(); ++section) {

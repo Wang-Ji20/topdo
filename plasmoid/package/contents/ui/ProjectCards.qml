@@ -217,7 +217,7 @@ FocusScope {
                         spacing: cards.style.unit * 0.5
 
                         Text {
-                            text: cardItem.modelData.stalled ? "STALLED" : "NEXT"
+                            text: cardItem.modelData.stalled ? "STALLED" : cardItem.modelData.next === "" && cardItem.modelData.later !== "" ? "LATER" : "NEXT"
                             color: cardItem.modelData.stalled ? cards.style.late : cards.style.dim
                             font.family: cards.style.mono
                             font.pixelSize: cards.style.unit * 0.55
@@ -226,7 +226,18 @@ FocusScope {
 
                         Text {
                             Layout.fillWidth: true
-                            text: cardItem.modelData.stalled ? "everything left is waiting" : cardItem.modelData.next
+                            objectName: "cardNext"
+
+                            text: {
+                                const card = cardItem.modelData;
+                                if (card.stalled) {
+                                    return "everything left is waiting";
+                                }
+                                if (card.next === "" && card.later !== "") {
+                                    return `${card.later} · ${Qt.locale().toString(card.laterStart, "ddd d MMM")}`;
+                                }
+                                return card.next;
+                            }
                             elide: Text.ElideRight
                             color: cardItem.modelData.stalled ? cards.style.dim : cards.style.text
                             font.family: cards.style.geometric

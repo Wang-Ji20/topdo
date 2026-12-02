@@ -63,6 +63,8 @@ QVariantMap cardOf(const TodoList &list,
     const QString name = list.sections.at(section).title;
     const Progress progress = progressOf(list, section);
     const std::optional<qsizetype> next = nextActionOf(list, section, today);
+    const std::optional<qsizetype> later = firstLaterOf(list, section, today);
+    const QDate laterStart = later ? list.todos.at(*later).start.value_or(QDate()) : QDate();
     const QVariantMap deadline = deadlineOf(deadlines, name);
     const int open = progress.total - progress.done;
     const int days = deadline.value(QStringLiteral("days")).toInt();
@@ -77,6 +79,8 @@ QVariantMap cardOf(const TodoList &list,
         {QStringLiteral("weeks"), weeksOf(list, section, today)},
         {QStringLiteral("next"), next ? list.todos.at(*next).title : QString()},
         {QStringLiteral("nextTags"), next ? withAt(list.todos.at(*next).contexts) : QStringList()},
+        {QStringLiteral("later"), later ? list.todos.at(*later).title : QString()},
+        {QStringLiteral("laterStart"), laterStart},
         {QStringLiteral("stalled"), isStalled(list, section, today)},
         {QStringLiteral("deadline"), deadline},
         {QStringLiteral("pace"), pace},

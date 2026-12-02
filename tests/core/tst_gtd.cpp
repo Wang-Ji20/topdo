@@ -140,6 +140,20 @@ class TestGtd : public QObject {
         QCOMPARE(found ? list.todos.at(*found).title : QString(), action);
     }
 
+    // A project whose open todos are all later: the one that starts first, for its card.
+    void findsTheFirstLaterTodo() {
+        const TodoList list = todosIn({
+            "Book flights +Holiday t:2026-12-20",
+            "Plan trip +Holiday t:2026-12-06",
+            "x Pack +Holiday t:2026-12-01",
+            "Paper +Work",
+        });
+        const std::optional<qsizetype> first =
+            topdo::firstLaterOf(list, sectionNamed(list, "Holiday"), today());
+        QCOMPARE(first, std::optional<qsizetype>(1));
+        QCOMPARE(topdo::firstLaterOf(list, sectionNamed(list, "Work"), today()), std::nullopt);
+    }
+
     void listsTheTodosOfAView() {
         using Kind = topdo::View::Kind;
         const TodoList list = todosIn(example());

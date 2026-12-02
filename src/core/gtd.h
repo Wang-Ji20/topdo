@@ -28,6 +28,10 @@ QList<qsizetype> somedayTodos(const TodoList &list, QDate today);
 // is no actionable milestone, or the current one's open subtasks all wait.
 std::optional<qsizetype> nextActionOf(const TodoList &list, qsizetype section, QDate today);
 
+// A project's open later todo (isLater()) that starts first, or nothing: what its card names
+// when it has no next action yet.
+std::optional<qsizetype> firstLaterOf(const TodoList &list, qsizetype section, QDate today);
+
 // Every next action: each project's, in project order, then those of the actionable top-level
 // todos without a project that have a context, found the same way down their subtasks.
 QList<qsizetype> nextActions(const TodoList &list, QDate today);

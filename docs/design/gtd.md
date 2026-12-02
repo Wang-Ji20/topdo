@@ -140,7 +140,9 @@ progress:
   window titles`: the active time of blocks whose window title contains
   the project's name, ignoring case (`CVPR2027_AidWalk - Overleaf`
   counts for `AidWalk`). Without either the line is left out.
-- **Next action**, or `stalled` in the warning colour.
+- **Next action**, or `stalled` in the warning colour. A project whose
+  open todos are all later shows `LATER` and the one that starts first,
+  `Plan trip · Sun 6 Dec`, instead of an empty `NEXT`.
 
 Keys on the cards:
 
