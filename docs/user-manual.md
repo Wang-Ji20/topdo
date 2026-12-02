@@ -339,3 +339,11 @@ QML_IMPORT_PATH=$PWD/build/dev/qml /usr/lib64/qt6/bin/qml plasmoid/preview.qml -
 ```
 
 The keys work there too; there is no blur, since that comes from KWin.
+
+To see a change to the panel's look before and after, save a picture of
+each of its main states (overview, todo list, detail, edit, project,
+today) from example files dated from today:
+
+```sh
+plasmoid/shots.sh [folder]   # PNGs into build/shots/ by default
+```
