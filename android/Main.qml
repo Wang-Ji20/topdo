@@ -392,6 +392,11 @@ ApplicationWindow {
                     onTriggered: app.menuList.toggleSomeday()
                 }
 
+                MenuItem {
+                    text: "Copy"
+                    onTriggered: app.menuList.copyTodo(false)
+                }
+
                 MenuSeparator {}
 
                 MenuItem {
