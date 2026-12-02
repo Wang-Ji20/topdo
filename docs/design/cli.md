@@ -42,7 +42,7 @@ $ $EDITOR "$(topdo path)"
 | `topdo add <text>... --under <n>` | adds it as the last subtask of todo n |
 | `topdo done <n>...` | ticks todos |
 | `topdo undone <n>...` | unticks todos |
-| `topdo edit <n> <text>...` | replaces a todo's text, with date shorthands as in `add` |
+| `topdo edit <n> <text>...` | replaces a todo's text, with date shorthands as in `add`; keeps its `id:`, `p:` and `today:` tags unless the text has its own (format.md, rule 12) |
 | `topdo rm <n>...` | removes todos with their subtasks and notes |
 | `topdo path` | prints the path of the todo file |
 | `topdo sync` | syncs the todo file, and `ddl.txt`, `time.txt`, `projects.txt` and the journal beside it, with the sync server; see [sync.md](sync.md) |

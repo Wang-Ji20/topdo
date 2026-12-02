@@ -44,7 +44,7 @@ from 1 in file order, open and done alike.
 | `add_todo` | `text` (string); `project` or `under` (optional) | adds a todo, to a `+project` or as a subtask of todo `under` | `added: <line>` |
 | `complete_todos` | `numbers` (array of integers) | ticks todos | `completed: 2, 5` |
 | `reopen_todos` | `numbers` | unticks todos | `reopened: 2` |
-| `edit_todo` | `number`, `text` | replaces a todo's text | `edited: <line>` |
+| `edit_todo` | `number`, `text` | replaces a todo's text, keeping its `id:`, `p:` and `today:` tags unless the text has its own | `edited: <line>` |
 | `remove_todos` | `numbers` | removes todos with their subtasks | `removed: 3; numbers after it have changed` |
 | `timer_start` | `project` (string, with or without `+`), `note` (optional) | starts the timer on the project, stopping the running one ([timer.md](timer.md)) | `started: <line of time.txt>` |
 | `timer_stop` | none | stops the running timer | `stopped`; an error if none runs |

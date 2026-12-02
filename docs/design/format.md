@@ -110,7 +110,12 @@ Work
     - Unticking removes the `x` and the completion date. A `pri:A` tag goes
       back to the front as `(A) `.
     - Editing the text replaces only the text after the priority and the
-      dates. Tags in the new text are written as given.
+      dates. Tags in the new text are written as given. An `id:`, `p:` or
+      `today:` tag of the old text stays, at the end, unless the new text
+      has a tag with the same key: those tags tie subtasks and plans
+      together, and an edit of the words shouldn't cut them.
+      `Draft id:1 today:2026-12-02.2` edited to `Draft the rebuttal`
+      becomes `Draft the rebuttal id:1 today:2026-12-02.2`.
     - Removing a todo deletes its line and the lines of its subtasks, their
       subtasks, and so on.
     - Planning a todo for today writes ` today:<today>` at the end of the

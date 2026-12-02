@@ -223,6 +223,37 @@ class TestEdits : public QObject {
         QCOMPARE(topdo::setText(document, 1, "b").lines.at(1), QString("(A) b"));
     }
 
+    // format.md, rule 12: an edit keeps the id:, p: and today: tags it doesn't write itself.
+    void keepsTheTagsThatTieTodos_data() {
+        QTest::addColumn<QString>("line");
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QString>("expected");
+        QTest::newRow("kept") << "Draft +AidWalk id:1 today:2026-12-02.2" << "Draft the rebuttal"
+                              << "Draft the rebuttal id:1 today:2026-12-02.2";
+        QTest::newRow("subtask") << "Collect p:1" << "Collect comments" << "Collect comments p:1";
+        QTest::newRow("written") << "a id:1 today:2026-12-02" << "b id:1 today:2026-12-03"
+                                 << "b id:1 today:2026-12-03";
+        QTest::newRow("the same key only") << "a p:1 today:2026-12-02" << "b p:2"
+                                           << "b p:2 today:2026-12-02";
+        QTest::newRow("other tags go") << "a due:2026-12-08 @phone" << "b" << "b";
+    }
+
+    void keepsTheTagsThatTieTodos() {
+        QFETCH(QString, line);
+        QFETCH(QString, text);
+        QFETCH(QString, expected);
+
+        QCOMPARE(topdo::setText({.lines = {line}}, 0, text).lines, QStringList{expected});
+    }
+
+    // What an edit box shows: the text without the tags setText() keeps.
+    void editableTextLeavesOutTheKeptTags() {
+        QCOMPARE(topdo::editableText("Draft +AidWalk id:1 today:2026-12-02.2 due:2026-12-08"),
+                 QString("Draft +AidWalk due:2026-12-08"));
+        QCOMPARE(topdo::editableText("Collect p:1"), QString("Collect"));
+        QCOMPARE(topdo::editableText("id: alone"), QString("id: alone"));
+    }
+
     void plans_data() {
         QTest::addColumn<QString>("line");
         QTest::addColumn<bool>("plan"); // false: unplan

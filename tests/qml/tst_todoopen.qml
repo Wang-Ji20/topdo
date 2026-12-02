@@ -654,7 +654,7 @@ Item {
             editBox.selectAll();
             type("Plan summer trip +Holiday id:1");
             keyClick(Qt.Key_Return);
-            verify(file().includes("Plan summer trip +Holiday id:1\n"), file());
+            verify(file().includes(`Plan summer trip +Holiday id:1 today:${today}\n`), file()); // the edit keeps the plan
             compare(findChild(detail, "detailTitle").text, "Plan summer trip");
 
             // Add a subtask from the detail page.

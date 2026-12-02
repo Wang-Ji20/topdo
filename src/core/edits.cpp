@@ -304,6 +304,34 @@ Document withRepeat(const Document &document, qsizetype todo, QDate today) {
     return edited;
 }
 
+// The key of a tag setText() keeps ("id", "p" or "today"), or nothing for any other word.
+std::optional<QString> keptKey(const QString &word) {
+    for (const QString &key : {u"id"_s, u"p"_s, u"today"_s}) {
+        if (word.startsWith(key + u':') && word.size() > key.size() + 1) {
+            return key;
+        }
+    }
+    return std::nullopt;
+}
+
+// `text` with the kept tags of `before` whose key it doesn't have, at the end.
+QString withKeptTags(const QString &before, const QString &text) {
+    QSet<QString> written;
+    for (const QString &word : wordsOf(text)) {
+        if (const std::optional<QString> key = keptKey(word)) {
+            written.insert(*key);
+        }
+    }
+    QString kept = text;
+    for (const QString &word : wordsOf(before)) {
+        const std::optional<QString> key = keptKey(word);
+        if (key && !written.contains(*key)) {
+            kept += u' ' + word;
+        }
+    }
+    return kept;
+}
+
 } // namespace
 
 Document setDone(const Document &document, qsizetype todo, bool done, QDate today) {
@@ -326,10 +354,14 @@ Document setDone(const Document &document, qsizetype todo, bool done, QDate toda
 Document setText(const Document &document, qsizetype todo, const QString &text) {
     const qsizetype line = lineOf(document, todo);
     TodoLine parts = splitTodoLine(document.lines.at(line));
-    parts.text = text;
+    parts.text = withKeptTags(parts.text, text);
     Document edited = document;
     edited.lines[line] = joinTodoLine(parts);
     return edited;
+}
+
+QString editableText(const QString &text) {
+    return withoutWords(text, [](const QString &word) { return keptKey(word).has_value(); });
 }
 
 Block todoBlock(const Document &document, qsizetype todo) {

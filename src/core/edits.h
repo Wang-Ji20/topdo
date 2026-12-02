@@ -20,8 +20,13 @@ namespace topdo {
 // repeating todo also gets its copy for the next date right after its block (rule 23).
 Document setDone(const Document &document, qsizetype todo, bool done, QDate today);
 
-// Replaces the text after the priority and the dates.
+// Replaces the text after the priority and the dates, keeping the old id:, p: and today: tags
+// whose key the new text lacks (format.md, rule 12).
 Document setText(const Document &document, qsizetype todo, const QString &text);
+
+// The text an edit box shows: without the tags setText() keeps, which tie a todo to its parent,
+// its subtasks and its day's plan.
+QString editableText(const QString &text);
 
 // Plans a todo for `day`, or with nothing unplans it; rule 12. Planning writes " today:DATE" or
 // changes the date of the first today: tag; unplanning removes every today: tag. Changes nothing
