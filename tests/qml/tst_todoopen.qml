@@ -236,6 +236,14 @@ Item {
             compare(panel.openColumn, 0);
         }
 
+        // Every typed word must match; +word a project only. See docs/design/widget.md, "Todo".
+        function test_typingFiltersByEveryWord() {
+            type("trip +hol");
+            compare(rows(), 1, "Plan trip");
+            const list = findChild(panel, "todoList");
+            tryVerify(() => list.itemAtIndex(0) !== null && findChild(list.itemAtIndex(0), "title").text === "Plan <u>trip</u>");
+        }
+
         function test_enterTicksTheHighlightedTodo() {
             keyClick(Qt.Key_Down); // Buy milk
             keyClick(Qt.Key_Return);

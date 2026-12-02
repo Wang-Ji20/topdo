@@ -107,8 +107,11 @@ overview, then closes the panel.
 └───────────────────────────────────────────────────────┘
 ```
 
-- The input line appears and has the focus. Typing filters the list
-  (case-insensitive, by substring) and adds a last row,
+- The input line appears and has the focus. Typing filters the list,
+  case-insensitive: every typed word must appear in a todo's title, a
+  project or a context, and `+word` or `@word` only in a project or a
+  context, so `cvpr +aid` finds the CVPR todos of AidWalk. It also adds a
+  last row,
   `add "what you typed"`.
 - Numbers, the same as `topdo list`, appear only here.
 - Before the title, small in the accent colour: an open todo's

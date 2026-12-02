@@ -432,15 +432,29 @@ FocusScope {
         event.accepted = true;
     }
 
-    // The title with the filter text underlined.
+    // The title with the typed words it matches underlined.
     function marked(title: string): string {
         const escaped = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        const at = column.typed === "" ? -1 : title.toLowerCase().indexOf(column.typed.toLowerCase());
-        if (at < 0) {
-            return escaped(title);
+        // The typed words that match a title: not the +project and @context ones.
+        const words = column.typed.toLowerCase().split(/\s+/).filter(word => word !== "" && !/^[+@]./.test(word));
+        const lower = title.toLowerCase();
+        const underlined = Array(title.length).fill(false);
+        for (const word of words) {
+            const at = lower.indexOf(word);
+            for (let i = at; at >= 0 && i < at + word.length; ++i) {
+                underlined[i] = true;
+            }
         }
-        const end = at + column.typed.length;
-        return escaped(title.slice(0, at)) + "<u>" + escaped(title.slice(at, end)) + "</u>" + escaped(title.slice(end));
+        let marked = "";
+        let start = 0;
+        for (let i = 1; i <= title.length; ++i) {
+            if (i === title.length || underlined[i] !== underlined[start]) {
+                const part = escaped(title.slice(start, i));
+                marked += underlined[start] ? `<u>${part}</u>` : part;
+                start = i;
+            }
+        }
+        return marked;
     }
 
     // The model's filter follows what is typed; the overview wants the whole list back.

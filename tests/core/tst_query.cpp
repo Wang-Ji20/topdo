@@ -121,6 +121,33 @@ class TestQuery : public QObject {
         QCOMPARE(topdo::filterTodos(list, filter, showDone), shown);
     }
 
+    // Each word of the filter must match; +word and @word match a project or a context only.
+    // See docs/design/widget.md, "Todo".
+    void filtersByEveryWord_data() {
+        QTest::addColumn<QString>("filter");
+        QTest::addColumn<QList<qsizetype>>("shown");
+
+        QTest::newRow("two words, apart") << QString("cvpr rebuttal") << QList<qsizetype>{0};
+        QTest::newRow("a word and a project") << QString("cvpr +Aid") << QList<qsizetype>{0};
+        QTest::newRow("a project alone") << QString("+aidwalk") << QList<qsizetype>{0, 1};
+        QTest::newRow("a context") << QString("@mail") << QList<qsizetype>{2};
+        QTest::newRow("+ is not in a title") << QString("+cvpr") << QList<qsizetype>{};
+        QTest::newRow("one word misses") << QString("cvpr milk") << QList<qsizetype>{};
+        QTest::newRow("extra spaces") << QString("  ablation   ") << QList<qsizetype>{1};
+    }
+
+    void filtersByEveryWord() {
+        QFETCH(QString, filter);
+        QFETCH(QList<qsizetype>, shown);
+        const TodoList list = todosIn({
+            "Draft the CVPR rebuttal +AidWalk",
+            "Run ablation +AidWalk",
+            "Reply about cvpr @mail",
+        });
+
+        QCOMPARE(topdo::filterTodos(list, filter, false), shown);
+    }
+
     void nudgesTodos_data() {
         QTest::addColumn<int>("todo");
         QTest::addColumn<topdo::Nudge>("nudge");

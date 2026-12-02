@@ -1,4 +1,5 @@
 #include "query.h"
+#include "todoline.h"
 
 #include <QHash>
 
@@ -29,15 +30,29 @@ QList<qsizetype> subtasksOf(const TodoList &list, qsizetype todo) {
 
 namespace {
 
-bool matches(const Todo &todo, const QString &filter) {
-    if (todo.title.contains(filter, Qt::CaseInsensitive)) {
-        return true;
+bool anyContains(const QStringList &words, QStringView part) {
+    return std::ranges::any_of(
+        words, [part](const QString &word) { return word.contains(part, Qt::CaseInsensitive); });
+}
+
+// Whether one word of a filter matches: +word a project, @word a context, any other word the
+// title, a project or a context.
+bool matchesWord(const Todo &todo, const QString &word) {
+    if (word.size() > 1 && word.startsWith(u'+')) {
+        return anyContains(todo.projects, QStringView(word).sliced(1));
     }
-    const auto contains = [&filter](const QString &word) {
-        return word.contains(filter, Qt::CaseInsensitive);
-    };
-    return std::ranges::any_of(todo.projects, contains) ||
-           std::ranges::any_of(todo.contexts, contains);
+    if (word.size() > 1 && word.startsWith(u'@')) {
+        return anyContains(todo.contexts, QStringView(word).sliced(1));
+    }
+    return todo.title.contains(word, Qt::CaseInsensitive) || anyContains(todo.projects, word) ||
+           anyContains(todo.contexts, word);
+}
+
+// Whether every word of the filter matches.
+bool matches(const Todo &todo, const QString &filter) {
+    const QStringList words = wordsOf(filter);
+    return std::ranges::all_of(words,
+                               [&todo](const QString &word) { return matchesWord(todo, word); });
 }
 
 bool isShown(const Todo &todo, const QString &filter, bool showDone) {
