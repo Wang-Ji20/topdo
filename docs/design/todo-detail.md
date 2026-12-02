@@ -47,7 +47,7 @@ detail first ([interaction.md](interaction.md)).
 │ [ edit line, with +/@ completion and preview ...       ] │
 │ ──────────────────────────────────────────────────────── │
 │ PRIORITY   (A)           DUE        Sat 5 Dec            │
-│ PLANNED    for today     START      Mon 1 Dec            │
+│ PLANNED    Fri 4 Dec     START      Mon 1 Dec            │
 │ REPEAT     ↻ 1w          CREATED    2026-11-20           │
 │ PARENT     # 1  Summer                                   │
 │ ──────────────────────────────────────────────────────── │
@@ -64,11 +64,14 @@ detail first ([interaction.md](interaction.md)).
 - **Header:** a `← back` button, the todo's number (`# 3`), a clickable circle
   to toggle done, the large title (struck through when done), and its `+project`
   and `@context` tags.
-- **Inline editor:** a `TodoInput` (with `+project`/`@context` completion and
-  live preview) pre-filled with the todo's editable text (`TextRole`). Enter
+- **Inline editor:** a `TodoInput` (with `+project`/`@context` completion)
+  pre-filled with the todo's words without `id:`, `p:` and `today:`
+  (`editText`; format.md, rule 12), and a preview of how Enter will read
+  it once the text changes; before, the page above already says it. Enter
   saves via `TodoModel::setText()` (which expands date shorthands); Esc resets
   the edit if modified, or leaves the detail page if unchanged.
-- **Structured fields:** priority, due date (in the due colour), planned date,
+- **Structured fields:** priority, due date (in the due colour), planned date
+  (another day's; a plan for today shows in its action only),
   start date, follow-up date (`wait:`), repeat (`rec:`), created date, completed
   date, and parent link (clicking the parent jumps to the parent's detail page).
   Empty fields are omitted so the page stays calm.

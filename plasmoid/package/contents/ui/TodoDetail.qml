@@ -26,6 +26,8 @@ FocusScope {
     readonly property bool valid: detail.info.number !== undefined
     readonly property var dueLabel: detail.style.dueLabel(detail.info.due)
     readonly property bool timerActive: detail.valid && detail.timer.running && detail.info.group !== "" && detail.timer.runningProject === detail.info.group && detail.timer.runningNote === detail.info.title
+    // Whether the edit line holds text other than the todo's.
+    readonly property bool edited: editInput.text !== detail.savedText
     readonly property var editReading: detail.valid ? detail.todos.preview(editInput.text, -1, detail.number) : ({})
     readonly property var subtaskReading: detail.valid ? detail.todos.preview(subtaskInput.text, detail.number, -1) : ({})
     readonly property var fields: detail.buildFields()
@@ -70,11 +72,12 @@ FocusScope {
                 parentNumber: 0
             });
         }
-        if (detail.info.planned && !isNaN(detail.info.planned.getTime())) {
+        // Planned for today shows in the "for today" action below; another day only here.
+        if (detail.info.planned && !isNaN(detail.info.planned.getTime()) && !detail.info.plannedToday) {
             rows.push({
                 label: "PLANNED",
-                value: detail.info.plannedToday ? "for today" : detail.formatDate(detail.info.planned),
-                colour: detail.info.plannedToday ? detail.style.accent : detail.style.text,
+                value: detail.formatDate(detail.info.planned),
+                colour: detail.style.text,
                 parentNumber: 0
             });
         }
@@ -382,7 +385,7 @@ FocusScope {
                 style: detail.style
                 touch: detail.touch
                 placeholder: "edit todo text"
-                label: editInput.text !== detail.savedText ? "EDITING · ↵ SAVE" : ""
+                label: detail.edited ? "EDITING · ↵ SAVE" : ""
                 mark: Rectangle {
                     implicitWidth: detail.style.unit * 0.55
                     implicitHeight: implicitWidth
@@ -392,9 +395,10 @@ FocusScope {
                     border.color: detail.style.accent
                 }
                 suggestions: editInput.word === "" ? [] : detail.todos.completions(editInput.word)
-                previewTitle: detail.editReading.title ?? ""
-                previewParts: detail.editReading.parts ?? []
-                previewWarnings: (detail.editReading.notDates ?? []).map(word => `${word} is not a date`)
+                // The preview only once the text changes: before, the page above says it all.
+                previewTitle: detail.edited ? detail.editReading.title ?? "" : ""
+                previewParts: detail.edited ? detail.editReading.parts ?? [] : []
+                previewWarnings: detail.edited ? (detail.editReading.notDates ?? []).map(word => `${word} is not a date`) : []
                 onKeyPressed: event => {
                     if (detail.handleCommonKey(event)) {
                         return;

@@ -667,6 +667,22 @@ Item {
             compare(findChild(panel, "input").text, "Plan");
         }
 
+        // The detail page says each thing once: no preview until the text changes, and a plan for
+        // today in its action only. See docs/design/todo-detail.md.
+        function test_detailSaysEachThingOnce() {
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Down); // Plan trip (#3)
+            keyClick(Qt.Key_T, Qt.ControlModifier); // for today
+            keyClick(Qt.Key_O, Qt.ControlModifier);
+            tryVerify(() => findChild(panel, "todoDetail") !== null);
+            const detail = findChild(panel, "todoDetail");
+            const edit = findChild(detail, "detailEditInput");
+            compare(edit.reads, false, "no preview of the unchanged text");
+            verify(!detail.fields.some(field => field.label === "PLANNED"), "today's plan shows in its action");
+            findChild(edit, "input").text = "Plan a trip +Holiday";
+            compare(edit.reads, true, "a preview once the text changes");
+        }
+
         function test_ctrlODetailEditsActionsAndSubtasks() {
             const column = findChild(panel, "todoOpen");
             keyClick(Qt.Key_Down);
