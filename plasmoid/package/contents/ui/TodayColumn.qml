@@ -306,132 +306,16 @@ ColumnLayout {
         }
     }
 
-    // At rest: up to 3 nearest deadlines as horizontal bars, each with its project and full title
-    // on the left and a large countdown on the right. See docs/design/deadlines.md.
-    ColumnLayout {
+    // At rest: the nearest deadlines.
+    DeadlineBars {
         objectName: "nearestDeadlines"
         Layout.fillWidth: true
         Layout.fillHeight: true
         Layout.topMargin: today.style.unit * 0.2
         visible: !today.open && today.deadlines.nearest.length > 0
-        spacing: today.style.unit * 0.4
-
-        SectionLabel {
-            Layout.topMargin: 0
-            text: "DEADLINES"
-        }
-
-        Repeater {
-            model: today.deadlines.nearest
-
-            Rectangle {
-                id: block
-
-                required property int index
-                required property var modelData
-                readonly property string project: modelData.projects && modelData.projects.length > 0 ? modelData.projects[0] : ""
-                readonly property int days: modelData.days
-                // Soft warm-orange emphasis for approaching deadlines (8–14 days).
-                readonly property color approachingColour: Qt.tint(today.style.text, today.style.withAlpha(today.style.soon, 0.45))
-                readonly property color countColour: days <= 0 ? today.style.late : days <= 7 ? today.style.soon : days <= 14 ? approachingColour : today.style.text
-                readonly property color unitColour: days <= 0 ? today.style.late : days <= 7 ? today.style.soon : days <= 14 ? today.style.withAlpha(today.style.soon, 0.75) : today.style.dim
-                readonly property color accentColour: days <= 0 ? today.style.late : days <= 7 ? today.style.soon : days <= 14 ? today.style.withAlpha(today.style.soon, 0.65) : project !== "" ? today.style.projectColour(today.timer.hue(project)) : today.style.mid
-
-                objectName: "deadlineBlock-" + index
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.minimumHeight: today.style.unit * 2.5
-                Layout.maximumHeight: today.style.unit * 3.8
-                implicitHeight: today.style.unit * 3.1
-                radius: today.style.unit * 0.4
-                color: today.style.withAlpha(today.style.text, 0.05)
-                border.width: 1
-                border.color: today.style.hair
-                clip: true
-
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.top: parent.top
-                    anchors.bottom: parent.bottom
-                    width: 4
-                    color: block.accentColour
-                }
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: today.style.unit * 0.75
-                    anchors.rightMargin: today.style.unit * 0.65
-                    spacing: today.style.unit * 0.6
-
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        Layout.alignment: Qt.AlignVCenter
-                        spacing: today.style.unit * 0.12
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            visible: block.project !== ""
-                            spacing: today.style.unit * 0.3
-
-                            Rectangle {
-                                implicitWidth: today.style.unit * 0.36
-                                implicitHeight: implicitWidth
-                                radius: width / 2
-                                color: block.project !== "" ? today.style.projectColour(today.timer.hue(block.project)) : "transparent"
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: block.project
-                                elide: Text.ElideRight
-                                color: today.style.mid
-                                font.family: today.style.mono
-                                font.pixelSize: today.style.unit * 0.56
-                            }
-                        }
-
-                        Text {
-                            objectName: "deadlinePrimary"
-                            Layout.fillWidth: true
-                            text: block.modelData.title
-                            elide: Text.ElideRight
-                            color: today.style.text
-                            font.family: today.style.geometric
-                            font.pixelSize: today.style.unit * (block.project !== "" ? 0.84 : 0.9)
-                        }
-                    }
-
-                    Row {
-                        Layout.alignment: Qt.AlignVCenter
-                        spacing: today.style.unit * 0.15
-
-                        Text {
-                            id: countText
-
-                            objectName: "deadlineCount"
-                            text: block.days < 0 ? String(-block.days) : String(block.days)
-                            color: block.countColour
-                            font.family: today.style.geometric
-                            font.weight: Font.Light
-                            font.pixelSize: today.style.unit * 1.95
-                        }
-
-                        Text {
-                            anchors.baseline: countText.baseline
-                            text: block.days < 0 ? "late" : block.days === 0 ? "today" : "d"
-                            color: block.unitColour
-                            font.family: today.style.mono
-                            font.pixelSize: today.style.unit * 0.56
-                        }
-                    }
-                }
-            }
-        }
-
-        Item {
-            Layout.fillHeight: true
-            visible: today.deadlines.nearest.length < 3
-        }
+        style: today.style
+        deadlines: today.deadlines
+        timer: today.timer
     }
 
     Item {
@@ -608,124 +492,16 @@ ColumnLayout {
                     deadlines: today.deadlines
                 }
 
-                // Only with a tracker: without one the day view's actual lane already says so.
-                SectionLabel {
-                    visible: today.day.tracked && today.day.shownStart <= today.day.now
-                    text: today.day.shownIsToday ? "SO FAR TODAY" : (today.touch ? "ON THE PHONE" : "AT THE COMPUTER")
-                }
-
-                Text {
-                    objectName: "soFar"
-
-                    visible: today.day.tracked && today.day.shownStart <= today.day.now
-                    text: `${today.style.duration(today.day.activeSeconds)} ${today.touch ? "on the phone" : "at the computer"}`
-                    color: today.style.text
-                    font.family: today.style.geometric
-                    font.pixelSize: today.style.unit * 1.0
-                }
-
-                Repeater {
-                    model: today.day.apps.slice(0, 5)
-
-                    RowLayout {
-                        id: app
-
-                        required property var modelData
-
-                        Layout.fillWidth: true
-                        spacing: today.style.unit * 0.6
-
-                        Text {
-                            Layout.preferredWidth: today.style.unit * 6
-                            text: app.modelData.app
-                            elide: Text.ElideRight
-                            color: today.style.mid
-                            font.family: today.style.geometric
-                            font.pixelSize: today.style.unit * 0.7
-                        }
-
-                        Item {
-                            Layout.fillWidth: true
-                            implicitHeight: today.style.unit * 0.35
-
-                            Rectangle {
-                                width: parent.width * app.modelData.seconds / today.day.apps[0].seconds
-                                height: parent.height
-                                radius: height / 2
-                                color: today.style.appColour(app.modelData.colour) // the legend of the actual lane
-                            }
-                        }
-
-                        Text {
-                            Layout.preferredWidth: today.style.unit * 3.6
-                            horizontalAlignment: Text.AlignRight
-                            text: today.style.duration(app.modelData.seconds)
-                            color: today.style.dim
-                            font.family: today.style.mono
-                            font.pixelSize: today.style.unit * 0.55
-                        }
-                    }
-                }
-
-                // Synced phone usage summary on the desktop, kept apart from computer time so
-                // overlapping use isn't double-counted.
-                Text {
-                    visible: !today.touch && (today.day.phoneSeconds ?? 0) > 0
-                    text: `${today.style.duration(today.day.phoneSeconds ?? 0)} on the phone`
-                    color: today.style.text
-                    font.family: today.style.geometric
-                    font.pixelSize: today.style.unit * 0.85
-                }
-
-                Repeater {
-                    model: today.touch ? [] : (today.day.phoneApps ?? []).slice(0, 5)
-
-                    RowLayout {
-                        id: phoneApp
-
-                        required property var modelData
-
-                        Layout.fillWidth: true
-                        spacing: today.style.unit * 0.6
-
-                        Text {
-                            Layout.preferredWidth: today.style.unit * 6
-                            text: phoneApp.modelData.app
-                            elide: Text.ElideRight
-                            color: today.style.mid
-                            font.family: today.style.geometric
-                            font.pixelSize: today.style.unit * 0.65
-                        }
-
-                        Item {
-                            Layout.fillWidth: true
-                            implicitHeight: today.style.unit * 0.3
-
-                            Rectangle {
-                                width: parent.width * phoneApp.modelData.seconds / Math.max(1, (today.day.phoneApps ?? [
-                                        {
-                                            "seconds": 1
-                                        }
-                                    ])[0].seconds)
-                                height: parent.height
-                                radius: height / 2
-                                color: today.style.appColour(phoneApp.modelData.colour)
-                            }
-                        }
-
-                        Text {
-                            Layout.preferredWidth: today.style.unit * 3.6
-                            horizontalAlignment: Text.AlignRight
-                            text: today.style.duration(phoneApp.modelData.seconds)
-                            color: today.style.dim
-                            font.family: today.style.mono
-                            font.pixelSize: today.style.unit * 0.55
-                        }
-                    }
+                UsageSummary {
+                    Layout.fillWidth: true
+                    style: today.style
+                    day: today.day
+                    touch: today.touch
                 }
 
                 // The timer's time per project on the shown day; the bars are the bands' legend.
                 SectionLabel {
+                    theme: today.style
                     objectName: "projectsToday"
                     visible: today.timer.dayMinutes > 0
                     text: `${today.day.shownIsToday ? "PROJECTS TODAY" : "PROJECTS"}  ${today.style.duration(today.timer.dayMinutes * 60)}`
@@ -776,6 +552,7 @@ ColumnLayout {
 
                 // Planned for today (Ctrl+T in the todo column), then due today.
                 SectionLabel {
+                    theme: today.style
                     visible: today.day.shownIsToday && today.todos.todayTodos.length > 0
                     text: "TODAY'S TODOS"
                 }
@@ -818,14 +595,6 @@ ColumnLayout {
                 }
             }
         }
-    }
-
-    component SectionLabel: Text {
-        Layout.topMargin: today.style.unit * 0.8
-        color: today.style.dim
-        font.family: today.style.mono
-        font.pixelSize: today.style.unit * 0.55
-        font.letterSpacing: today.style.unit * 0.1
     }
 
     // The day strip, at rest: a scale from 00 to 24, the events as bars with their start times
