@@ -608,14 +608,17 @@ ColumnLayout {
                     deadlines: today.deadlines
                 }
 
+                // Only with a tracker: without one the day view's actual lane already says so.
                 SectionLabel {
-                    visible: today.day.shownStart <= today.day.now
+                    visible: today.day.tracked && today.day.shownStart <= today.day.now
                     text: today.day.shownIsToday ? "SO FAR TODAY" : (today.touch ? "ON THE PHONE" : "AT THE COMPUTER")
                 }
 
                 Text {
-                    visible: today.day.shownStart <= today.day.now
-                    text: today.day.tracked ? `${today.style.duration(today.day.activeSeconds)} ${today.touch ? "on the phone" : "at the computer"}` : "not tracked"
+                    objectName: "soFar"
+
+                    visible: today.day.tracked && today.day.shownStart <= today.day.now
+                    text: `${today.style.duration(today.day.activeSeconds)} ${today.touch ? "on the phone" : "at the computer"}`
                     color: today.style.text
                     font.family: today.style.geometric
                     font.pixelSize: today.style.unit * 1.0

@@ -192,6 +192,18 @@ Item {
     }
 
     TestCase {
+        // Without a tracker the summary leaves out the time so far: the actual lane says why.
+        function test_soFarOnlyWithATracker() {
+            column.open = true;
+            const soFar = findChild(column, "soFar");
+            tryVerify(() => soFar.visible);
+            verify(soFar.text.endsWith("at the computer"), soFar.text);
+            column.day.tracked = false;
+            verify(!soFar.visible);
+            column.day.tracked = true;
+            column.open = false;
+        }
+
         function test_sortsTheEvents() {
             compare(column.next.title, "Review");
             compare(column.allDay.length, 1);

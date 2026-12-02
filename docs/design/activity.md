@@ -118,7 +118,8 @@ last part `app` is skipped: `org.kde.kdeconnect.app` is `Kdeconnect`.
   lane, which is in the accent colour. A block is a pale fill with a
   stripe of its colour at the left edge.
 - Right, the **summary**: the time at the computer so far and the top
-  apps with a bar each, in their colours, so the bars are the legend, then the events as a list, then the day's todos
+  apps with a bar each (left out without ActivityWatch, which the actual
+  lane already says), in their colours, so the bars are the legend, then the events as a list, then the day's todos
   (see [project-today.md](project-today.md#the-days-todos)).
 - The column at rest is unchanged.
 
