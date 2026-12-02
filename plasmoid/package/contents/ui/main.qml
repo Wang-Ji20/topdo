@@ -147,13 +147,13 @@ PlasmoidItem {
         hideOnWindowDeactivate: true
         onWidthChanged: Qt.callLater(blur) // one blur request per resize, not one per side
         onHeightChanged: Qt.callLater(blur)
-        // Every time it opens: the overview, with the keyboard focus on the panel.
+        // Opened again soon, the panel is as it was left; see Panel.shown().
         onVisibleChanged: {
             if (visible) {
-                content.open(-1);
-                content.focusColumn = 0;
                 panel.requestActivate();
-                content.forceActiveFocus();
+                content.shown(Date.now());
+            } else {
+                content.hidden(Date.now());
             }
             blur();
         }

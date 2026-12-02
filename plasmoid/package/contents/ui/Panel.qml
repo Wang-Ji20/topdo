@@ -30,10 +30,29 @@ FocusScope {
     // The open column's content, which offers the hint line its keys; null on the overview.
     property var openContent: null
 
+    // When the panel was last hidden, in milliseconds since the epoch; 0 for never.
+    property real closedAt: 0
+
     // A short message in the hint line, such as why Ctrl+S did nothing; it fades after a while.
     property string notice: ""
 
     signal closeRequested
+
+    // The panel is hidden at `now`, keeping every layer as it is.
+    function hidden(now: real) {
+        panel.closedAt = now;
+    }
+
+    // The panel shows again at `now`: within 5 minutes of closing, as it was left, else the
+    // overview. See docs/design/interaction.md, "Opening again".
+    function shown(now: real) {
+        const keepFor = 5 * 60 * 1000;
+        if (panel.closedAt === 0 || now - panel.closedAt > keepFor) {
+            panel.open(-1);
+            panel.focusColumn = 0;
+        }
+        panel.forceActiveFocus(); // the panel's focus scope gives it back to where it was
+    }
 
     function tell(message: string) {
         panel.notice = message;

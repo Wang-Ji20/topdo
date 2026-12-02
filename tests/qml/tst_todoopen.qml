@@ -45,6 +45,13 @@ Item {
         id: fakeDay
     }
 
+    // Takes the keyboard focus, as another window does while the panel is hidden.
+    Item {
+        id: elsewhere
+
+        focus: false
+    }
+
     Panel {
         id: panel
 
@@ -91,6 +98,25 @@ Item {
 
         function hint(): string {
             return findChild(panel, "hintLine").text;
+        }
+
+        // Opened again within 5 minutes, the panel is as it was left; later, it is the overview.
+        // See docs/design/interaction.md, "Opening again".
+        function test_openingAgainKeepsThePlaceForFiveMinutes() {
+            const minute = 60 * 1000;
+            type("Book");
+            panel.hidden(10 * minute);
+            elsewhere.forceActiveFocus();
+            panel.shown(14 * minute);
+            compare(panel.openColumn, 0);
+            compare(findChild(panel, "input").text, "Book");
+            type("s");
+            compare(findChild(panel, "input").text, "Books", "the input has the focus again");
+
+            panel.hidden(20 * minute);
+            panel.shown(26 * minute);
+            compare(panel.openColumn, -1, "after 5 minutes, the overview");
+            compare(panel.focusColumn, 0);
         }
 
         // With text typed, the arrows belong to the text field. See docs/design/interaction.md,

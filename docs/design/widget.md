@@ -6,6 +6,8 @@ The widget is a top-bar badge, in the middle of the bar, and a panel that opens
 under it. The panel is one slab of glass divided into three columns:
 **todo**, **project** and **today**. It opens as a calm overview; a column
 you open widens into its working view, and only then does editing appear.
+Opened again within 5 minutes of closing, it shows what it showed
+([interaction.md](interaction.md)).
 The look is glass and metal with a Bauhaus geometry: few elements, set
 large, built from circle, square and line.
 

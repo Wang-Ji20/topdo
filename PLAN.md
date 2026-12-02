@@ -247,8 +247,8 @@ long term.
 - [ ] Refactor: logic out of the QML (`buildFields()`, `readingParts()`,
       escaping, dates) into `core` or the models; one way for a layer to
       handle Esc.
-- [ ] Esc closes the top layer; only the overview's Esc closes the panel.
-- [ ] Opening again within 5 minutes restores the column, page, highlight
+- [x] Esc closes the top layer; only the overview's Esc closes the panel.
+- [x] Opening again within 5 minutes restores the column, page, highlight
       and typed text.
 - [ ] The pin: a button in the panel and a key; a pinned panel stays open
       when another window takes the focus.
