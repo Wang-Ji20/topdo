@@ -98,8 +98,8 @@ or **Ctrl+P** toggles it.
 
 - In the list, a drag moves a todo and a click selects it, so the rows
   stay plain text that the mouse cannot select. The keys copy instead.
-- The detail page's fields become read-only text that the mouse can
-  select. The title is an input line already.
+- The detail page's title and fields are read-only text that the mouse
+  can select. Esc from them still steps back one layer, to the list.
 - The model copies, through `TodoModel::copy(row, whole)`: QML has no
   clipboard of its own, and the whole line is the store's to give.
 

@@ -204,6 +204,18 @@ FocusScope {
         subtaskInput.clear();
     }
 
+    // Keys from the page's read-only text, which leaves them alone: Esc steps back one layer
+    // here instead of going on to the panel.
+    Keys.onPressed: event => {
+        if (detail.handleCommonKey(event)) {
+            return;
+        }
+        if (event.key === Qt.Key_Escape || event.key === Qt.Key_Back) {
+            detail.closed();
+            event.accepted = true;
+        }
+    }
+
     Connections {
         target: detail.todos
         function onTodosChanged() {
@@ -311,11 +323,15 @@ FocusScope {
                     Layout.fillWidth: true
                     spacing: detail.style.unit * 0.3
 
-                    Text {
+                    // Read-only text the mouse can select, for Ctrl+C.
+                    TextEdit {
                         objectName: "detailTitle"
                         Layout.fillWidth: true
                         text: detail.valid ? detail.info.title : ""
-                        wrapMode: Text.Wrap
+                        readOnly: true
+                        selectByMouse: true
+                        selectionColor: detail.style.accent
+                        wrapMode: TextEdit.Wrap
                         color: detail.valid && detail.info.done ? detail.style.dim : detail.style.text
                         font.strikeout: detail.valid && detail.info.done
                         font.family: detail.style.geometric
@@ -436,10 +452,13 @@ FocusScope {
                             font.letterSpacing: detail.style.unit * 0.08
                         }
 
-                        Text {
+                        TextEdit {
                             Layout.fillWidth: true
                             text: fieldRow.modelData.value
-                            elide: Text.ElideRight
+                            readOnly: true
+                            selectByMouse: true
+                            selectionColor: detail.style.accent
+                            wrapMode: TextEdit.Wrap
                             color: fieldRow.modelData.colour
                             font.family: detail.style.geometric
                             font.pixelSize: detail.style.unit * 0.72

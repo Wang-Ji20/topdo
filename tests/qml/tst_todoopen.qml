@@ -586,6 +586,26 @@ Item {
             compare(panel.openColumn, 0);
         }
 
+        // The detail page's text can be selected and copied; Esc from it still steps back one
+        // layer. See docs/design/interaction.md, "Copying text".
+        function test_detailTextCanBeSelectedAndCopied() {
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Down); // Plan trip (#3)
+            keyClick(Qt.Key_O, Qt.ControlModifier);
+            tryVerify(() => findChild(panel, "todoDetail") !== null);
+            const title = findChild(panel, "detailTitle");
+            waitForRendering(title);
+            mouseDrag(title, 1, title.height / 2, title.width, 0);
+            verify(title.selectedText !== "", "the mouse selects the title");
+            title.select(0, 4);
+            keyClick(Qt.Key_C, Qt.ControlModifier);
+            keyClick(Qt.Key_Escape);
+            tryVerify(() => findChild(panel, "todoDetail") === null);
+            compare(panel.openColumn, 0, "Esc leaves the detail, not the column");
+            keyClick(Qt.Key_V, Qt.ControlModifier);
+            compare(findChild(panel, "input").text, "Plan");
+        }
+
         function test_ctrlODetailEditsActionsAndSubtasks() {
             const column = findChild(panel, "todoOpen");
             keyClick(Qt.Key_Down);
