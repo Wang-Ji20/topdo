@@ -1,0 +1,49 @@
+{
+  "earlierDone": 0,
+  "later": 0,
+  "rows": [
+    {
+      "depth": 0,
+      "done": false,
+      "due": null,
+      "editText": "Book hotel +Holiday @phone",
+      "foldable": false,
+      "folded": false,
+      "groupLine": false,
+      "hidden": 0,
+      "number": 5,
+      "planned": true,
+      "priority": "",
+      "project": "Holiday",
+      "repeat": "",
+      "section": "",
+      "start": null,
+      "tags": [
+        "@phone",
+        "+Holiday"
+      ],
+      "text": "Book hotel +Holiday p:1 @phone today:2026-11-21.1",
+      "title": "Book hotel"
+    },
+    {
+      "depth": 0,
+      "done": false,
+      "due": null,
+      "editText": "Buy milk",
+      "foldable": false,
+      "folded": false,
+      "groupLine": false,
+      "hidden": 0,
+      "number": 2,
+      "planned": true,
+      "priority": "",
+      "project": "",
+      "repeat": "",
+      "section": "",
+      "start": null,
+      "tags": [],
+      "text": "Buy milk today:2026-11-21.2",
+      "title": "Buy milk"
+    }
+  ]
+}

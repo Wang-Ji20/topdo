@@ -1,0 +1,12 @@
+{
+  "call": "listView",
+  "today": "2026-11-21",
+  "view": "+Holiday",
+  "filter": "",
+  "shown": {
+    "done": true,
+    "earlierDone": false,
+    "later": false
+  },
+  "folds": ""
+}
