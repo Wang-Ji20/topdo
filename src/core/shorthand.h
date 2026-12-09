@@ -17,4 +17,8 @@ QDate shorthandDate(const QString &value, QDate today);
 // YYYY-MM-DD. Every other word, and the spaces between them, stay as written.
 QString expandDates(const QString &text, QDate today);
 
+// The line a todo typed in an input line is written as: one line, its line breaks and runs of
+// spaces single spaces, as in the CLI, with date shorthands as dates.
+QString typedLine(const QString &text, QDate today);
+
 } // namespace topdo

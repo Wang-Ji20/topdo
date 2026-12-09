@@ -103,4 +103,8 @@ QString expandDates(const QString &text, QDate today) {
     return words.join(u' ');
 }
 
+QString typedLine(const QString &text, QDate today) {
+    return expandDates(text.simplified(), today);
+}
+
 } // namespace topdo

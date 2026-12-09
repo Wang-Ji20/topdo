@@ -22,12 +22,6 @@ namespace topdo {
 
 namespace {
 
-// The line a todo typed in the panel is written as: one line, its line breaks spaces as in the CLI,
-// with date shorthands as dates (docs/design/input-line.md).
-QString typedLine(const QString &text) {
-    return expandDates(text.simplified(), QDate::currentDate());
-}
-
 // The rows that differ between two versions of the list: `removed` rows from `at` give way to
 // `inserted` new ones. The rows before and after keep their place.
 struct RowChange {
@@ -465,7 +459,7 @@ QVariantMap TodoModel::plans() const {
 }
 
 void TodoModel::add(const QString &text) {
-    const QString line = typedLine(text);
+    const QString line = typedLine(text, QDate::currentDate());
     if (line.isEmpty()) {
         return;
     }
@@ -478,7 +472,7 @@ void TodoModel::add(const QString &text) {
 }
 
 void TodoModel::addSubtask(int number, const QString &text) {
-    const QString line = typedLine(text);
+    const QString line = typedLine(text, QDate::currentDate());
     if (line.isEmpty()) {
         return;
     }
@@ -494,7 +488,7 @@ void TodoModel::setDone(int number, bool done) {
 }
 
 void TodoModel::setText(int number, const QString &text) {
-    const QString line = typedLine(text);
+    const QString line = typedLine(text, QDate::currentDate());
     if (line.isEmpty()) {
         return;
     }
