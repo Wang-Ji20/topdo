@@ -285,5 +285,6 @@ long term.
 - [x] `web/`: the page: list, input line, tick, edit, remove; setup,
       IndexedDB, sync.
 - [x] The Worker serves the page as static assets.
-- [ ] Try it in browsers: Chinese input, sync with the desktop.
+- [x] Try it in a browser against a local Worker (`wrangler dev`): usable (2026-12-09).
 - [ ] Deploy the Worker with the page.
+- [ ] Sync the page with the desktop through the deployed Worker.
