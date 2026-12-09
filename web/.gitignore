@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# Written by the core.wasm build; see docs/user-manual.md, "Build the web page".
+src/wasm/core.js
+src/wasm/core.wasm
