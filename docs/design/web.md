@@ -1,9 +1,9 @@
 # topdo in a web browser
 
-Status: Draft, 2026-12-09. Extends [phone.md](phone.md) and
+Status: Decided, 2026-12-09. Extends [phone.md](phone.md) and
 [sync.md](sync.md).
 
-Decision: a web page in TypeScript shows the list in any browser; the
+Decision: a web page in TypeScript and React shows the list in any browser; the
 format rules run in the C++ `core`, compiled to WebAssembly, behind a
 small interface of plain functions. The Worker that syncs the list serves
 the page. The desktop widget and the phone app stay as they are for now.
@@ -36,10 +36,12 @@ MiB.
 **WebAssembly** (wasm) is a compact program format that every modern
 browser runs at near native speed. **Emscripten** compiles C++ to it.
 **TypeScript** is JavaScript with types, checked by its compiler `tsc`.
+**React** builds the page from components; **Tailwind CSS** styles them
+with small utility classes and a theme of named colours and sizes.
 
 ```
  browser
-   page (TypeScript, HTML, CSS)      shows the list, reads input, stores, syncs
+   page (TypeScript, React, Tailwind) shows the list, reads input, stores, syncs
         |   calls with JSON, typed by web/src/topdo.ts
    core.wasm: src/web/ + src/core/   parse, list, edit, render, merge3
         |
@@ -53,8 +55,9 @@ browser runs at near native speed. **Emscripten** compiles C++ to it.
   the Worker are the page's job, as the file is the store's job on the
   desktop. `core.wasm` is pure: text in, text or JSON out.
 - **The look follows the widget's.** The paper theme's colours, fonts and
-  sizes come from `Style.qml`. `web/src/style.css` copies them as CSS
-  variables, and a comment in each file points at the other.
+  sizes come from `Style.qml`. The Tailwind theme in `web/src/index.css`
+  copies them, so a class such as `text-ink` or `bg-paper` means what
+  `Style.qml` means. A comment in each file points at the other.
 
 ## The web bridge: src/web/
 
@@ -158,10 +161,20 @@ folder:
 `emsdk` is not added to the shell's startup files; a build first runs
 `source ~/emsdk/emsdk_env.sh`.
 
-Still to approve: the `typescript` package from npm, for `tsc`. The
-page's tests use `vitest`, which `worker/` already uses. The page uses
-plain TypeScript and the DOM, without a UI framework, until a concrete
-need for one comes up.
+The page's packages come from npm through **pnpm**, which `worker/`
+already uses. `web/` is a pnpm project of its own:
+
+| Package | For |
+|---|---|
+| `typescript` | `tsc`: the types, and the check of the golden files |
+| `react`, `react-dom` | the page's components |
+| `tailwindcss` | the styles and the paper theme |
+| `vite` with `@vitejs/plugin-react` and `@tailwindcss/vite` | building the page into static files, and a dev server |
+| `vitest` | the page's tests, as in `worker/` |
+
+The maintainer approved pnpm, TypeScript, React and Tailwind
+(2026-12-09). Vite and the plugins are still to confirm before the first
+install.
 
 ## Rejected options
 

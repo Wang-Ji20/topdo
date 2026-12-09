@@ -278,7 +278,7 @@ long term.
 - [x] Install Emscripten 5.0.5 and Qt 6.12.0 for WebAssembly (web.md, "Tools").
 - [x] Spike: the phone's Qt Quick app in a browser. Chinese input fails;
       see [docs/design/web.md](docs/design/web.md), "The spike".
-- [ ] Decide the TypeScript page: [docs/design/web.md](docs/design/web.md).
+- [x] Decide the TypeScript page: [docs/design/web.md](docs/design/web.md).
 - [ ] `core`: the todo column's list rules, out of `TodoModel`.
 - [ ] `src/web/`: the bridge (`listView`, `applyEdit`, `merge`) with golden tests.
 - [ ] `core.wasm`: the bridge built with Emscripten.

@@ -131,6 +131,9 @@ window has the focus; see [design/interaction.md](design/interaction.md).
 **Piece.** A stretch of the day in wrap-up: neighbouring active slots,
 or at least 30 minutes away. Sorting it into a tray writes a session.
 
+**pnpm.** A package manager for JavaScript, like npm but sharing one
+copy of each package. `worker/` and `web/` use it.
+
 **Plan for today.** A `today:2026-11-25` tag on a todo: you mean to do it
 that day. It counts only on that date. See
 [design/format.md](design/format.md).
@@ -157,6 +160,9 @@ file gives the same bytes") and checks it on many random inputs.
 **QML.** Qt's language for user interfaces. Plasma widgets are written in it.
 
 **Qt.** The C++ toolkit that KDE software is built on.
+
+**React.** A JavaScript library that builds a page from components.
+The web page uses it; see [design/web.md](design/web.md).
 
 **Repeating todo.** A todo with a `rec:+1w` tag: ticking it writes a
 copy for the next date. See [design/recurring.md](design/recurring.md).
@@ -186,6 +192,9 @@ without running its code: the web page and `core.wasm`. See
 [design/web.md](design/web.md).
 
 **Subtask.** A todo with a `p:1` tag, under the todo with `id:1`.
+
+**Tailwind CSS.** A way to style a page with small utility classes and a
+theme of named colours and sizes. See [design/web.md](design/web.md).
 
 **Tag.** A `key:value` word in a todo, such as `due:2026-11-21`.
 

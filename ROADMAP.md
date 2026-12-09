@@ -58,7 +58,7 @@ Each milestone ends in something usable. Bigger scope changes go here first.
    gathered, and the todo list shows only recently done todos. Details in
    [PLAN.md](PLAN.md), milestone 20.
 15. **Web.** topdo in any browser from one address, so devices without
-   KDE or Android reach the list: a TypeScript page over `core` built for
-   WebAssembly, served by the sync Worker. In stages: the todo column,
+   KDE or Android reach the list: a TypeScript and React page over `core`
+   built for WebAssembly, served by the sync Worker. In stages: the todo column,
    then the other columns, then a decision on the desktop and the phone.
    See [docs/design/web.md](docs/design/web.md).
