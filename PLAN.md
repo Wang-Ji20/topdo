@@ -281,7 +281,7 @@ long term.
 - [x] Decide the TypeScript page: [docs/design/web.md](docs/design/web.md).
 - [x] `core`: what the todo column's rows show, out of `TodoModel` (`listrows.h`).
 - [x] `src/web/`: the bridge (`listView`, `applyEdit`, `merge`) with golden tests.
-- [ ] `core.wasm`: the bridge built with Emscripten.
+- [x] `core.wasm`: the bridge built with Emscripten (`web/core/`).
 - [ ] `web/`: the page: list, input line, tick, edit, remove; setup,
       IndexedDB, sync.
 - [ ] The Worker serves the page as static assets.

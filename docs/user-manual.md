@@ -266,6 +266,30 @@ Then it shows the panel's columns as tabs: Todo, Project and Today.
   Widgets, then topdo. It shows the next todo, the counts and the next
   event as of the app's last run; a tap opens the app.
 
+## Build the web page's core
+
+The web page ([design/web.md](design/web.md)) runs `core` and the web
+bridge compiled to WebAssembly, `core.wasm`. The page itself is still to
+come. Building `core.wasm` needs two tools under your home folder:
+
+| Tool | Where |
+|---|---|
+| Emscripten 5.0.5, through `emsdk` | `~/emsdk` |
+| Qt 6.12.0 for WebAssembly (`wasm_singlethread`), from `aqtinstall`, with the desktop host Qt beside it | `~/Qt/6.12.0/` |
+
+```sh
+source ~/emsdk/emsdk_env.sh
+sh ~/Qt/6.12.0/wasm_singlethread/bin/qt-cmake -S web/core -B build/core-wasm -G Ninja \
+    -DCMAKE_BUILD_TYPE=MinSizeRel -DQT_HOST_PATH=$HOME/Qt/6.12.0/gcc_64
+cmake --build build/core-wasm
+```
+
+The build writes `build/core-wasm/core.js` and `core.wasm`, about 6 MiB.
+`core.js` is an ES module whose `createCore()` gives an object with one
+function, `answer(request)`. It takes and returns JSON text, as
+`src/web/bridge.h` describes. `qt-cmake` runs through `sh` because
+`aqtinstall` leaves it without the executable bit.
+
 ## Wrap up the day
 
 From 22:00 (`wrapup=` in the config file) the badge shows `☾`. Press
