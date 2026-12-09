@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+/* The paper theme of the panel: the colours, typefaces and unit of
+   plasmoid/package/contents/ui/Style.qml, which points back here. Change both together. */
+@theme {
+  --color-paper: #f4ebcf;
+  --color-ink: #1c2944;
+  --color-mid: rgb(28 41 68 / 0.8);
+  --color-dim: rgb(28 41 68 / 0.6);
+  --color-hair: rgb(28 41 68 / 0.14);
+  --color-accent: #2d55a6;
+  --color-late: #a3372b;
+  --color-soon: #9c6b14;
+  --color-positive: #3b6e2e;
+  --font-geometric: "Poppins", ui-sans-serif, system-ui, "Noto Sans CJK SC", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+body {
+  @apply bg-paper text-ink font-geometric;
+}

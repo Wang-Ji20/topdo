@@ -6,3 +6,9 @@ compatibility_date = "2026-11-01"
 [[r2_buckets]]
 binding = "BUCKET"
 bucket_name = "topdo-sync"
+
+# The web page (docs/design/web.md), built into web/dist by `pnpm build` in web/. A request for one
+# of its files gets the file; every other request, the sync paths among them, reaches the Worker's
+# code and its token check.
+[assets]
+directory = "../web/dist"

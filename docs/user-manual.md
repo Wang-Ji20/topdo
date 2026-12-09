@@ -266,29 +266,52 @@ Then it shows the panel's columns as tabs: Todo, Project and Today.
   Widgets, then topdo. It shows the next todo, the counts and the next
   event as of the app's last run; a tap opens the app.
 
-## Build the web page's core
+## Build and run the web page
 
-The web page ([design/web.md](design/web.md)) runs `core` and the web
-bridge compiled to WebAssembly, `core.wasm`. The page itself is still to
-come. Building `core.wasm` needs two tools under your home folder:
+The web page ([design/web.md](design/web.md)) shows the todo column in
+any browser. It runs `core` and the web bridge compiled to WebAssembly,
+`core.wasm`, and the sync Worker serves it.
+
+It needs these tools, installed under your home folder:
 
 | Tool | Where |
 |---|---|
 | Emscripten 5.0.5, through `emsdk` | `~/emsdk` |
 | Qt 6.12.0 for WebAssembly (`wasm_singlethread`), from `aqtinstall`, with the desktop host Qt beside it | `~/Qt/6.12.0/` |
+| Node.js and pnpm | the system's, as for the Worker |
+
+Build `core.wasm` once:
 
 ```sh
 source ~/emsdk/emsdk_env.sh
 sh ~/Qt/6.12.0/wasm_singlethread/bin/qt-cmake -S web/core -B build/core-wasm -G Ninja \
     -DCMAKE_BUILD_TYPE=MinSizeRel -DQT_HOST_PATH=$HOME/Qt/6.12.0/gcc_64
-cmake --build build/core-wasm
 ```
 
-The build writes `build/core-wasm/core.js` and `core.wasm`, about 6 MiB.
-`core.js` is an ES module whose `createCore()` gives an object with one
-function, `answer(request)`. It takes and returns JSON text, as
-`src/web/bridge.h` describes. `qt-cmake` runs through `sh` because
-`aqtinstall` leaves it without the executable bit.
+`qt-cmake` runs through `sh` because `aqtinstall` leaves it without the
+executable bit. Then, in `web/`:
+
+```sh
+pnpm install
+pnpm wasm       # builds core.wasm and copies it into src/wasm/ (needs emsdk_env.sh)
+pnpm test       # the golden files through core.wasm, and the sync steps
+pnpm build      # the page, into web/dist/
+```
+
+The Worker serves `web/dist/` beside the sync paths (`[assets]` in
+`worker/wrangler.toml`), so build the page before you deploy the Worker.
+Open the Worker's address, enter the token once, and the browser keeps
+the list in its own storage and syncs it like any other device.
+
+To try it locally without deploying:
+
+```sh
+cd worker && npx wrangler dev --var TOKEN:dev-token
+```
+
+and open `http://localhost:8787` with the token `dev-token`. For work on
+the page itself, `pnpm dev` in `web/` serves it with live reload and
+sends `/todo.txt` to that local Worker.
 
 ## Wrap up the day
 

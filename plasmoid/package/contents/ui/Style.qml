@@ -4,6 +4,7 @@ import io.github.wangji20.topdo
 // Colours, typefaces and sizes of the panel: the platform theme's, or paper and ink. See
 // docs/design/widget.md, "Look" and "Themes". It needs neither Plasma nor Kirigami, so the phone
 // app uses it too (docs/design/phone.md); PlasmaStyle fills in the platform values from Plasma.
+// The web page copies the paper theme into web/src/index.css; change both together.
 QtObject {
     id: style
 

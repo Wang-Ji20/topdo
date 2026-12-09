@@ -94,12 +94,20 @@ tests/data/web/done.txt        the file (optional)
 tests/data/web/done.in.json    the request, without the file
 tests/data/web/done.out.json   the expected answer
         |                              |
- C++: tst_web (QTest) runs the      TypeScript: tsc checks every *.out.json
- bridge natively, compares answers  against the types in web/src/topdo.ts
+ C++: tst_web (QTest) runs the      TypeScript: web/test/golden.test.ts runs
+ bridge natively, compares answers  core.wasm on them, and checks every
+                                    request and answer has exactly the
+                                    fields of the types in web/src/topdo.ts
 ```
 
+The test checks the fields against maps such as `Fields<Row>`, which the
+types define: a field added to a type and not to its map fails `tsc`, and
+a field missing from the JSON, or one it has and the map lacks, fails
+the test.
+
 - The bridge compiles natively too, so `ctest --preset dev` tests it like
-  the rest of `core`, without a browser.
+  the rest of `core`, without a browser. `pnpm test` in `web/` runs the
+  page's side; it needs `core.wasm` built first.
 - A field added on one side and not on the other makes a test fail.
 - A change to the JSON starts with the golden files, as a format change
   starts with format.md.
