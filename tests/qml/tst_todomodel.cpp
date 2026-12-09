@@ -17,15 +17,24 @@ using topdo::TodoModel;
 
 namespace {
 
-// The example in docs/design/format.md.
+// A date `days` before today. The list shows only recently done todos (RecentDoneDays), so a fixed
+// completion date would drop out of it as time passes.
+QByteArray daysAgo(int days) {
+    return QDate::currentDate().addDays(-days).toString(Qt::ISODate).toUtf8();
+}
+
+// The example in docs/design/format.md, its done todos done yesterday and the day before.
 QByteArray exampleFile() {
     return "(A) Call the bank @phone due:2026-11-21\n"
            "Buy milk\n"
            "Plan trip +Holiday id:1\n"
-           "x 2026-11-20 Book flight +Holiday p:1\n"
+           "x " +
+           daysAgo(1) +
+           " Book flight +Holiday p:1\n"
            "Book hotel +Holiday p:1\n"
            "2026-11-18 Write report +Work\n"
-           "x 2026-11-19 Renew passport pri:B\n";
+           "x " +
+           daysAgo(2) + " Renew passport pri:B\n";
 }
 
 // Writes the way an editor does: a new file replaces the old one.
@@ -267,7 +276,9 @@ class TestTodoModel : public QObject {
                             today +
                             " Buy milk\n"
                             "2026-11-18 Write report +Work\n"
-                            "x 2026-11-19 Renew passport pri:B\n"
+                            "x " +
+                            daysAgo(2) +
+                            " Renew passport pri:B\n"
                             "Pay the rent\n"));
         QCOMPARE(titles(model),
                  (QStringList{"Call the bank", "Find the branch", "Pay the rent", "Write report"}));
