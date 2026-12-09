@@ -273,11 +273,15 @@ long term.
 - [x] Split the largest QML files: TodoRow, DeadlineBars, UsageSummary.
 - [ ] Check in the real top bar.
 
-## Milestone 22: the web
+## Milestone 22: the web, stage 1: the todo column
 
-- [x] Decide the web design: [docs/design/web.md](docs/design/web.md).
 - [x] Install Emscripten 5.0.5 and Qt 6.12.0 for WebAssembly (web.md, "Tools").
-- [ ] Spike: `TodoOpen` alone in a browser; check Chinese input, size and
-      start time (web.md, "Spike first").
-- [ ] `web/`: the phone app built for WebAssembly, files in IndexedDB.
-- [ ] The Worker serves the build as static assets.
+- [x] Spike: the phone's Qt Quick app in a browser. Chinese input fails;
+      see [docs/design/web.md](docs/design/web.md), "The spike".
+- [ ] Decide the TypeScript page: [docs/design/web.md](docs/design/web.md).
+- [ ] `core`: the todo column's list rules, out of `TodoModel`.
+- [ ] `src/web/`: the bridge (`listView`, `applyEdit`, `merge`) with golden tests.
+- [ ] `core.wasm`: the bridge built with Emscripten.
+- [ ] `web/`: the page: list, input line, tick, edit, remove; setup,
+      IndexedDB, sync.
+- [ ] The Worker serves the page as static assets.

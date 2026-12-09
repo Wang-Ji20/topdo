@@ -57,7 +57,8 @@ Each milestone ends in something usable. Bigger scope changes go here first.
    and every todo's text can be copied. The QML loses the logic it has
    gathered, and the todo list shows only recently done todos. Details in
    [PLAN.md](PLAN.md), milestone 20.
-15. **Web.** topdo in any browser from one address: the phone app built
-   for WebAssembly, served by the sync Worker, so devices without KDE or
-   Android reach the list. A spike checks Chinese input and size first.
+15. **Web.** topdo in any browser from one address, so devices without
+   KDE or Android reach the list: a TypeScript page over `core` built for
+   WebAssembly, served by the sync Worker. In stages: the todo column,
+   then the other columns, then a decision on the desktop and the phone.
    See [docs/design/web.md](docs/design/web.md).

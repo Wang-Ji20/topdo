@@ -1,14 +1,14 @@
 # topdo in a web browser
 
-Status: Decided, 2026-12-09. Extends [phone.md](phone.md) and
+Status: Draft, 2026-12-09. Extends [phone.md](phone.md) and
 [sync.md](sync.md).
 
-Decision: the phone app, built for WebAssembly, runs in any browser
-from one address, served by the sync Worker that already exists. The
-browser runs the same C++ `core`, `store` and `sync` and the same QML
-columns as the phone, so the format rules keep one home.
-Main rejected option: a web app written in TypeScript, which would
-parse and edit todo.txt a second time.
+Decision: a web page in TypeScript shows the list in any browser; the
+format rules run in the C++ `core`, compiled to WebAssembly, behind a
+small interface of plain functions. The Worker that syncs the list serves
+the page. The desktop widget and the phone app stay as they are for now.
+Main rejected option: the phone's Qt Quick app built for the browser.
+The spike showed that Chinese input methods don't work in it.
 
 ## Why
 
@@ -16,150 +16,173 @@ The Plasma widget needs KDE, and the phone app needs Android. A work
 laptop, a borrowed computer or a tablet has neither, but each has a
 browser. A web address is the one thing every device can open.
 
-## Decision: the phone app, built for the browser
+## The spike: Qt Quick in a browser
+
+The first plan built the phone app with Qt for WebAssembly (2026-12-09).
+`TodoOpen` alone compiled at once, but:
+
+| Check | Result |
+|---|---|
+| Chinese input (fcitx5 pinyin) | **fails**: Qt draws its own text fields and gets no usable input from the browser's input methods |
+| Chinese glyphs | Qt in the browser doesn't use the system's fonts; Chinese needs a bundled CJK font of 10 MiB or more |
+| size | 27.2 MiB with Qt Quick Controls, 23.2 MiB without: near the 25 MiB per file the Worker can serve |
+
+An HTML page has none of these problems: the browser handles input
+methods and fonts itself, and `core` alone, without Qt Quick, is a few
+MiB.
+
+## Decision: a TypeScript page over core.wasm
 
 **WebAssembly** (wasm) is a compact program format that every modern
-browser runs at near native speed. **Emscripten** compiles C++ to it,
-and Qt 6 ships a build for it, Qt for WebAssembly, that runs Qt Quick
-in a browser page.
+browser runs at near native speed. **Emscripten** compiles C++ to it.
+**TypeScript** is JavaScript with types, checked by its compiler `tsc`.
 
 ```
-                 desktop          phone              web (new)
- core, store     C++              C++ (Android)      C++ (wasm)
- sync            C++              C++                C++, through the same Worker
- columns (QML)   one set          the same           the same
- shell           Plasma widget    full-screen app    a browser tab
- served by       -                -                  the Worker, as static files
+ browser
+   page (TypeScript, HTML, CSS)      shows the list, reads input, stores, syncs
+        |   calls with JSON, typed by web/src/topdo.ts
+   core.wasm: src/web/ + src/core/   parse, list, edit, render, merge3
+        |
+ Worker: /todo.txt, and the page's files as static assets
 ```
 
-- **One code base.** Parsing, editing, merging and the columns are the
-  phone's. No JSON view, no TypeScript schema, no second parser to keep
-  in step: the browser runs the code the desktop's tests cover.
-- **The address** is the Worker's own, `https://topdo.<account>.workers.dev/`.
-  The Worker serves the app's files (`index.html`, the `.js` loader and
-  the `.wasm` program) as **static assets**: files Cloudflare hands out
-  as they are, without running the Worker's code.
-- **Same origin.** The app and `/todo.txt` share one address, so the
-  browser needs no cross-origin rules (CORS) and the Worker's sync API
-  stays as it is.
+- **The format keeps one home.** The page never parses or edits a todo
+  line. It hands the file's text and an edit to `core.wasm` and gets the
+  new text back.
+- **The page owns I/O.** Saving to the browser's storage and talking to
+  the Worker are the page's job, as the file is the store's job on the
+  desktop. `core.wasm` is pure: text in, text or JSON out.
+- **The look follows the widget's.** The paper theme's colours, fonts and
+  sizes come from `Style.qml`. `web/src/style.css` copies them as CSS
+  variables, and a comment in each file points at the other.
 
-## What the browser shows
+## The web bridge: src/web/
 
-- The three columns as tabs, as on the phone. A wide window could show
-  them side by side as the panel does; see the open questions.
-- `TodoOpen` takes `touch: true` when the screen is a touch screen, so
-  a phone's or tablet's browser reads taps as the phone app does. A
-  desktop browser keeps the keys.
-- **The today column has no calendar and no activity.** A browser can
-  reach neither Akonadi nor Android's calendar, and ActivityWatch's API
-  is on another computer. The column shows the day's plan, deadlines and
-  the timer; `src/calendar` gets a third implementation, `nocalendar.cpp`,
-  that has no events.
-- Wrap-up stays on the desktop, as on the phone.
+`src/web/` is a frontend like `src/cli/` and `src/mcp/`. It includes only
+`core` and translates between JSON and core's value types, and nothing
+more. Each function takes strings and returns a string:
+
+| Function | Takes | Returns |
+|---|---|---|
+| `listView` | the file, today's date, the view, the filter | the rows the todo column shows, and the counts |
+| `applyEdit` | the file, today's date, an edit | the new file, or an error |
+| `merge` | base, local and remote files | the merged file ([sync.md](sync.md)) |
+
+An **edit** is a JSON object such as `{"kind": "done", "number": 4}` or
+`{"kind": "add", "text": "Buy milk", "under": 2}`. The kinds are those of
+`TodoModel`: add, subtask, done, text, remove, plan, priority, waiting,
+someday, move.
+
+The rules for which todos a view lists live in `src/qml/todomodel.cpp`
+today. They move into `core` first, so `TodoModel` and the bridge call
+the same function. This is the move AGENTS.md asks for anyway, since
+logic belongs in `core`.
+
+### Keeping both sides in step
+
+The JSON between the bridge and the page is a second contract, beside
+[format.md](format.md). Golden files and the type checker hold both
+sides to it:
+
+```
+tests/data/web/done.txt        the file
+tests/data/web/done.edit.json  the call
+tests/data/web/done.out.json   the expected answer
+        |                              |
+ C++: tst_web (QTest) runs the      TypeScript: tsc checks every *.out.json
+ bridge natively, compares answers  against the types in web/src/topdo.ts
+```
+
+- The bridge compiles natively too, so `ctest --preset dev` tests it like
+  the rest of `core`, without a browser.
+- A field added on one side and not on the other makes a test fail.
+- A change to the JSON starts with the golden files, as a format change
+  starts with format.md.
 
 ## Files and sync
 
-- **Setup** is the phone's: the first screen asks for the server and the
-  token and writes both through the store. The server is filled in with
-  the page's own address.
-- **The todo folder** lives in the browser's **IndexedDB**, its built-in
-  database for a site's files, mounted by Emscripten as a folder. The
-  store reads and writes it as on any other device, `QSaveFile`
-  included.
-- **After each save** the app flushes the folder to IndexedDB. Without
-  the flush the file stays in memory and an edit made offline dies with
-  the tab. This flush is the one piece of wasm-only code in the store.
-- **Sync** is `SyncClient` unchanged: at start, a few seconds after each
-  edit and every minute. Qt Network sends the requests through the
-  browser's `fetch`. An edit made offline syncs when the tab next has a
-  connection, with the line merge of [sync.md](sync.md).
+- **Setup.** The first visit asks for the token. The server is the page's
+  own address.
+- **Storage.** The page keeps `todo.txt`, the last synced version (the
+  base, [sync.md](sync.md)) and its ETag in **IndexedDB**, the browser's
+  built-in database for a site's data. An edit is saved there before
+  anything else, so it survives a closed tab or a lost connection.
+- **Sync** follows the steps in [sync.md](sync.md), "A sync, step by
+  step", in TypeScript: GET, `merge` in `core.wasm`, then PUT with
+  `If-Match`. The page syncs at start, a few seconds after an edit, and
+  every minute, as the widget does.
+- **Same origin.** The page and `/todo.txt` share one address, so the
+  browser needs no cross-origin rules (CORS).
+- **Two tabs** share one IndexedDB. Each tab reloads the file from
+  IndexedDB before it applies an edit, so neither overwrites the
+  other's edits.
 
 ## Hosting on Cloudflare's free plan
 
 | Need | Cloudflare service | Free plan |
 |---|---|---|
-| the app's files | Workers static assets, in `worker/` | enough, but **25 MiB per file** |
+| the page's files | Workers static assets, in `worker/` | 25 MiB per file; `core.wasm` is a few MiB |
 | the files of the list | R2, as today | 10 GB |
 | the sync API | the Worker, as today | 100,000 requests a day |
 
-- `wrangler.toml` gains an `[assets]` section that points at the web
-  build's output. A request for `/todo.txt` and the other sync paths still
-  reaches the Worker's code; every other path is a static file.
-- The 25 MiB limit is the hard one. A Qt Quick program is often 10 to
-  20 MiB; the spike measures it. If it doesn't fit, the Worker serves
-  the `.wasm` from R2 instead.
+**Static assets** are files a Worker hands out as they are, without
+running its code. `wrangler.toml` gains an `[assets]` section that points
+at the page's build. The sync paths still reach the Worker's code.
 
-## Build
+## Stages
 
-`web/` is a CMake project of its own, like `android/`. It adds `src/core`,
-`src/store`, `src/sync`, `src/calendar` and `src/qml` as subdirectories
-and builds with Qt for WebAssembly's `qt-cmake`:
-
-- single-threaded Qt (`wasm_singlethread`), so the page needs no special
-  server headers;
-- `src/qml` as a static module without `WindowEffects`, as on Android;
-- `src/calendar` builds `nocalendar.cpp`; `src/activity` is left out;
-- `web/main.cpp` and `web/Main.qml` are the shell, small like the
-  phone's.
-
-The desktop build and its tests don't change and still need only the
-distribution's packages.
-
-## Spike first
-
-The biggest risk is **typing Chinese.** Qt for WebAssembly reads the
-keyboard through the browser, and its support for input methods (IME),
-where several keys build one character, has been uneven, more so on
-phones. Before the whole app, a spike builds `TodoOpen` alone for the
-browser and checks:
-
-| Check | Passes when |
-|---|---|
-| Chinese input, desktop: Firefox and Chrome with fcitx5 | pinyin composes in the input line and the edit box; Enter commits the text, not the todo |
-| Chinese input, phone: Android Chrome, iOS Safari | the same with the soft keyboard |
-| size | each file at most 25 MiB, the `.wasm` built with `-Os` and stripped |
-| start | under 3 seconds on a phone once cached |
-| a round trip | add on the web, see it on the desktop after a sync, and back |
-
-If the input methods fail and Qt can't fix them, the fallback is the
-second rejected option below: a TypeScript page over `core` compiled to
-wasm.
+1. **The todo column on the web** (milestone 22): move the list rules
+   into `core`; the bridge with its golden tests; `core.wasm`; the page
+   with the list, the input line, tick, edit, remove, setup, storage and
+   sync; the Worker serves it.
+2. **The project and today columns on the web.** The today column shows
+   the plan, the deadlines and the timer, but no calendar and no
+   activity: a browser can reach neither Akonadi nor ActivityWatch.
+3. **Decide whether the desktop and the phone use the page too**, with a
+   design of its own. The desktop would need the page inside the Plasma
+   popup (a web view) and a bridge to local files, the calendar and
+   ActivityWatch. The phone would need the same for Android's calendar
+   and usage records. Stages 1 and 2 give real numbers for memory and
+   start time first.
 
 ## Tools
 
-The maintainer approved installing these (2026-12-09). Like the Android
-tools, they live under the home folder:
+The maintainer approved these (2026-12-09). They live under the home
+folder:
 
 | Tool | Where | For |
 |---|---|---|
-| Emscripten 5.0.5 through `emsdk`, the version Qt 6.12.0 asks for (`QT_EMCC_RECOMMENDED_VERSION`) | `~/emsdk` | compiling C++ to wasm |
-| Qt 6.12.0 for WebAssembly, single-threaded (`wasm_singlethread`), through `aqtinstall` | `~/Qt/6.12.0/wasm_singlethread` | Qt built for the browser; `~/Qt/6.12.0/gcc_64` is its host Qt, as for Android |
+| Emscripten 5.0.5 through `emsdk`, the version Qt 6.12.0 asks for | `~/emsdk` | compiling `core` and the bridge to wasm |
+| Qt 6.12.0 for WebAssembly, single-threaded, through `aqtinstall` | `~/Qt/6.12.0/wasm_singlethread` | Qt Core built for wasm, which `core` needs for `QString` and `QDate` |
 
 `emsdk` is not added to the shell's startup files; a build first runs
 `source ~/emsdk/emsdk_env.sh`.
+
+Still to approve: the `typescript` package from npm, for `tsc`. The
+page's tests use `vitest`, which `worker/` already uses. The page uses
+plain TypeScript and the DOM, without a UI framework, until a concrete
+need for one comes up.
 
 ## Rejected options
 
 | Option | Why not |
 |---|---|
-| A web app in TypeScript | Parses and edits todo.txt a second time: the format would have two homes; see [phone.md](phone.md) |
-| A TypeScript page over `core` compiled to wasm | One parser, but the columns written a second time; the fallback if Qt's input methods fail |
+| The phone's Qt Quick app built for the browser | The spike above: no Chinese input, no Chinese glyphs, near the size limit |
+| A web page that parses todo.txt in TypeScript | The format would have two homes; see [phone.md](phone.md) |
+| The TypeScript page on every device now | Local files, the calendar and ActivityWatch need a native bridge on each platform; stage 3 decides with numbers |
+| `store` and `sync` in wasm too, with Qt Network | An asynchronous bridge and a larger program, for I/O the page does simply itself |
 | `topdo serve` on the desktop | Works only while the desktop is on, and puts the desktop on the internet |
-| Run the merge in the Worker | Puts the format into JavaScript; rejected in [sync.md](sync.md) |
 | A separate Cloudflare Pages project | A second address and a second deploy, and CORS between them |
 
 ## Open questions
 
 - **Cloudflare Access.** Access puts a login, such as a code sent by
   email, in front of an address; its free plan covers up to 50 users.
-  It would keep strangers from loading the app and would expire a
+  It would keep strangers from loading the page and would expire a
   browser's login. The token already guards the list, so the first
-  version goes without it. If Access covers the sync paths too, the
-  desktop and the phone must send Access's service-token headers.
+  version goes without it.
 - **A token in a browser.** The token sits in the browser's storage. On
-  a shared computer, anyone at that browser can read the list until the
-  folder is cleared. A *forget this device* button may be enough.
-- **Wide windows.** Tabs, or the panel's three columns side by side when
-  the window is wide enough?
+  a shared computer, anyone at that browser can read the list until it
+  is cleared. A *forget this device* button may be enough.
 - **Home-screen icon.** A web app manifest would let a phone add the page
   to its home screen like an app. It is cheap, but it gives no badge.

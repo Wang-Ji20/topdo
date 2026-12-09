@@ -200,7 +200,7 @@ alone.
 
 | Option | Why not |
 |---|---|
-| A web app served by the Worker | The format rules would move into JavaScript, a second home for the contract; no home-screen badge. The same app built for the browser is [web.md](web.md) |
+| A web app served by the Worker | The format rules would move into JavaScript, a second home for the contract; no home-screen badge. The web page of [web.md](web.md) keeps the format in `core` |
 | A native Kotlin app | Same problem: todo.txt parsing and editing written twice |
 | A todo.txt app (Markor, Simpletask) with sync | Fine as a stopgap; no project or today column, no topdo look |
 | Drag to move todos on the phone | A drag and a scroll start alike; holding a row for a menu is unambiguous |

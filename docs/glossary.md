@@ -86,7 +86,7 @@ project column follows it; see [design/gtd.md](design/gtd.md).
 top-level todo with no project and no context.
 
 **IndexedDB.** A browser's built-in database for a site's data. The web
-app keeps its todo folder there; see [design/web.md](design/web.md).
+page keeps the todo file there; see [design/web.md](design/web.md).
 
 **Journal.** One Markdown file a day, `journal/2026-11-28.md` in the
 todo folder, written in wrap-up or any editor. See
@@ -182,7 +182,7 @@ because everything left is waiting.
 day. todo.txt apps call it a threshold date.
 
 **Static assets.** Files a Cloudflare Worker hands out as they are,
-without running its code: the web app's page and program. See
+without running its code: the web page and `core.wasm`. See
 [design/web.md](design/web.md).
 
 **Subtask.** A todo with a `p:1` tag, under the todo with `id:1`.
@@ -214,18 +214,24 @@ apps: <https://github.com/todotxt/todo.txt>.
 or an area, drawn as a bucket that fills with the day's share. (Not
 ActivityWatch's bucket, hence the other name.)
 
+**TypeScript.** JavaScript with types, checked by its compiler `tsc`.
+The web page is written in it; see [design/web.md](design/web.md).
+
 **Usage access.** An Android permission, switched on in Android's
 settings, that lets an app read when each app came to the front and left
 it. The phone app reads the day from it. See
 [design/phone.md](design/phone.md#activity-androids-usage-access).
 
+**Web bridge.** `src/web/`: the functions the web page calls in
+`core.wasm`, with JSON in and out. See [design/web.md](design/web.md).
+
+**WebAssembly (wasm).** A compact program format that browsers run at
+near native speed. The web page runs topdo's `core` built for it; see
+[design/web.md](design/web.md).
+
 **Weekly review.** GTD's weekly pass over the lists: empty the inbox,
 give each project a next action, follow up what you wait for, look
 through Someday/Maybe.
-
-**WebAssembly (wasm).** A compact program format that browsers run at
-near native speed. The web app is topdo's C++ and QML built for it; see
-[design/web.md](design/web.md).
 
 **Word completion.** Tab on a `+project` or `@context` word in the input
 line writes the rest of a word the todo file already uses. See
