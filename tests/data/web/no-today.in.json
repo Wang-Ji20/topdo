@@ -1,5 +1,12 @@
 {
   "call": "listView",
   "today": "tomorrow",
-  "file": "a\n"
+  "view": "",
+  "filter": "",
+  "shown": {
+    "done": false,
+    "earlierDone": false,
+    "later": false
+  },
+  "folds": ""
 }
