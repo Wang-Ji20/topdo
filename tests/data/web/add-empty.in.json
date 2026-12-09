@@ -1,0 +1,9 @@
+{
+  "call": "applyEdit",
+  "today": "2026-11-21",
+  "view": "",
+  "edit": {
+    "kind": "add",
+    "text": "  "
+  }
+}

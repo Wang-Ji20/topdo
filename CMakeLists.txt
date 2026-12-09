@@ -30,6 +30,7 @@ add_subdirectory(src/activity)
 add_subdirectory(src/sync)
 add_subdirectory(src/cli)
 add_subdirectory(src/mcp)
+add_subdirectory(src/web)
 add_subdirectory(src/qml)
 add_subdirectory(tests)
 

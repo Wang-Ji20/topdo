@@ -1,0 +1,10 @@
+{
+  "call": "applyEdit",
+  "today": "2026-11-21",
+  "view": "",
+  "edit": {
+    "kind": "done",
+    "number": 8,
+    "done": true
+  }
+}

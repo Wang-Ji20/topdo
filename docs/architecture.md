@@ -17,6 +17,7 @@ src/store/              read and write the file on disk, read the config
         +-- src/qml/    exposes the store, the calendar and the activity to QML
         +-- src/cli/    the `topdo` command (uses sync)
         +-- src/mcp/    `topdo mcp`: tools for AI assistants
+        +-- src/web/    the web page's bridge into core: JSON in, JSON out
 plasmoid/               the badge and popup in the top bar (QML)
 ```
 
@@ -256,6 +257,12 @@ logic of their own:
   seconds after the file changes and every minute, and offers its state
   to the badge.
   `WindowEffects` asks KWin to blur behind the panel.
+- `web` is the web page's bridge ([design/web.md](design/web.md)).
+  `answer()` takes a JSON request and returns a JSON answer: `listView`
+  (a view's rows, from `rowShown`), `applyEdit` (an edit of the file's
+  text) and `merge`. It uses `core` alone, not the store: the page keeps
+  the file in the browser and passes its text in. The golden files in
+  `tests/data/web/` fix every answer.
 - `cli` maps command-line arguments to store calls.
 - `mcp` maps MCP tool calls (JSON-RPC over standard input and output) to
   store calls; see [design/mcp.md](design/mcp.md).

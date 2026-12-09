@@ -95,3 +95,6 @@ target_compile_definitions(tst_quick PRIVATE
 add_dependencies(tst_quick topdoqml)
 add_test(NAME tst_quick COMMAND tst_quick)
 set_tests_properties(tst_quick PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+
+topdo_add_test(tst_web web/tst_web.cpp)
+target_link_libraries(tst_web PRIVATE topdoweb)

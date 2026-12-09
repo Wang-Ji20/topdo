@@ -1,0 +1,10 @@
+{
+  "call": "applyEdit",
+  "today": "2026-11-21",
+  "view": "",
+  "edit": {
+    "kind": "subtask",
+    "number": 2,
+    "text": "Oat milk"
+  }
+}

@@ -63,23 +63,25 @@ with small utility classes and a theme of named colours and sizes.
 
 `src/web/` is a frontend like `src/cli/` and `src/mcp/`. It includes only
 `core` and translates between JSON and core's value types, and nothing
-more. Each function takes strings and returns a string:
+more. Its one function, `answer()`, takes a JSON request and returns a
+JSON answer; the request's `call` names what to do:
 
-| Function | Takes | Returns |
+| Call | Takes | Returns |
 |---|---|---|
-| `listView` | the file, today's date, the view, the filter | the rows the todo column shows, and the counts |
-| `applyEdit` | the file, today's date, an edit | the new file, or an error |
+| `listView` | the file, today's date, the view, the filter, what to show, the folds | the rows the todo column shows, and the later and earlier done counts |
+| `applyEdit` | the file, today's date, the view, an edit | the new file |
 | `merge` | base, local and remote files | the merged file ([sync.md](sync.md)) |
 
-An **edit** is a JSON object such as `{"kind": "done", "number": 4}` or
-`{"kind": "add", "text": "Buy milk", "under": 2}`. The kinds are those of
-`TodoModel`: add, subtask, done, text, remove, plan, priority, waiting,
-someday, move.
+A request that can't be answered gets `{"error": "..."}`. An **edit** is
+a JSON object such as `{"kind": "done", "number": 4, "done": true}` or
+`{"kind": "subtask", "number": 2, "text": "Oat milk"}`. Stage 1 has the
+kinds add, subtask, done, text and remove; the panel's others (plan,
+priority, waiting, someday, move) follow with their golden files.
+`bridge.h` lists every field.
 
-The rules for which todos a view lists live in `src/qml/todomodel.cpp`
-today. They move into `core` first, so `TodoModel` and the bridge call
-the same function. This is the move AGENTS.md asks for anyway, since
-logic belongs in `core`.
+Which todos a view lists was already in `core` (`viewTodos`); what each
+row shows moved there from `TodoModel` (`listrows.h`), so the panel and
+the bridge call the same `rowShown`.
 
 ### Keeping both sides in step
 
@@ -88,8 +90,8 @@ The JSON between the bridge and the page is a second contract, beside
 sides to it:
 
 ```
-tests/data/web/done.txt        the file
-tests/data/web/done.edit.json  the call
+tests/data/web/done.txt        the file (optional)
+tests/data/web/done.in.json    the request, without the file
 tests/data/web/done.out.json   the expected answer
         |                              |
  C++: tst_web (QTest) runs the      TypeScript: tsc checks every *.out.json

@@ -82,10 +82,11 @@ src/store/              file I/O: load, atomic save, update from the file on dis
         +-- src/qml/    QML plugin: a QAbstractListModel over the store
         +-- src/cli/    the `topdo` command
         +-- src/mcp/    `topdo mcp`: MCP server on stdio
+        +-- src/web/    the web page's bridge: JSON in, JSON out (core only)
 plasmoid/               the Plasma widget, QML only: badge and popup
 ```
 
-- `core` never includes `store`; frontends (`qml`, `cli`, `mcp`) never
+- `core` never includes `store`; frontends (`qml`, `cli`, `mcp`, `web`) never
   include each other.
 - Logic lives in `core` and `store`. Frontends translate between their
   world (QML, command-line arguments, JSON-RPC) and the store, and nothing

@@ -231,8 +231,8 @@ settings, that lets an app read when each app came to the front and left
 it. The phone app reads the day from it. See
 [design/phone.md](design/phone.md#activity-androids-usage-access).
 
-**Web bridge.** `src/web/`: the functions the web page calls in
-`core.wasm`, with JSON in and out. See [design/web.md](design/web.md).
+**Web bridge.** `src/web/`: `answer()`, the one function the web page
+calls in `core.wasm`, with JSON in and out. See [design/web.md](design/web.md).
 
 **WebAssembly (wasm).** A compact program format that browsers run at
 near native speed. The web page runs topdo's `core` built for it; see

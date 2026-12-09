@@ -1,0 +1,10 @@
+{
+  "call": "applyEdit",
+  "today": "2026-11-21",
+  "view": "",
+  "edit": {
+    "kind": "text",
+    "number": 2,
+    "text": "Buy oat milk"
+  }
+}

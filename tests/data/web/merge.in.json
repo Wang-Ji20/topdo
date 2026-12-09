@@ -1,0 +1,6 @@
+{
+  "call": "merge",
+  "base": "a\nb\nc\n",
+  "local": "x a\nb\nc\n",
+  "remote": "a\nb\nc\nd\n"
+}
