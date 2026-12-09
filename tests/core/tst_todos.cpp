@@ -55,6 +55,7 @@ Todo todo(qsizetype line,
         .parent = parent,
         .section = section,
         .done = done,
+        .priority = {},
         .text = text,
         .title = title,
         .projects = projects,
@@ -90,7 +91,7 @@ class TestTodos : public QObject {
 
         QCOMPARE(list.sections,
                  (QList<Section>{{.title = ""}, {.title = "Holiday"}, {.title = "Work"}}));
-        const QList<Todo> expected = {
+        QList<Todo> expected = {
             todo(0,
                  -1,
                  0,
@@ -130,7 +131,26 @@ class TestTodos : public QObject {
                  {},
                  QDate(2026, 11, 19)),
         };
+        expected[0].priority = "A";
+        expected[6].priority = "B";
         QCOMPARE(list.todos, expected);
+    }
+
+    // The priority of an open todo's "(A) " (rule 3) or of a done todo's pri: tag (rule 7).
+    void readsPriorities() {
+        const TodoList list = todosIn({
+            "(A) Call the bank",
+            "x 2026-11-19 Renew passport pri:B",
+            "Plain pri:C",
+            "Not a letter pri:BB",
+            "No priority",
+        });
+
+        QStringList priorities;
+        for (const Todo &item : list.todos) {
+            priorities.append(item.priority);
+        }
+        QCOMPARE(priorities, (QStringList{"A", "B", "C", "", ""}));
     }
 
     void skipsBlankLines() {

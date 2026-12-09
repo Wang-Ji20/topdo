@@ -26,9 +26,10 @@ struct Todo {
     qsizetype parent = -1; // index in TodoList::todos; -1 for a top-level todo
     qsizetype section = 0; // index in TodoList::sections
     bool done = false;
-    QString text;  // everything after the priority and the dates, as written
-    QString title; // the text without the due:, id:, p:, pri:, today:, wait:, t: and rec: tags,
-                   // projects and contexts
+    QString priority; // its priority letter, from "(A) " (rule 3) or a pri: tag (rule 7); or empty
+    QString text;     // everything after the priority and the dates, as written
+    QString title;    // the text without the due:, id:, p:, pri:, today:, wait:, t: and rec: tags,
+                      // projects and contexts
     QStringList projects; // the +project words, without the "+", in text order
     QStringList contexts; // the @context words, without the "@", in text order
     QString id;           // the value of its id: tag, or empty

@@ -1,6 +1,7 @@
 #include "todomodel.h"
 #include "completion.h"
 #include "edits.h"
+#include "listrows.h"
 #include "query.h"
 #include "shorthand.h"
 #include "store.h"
@@ -84,63 +85,6 @@ std::optional<qsizetype> todoIndex(const QList<Row> &rows, int row) {
     return std::ranges::count_if(rows.first(row), [](const Row &each) { return each.todo >= 0; });
 }
 
-// The view a name stands for; see TodoModel::view.
-View viewNamed(const QString &name) {
-    if (name.startsWith(u'+') && name.size() > 1) {
-        return {.kind = View::Kind::Project, .project = name.sliced(1)};
-    }
-    const QHash<QString, View::Kind> kinds = {
-        {QStringLiteral("today"), View::Kind::Today},
-        {QStringLiteral("inbox"), View::Kind::Inbox},
-        {QStringLiteral("next"), View::Kind::Next},
-        {QStringLiteral("waiting"), View::Kind::Waiting},
-        {QStringLiteral("someday"), View::Kind::Someday},
-    };
-    return {.kind = kinds.value(name, View::Kind::All), .project = {}};
-}
-
-// The text a todo added in a view is written as: with the view's project, context or today: tag.
-QString textIn(const View &view, const QString &text) {
-    const auto withWord = [&text](const QString &word) {
-        return QStringList(text.split(u' ')).contains(word) ? text : text + u' ' + word;
-    };
-    switch (view.kind) {
-    case View::Kind::Today: {
-        const bool hasPlan = std::ranges::any_of(
-            wordsOf(text), [](const QString &word) { return parsePlanTag(word).has_value(); });
-        return hasPlan ? text : text + u" today:"_s + QDate::currentDate().toString(Qt::ISODate);
-    }
-    case View::Kind::Waiting:
-        return withWord(u'@' + WaitingContext);
-    case View::Kind::Someday:
-        return withWord(u'@' + SomedayContext);
-    case View::Kind::All:
-    case View::Kind::Project: // addTodo() adds the project
-    case View::Kind::Inbox:
-    case View::Kind::Next:
-        return text;
-    }
-    return text;
-}
-
-// The tags shown beside a todo in the flat TODAY view: its contexts and every project (including
-// its group's, since there are no project headings).
-QStringList todayTags(const TodoList &list, qsizetype todo) {
-    const Todo &item = list.todos.at(todo);
-    const QString group = list.sections.at(item.section).title;
-    QStringList tags;
-    for (const QString &context : item.contexts) {
-        tags.append(u'@' + context);
-    }
-    if (!group.isEmpty() && !item.projects.contains(group)) {
-        tags.append(u'+' + group);
-    }
-    for (const QString &project : item.projects) {
-        tags.append(u'+' + project);
-    }
-    return tags;
-}
-
 // Where a dragged todo in the flat TODAY view lands among open planned todos, or nothing if it
 // cannot drop there (over itself or over a done todo).
 std::optional<qsizetype> plannedDropTarget(
@@ -222,57 +166,6 @@ QVariantMap readingMap(const Reading &reading, QDate today) {
     };
 }
 
-// What a folded group's line shows in the roles of a todo row.
-QVariant groupLineData(const TodoList &list, const Row &row, TodoModel::Role role) {
-    switch (role) {
-    case TodoModel::NumberRole:
-    case TodoModel::DepthRole:
-        return 0;
-    case TodoModel::SectionRole:
-        return list.sections.at(row.section).title;
-    case TodoModel::GroupLineRole:
-    case TodoModel::FoldedRole:
-        return true;
-    case TodoModel::HiddenRole:
-        return row.hidden;
-    case TodoModel::TagsRole:
-        return QStringList();
-    case TodoModel::TitleRole:
-    case TodoModel::TextRole:
-    case TodoModel::EditTextRole:
-    case TodoModel::PriorityRole:
-    case TodoModel::ProjectRole:
-    case TodoModel::RepeatRole:
-        return QString();
-    case TodoModel::DoneRole:
-    case TodoModel::PlannedRole:
-    case TodoModel::FoldableRole:
-        return false;
-    case TodoModel::DueRole:
-    case TodoModel::StartRole:
-        return {};
-    }
-    return {};
-}
-
-// A repeat as the panel shows it beside the title: "+2w" as "2w"; the "+" is the file's detail.
-QString repeatText(const Repeat &repeat) {
-    const auto unit = [&repeat] {
-        switch (repeat.unit) {
-        case Repeat::Unit::Day:
-            return u'd';
-        case Repeat::Unit::Week:
-            return u'w';
-        case Repeat::Unit::Month:
-            return u'm';
-        case Repeat::Unit::Year:
-            return u'y';
-        }
-        return u'd';
-    };
-    return QString::number(repeat.count) + QChar(unit());
-}
-
 Nudge nudgeOf(TodoModel::Direction direction) {
     switch (direction) {
     case TodoModel::Direction::Up:
@@ -285,17 +178,6 @@ Nudge nudgeOf(TodoModel::Direction direction) {
         return Nudge::Out;
     }
     return Nudge::Up;
-}
-
-QString todoPriority(const TodoLine &line) {
-    if (line.priority) {
-        return {*line.priority};
-    }
-    const std::optional<QString> kept = tagValue(line.text, u"pri"_s);
-    if (kept && kept->size() == 1 && kept->at(0) >= u'A' && kept->at(0) <= u'Z') {
-        return *kept;
-    }
-    return {};
 }
 
 QStringList prefixedWords(const QStringList &words, QChar prefix) {
@@ -344,56 +226,50 @@ QVariant TodoModel::data(const QModelIndex &index, int role) const {
     if (!checkIndex(index, CheckIndexOption::IndexIsValid)) {
         return {};
     }
-    const Row &row = m_rows.at(index.row());
-    if (row.todo < 0) {
-        return groupLineData(m_list, row, static_cast<Role>(role));
-    }
-    const qsizetype todo = row.todo;
-    const Todo &item = m_list.todos.at(todo);
-    const bool foldable = !subtasksOf(m_list, todo).isEmpty();
+    // While something is typed, folds don't count, as in rowsFor().
+    const Folds folds = m_filter.isEmpty() ? m_folds : Folds{};
+    const RowShown row =
+        rowShown(m_list, m_rows.at(index.row()), m_view, folds, QDate::currentDate());
+    const auto date = [](const std::optional<QDate> &day) {
+        return day ? QVariant(*day) : QVariant();
+    };
     switch (static_cast<Role>(role)) {
     case NumberRole:
-        return static_cast<int>(todo + 1);
+        return row.number;
     case TitleRole:
-        return item.title;
+        return row.title;
     case TextRole:
-        return item.text;
+        return row.text;
     case EditTextRole:
-        return editableText(item.text);
-    case PriorityRole: {
-        if (!m_document || item.done) {
-            return QString();
-        }
-        const TodoLine line = splitTodoLine(m_document->lines.at(item.line));
-        return todoPriority(line);
-    }
+        return row.editText;
+    case PriorityRole:
+        return row.priority;
     case DoneRole:
-        return item.done;
+        return row.done;
     case DepthRole:
-        return isTree(m_view) ? depthOf(m_list, todo) : 0;
+        return row.depth;
     case SectionRole:
-        return viewGroup(m_list, todo, m_view);
+        return row.section;
     case DueRole:
-        return item.due ? QVariant(*item.due) : QVariant();
+        return date(row.due);
     case TagsRole:
-        return m_view.kind == View::Kind::Today ? todayTags(m_list, todo) : shownTags(m_list, todo);
+        return row.tags;
     case PlannedRole:
-        return item.planned == QDate::currentDate();
+        return row.planned;
     case GroupLineRole:
-        return false;
+        return row.groupLine;
     case FoldableRole:
-        return foldable && isTree(m_view);
+        return row.foldable;
     case FoldedRole:
-        return foldable && isTree(m_view) && m_filter.isEmpty() && m_folds.todos.contains(item.id);
+        return row.folded;
     case HiddenRole:
         return row.hidden;
     case ProjectRole:
-        return m_list.sections.at(item.section).title;
+        return row.project;
     case StartRole:
-        return item.start && isLater(item, QDate::currentDate()) ? QVariant(*item.start)
-                                                                 : QVariant();
+        return date(row.start);
     case RepeatRole:
-        return item.repeat ? repeatText(*item.repeat) : QString();
+        return row.repeat;
     }
     return {};
 }
@@ -593,7 +469,7 @@ void TodoModel::add(const QString &text) {
     if (line.isEmpty()) {
         return;
     }
-    const QString written = textIn(m_view, line);
+    const QString written = textIn(m_view, line, QDate::currentDate());
     const std::optional<QString> project =
         m_view.kind == View::Kind::Project ? std::optional(m_view.project) : std::nullopt;
     edit([written, project](const Document &document) {
@@ -872,7 +748,7 @@ QVariantMap TodoModel::preview(const QString &text, int subtaskOf, int editing) 
         return reading ? readingMap(*reading, today) : QVariantMap();
     }
     // A new todo: with the words the view adds, as add() and addTodo() write it.
-    QString written = textIn(m_view, text.simplified());
+    QString written = textIn(m_view, text.simplified(), QDate::currentDate());
     if (m_view.kind == View::Kind::Project &&
         !written.split(u' ').contains(u'+' + m_view.project)) {
         written += u" +"_s + m_view.project;
@@ -899,7 +775,7 @@ QVariantMap TodoModel::detail(int number) const {
         {u"text"_s, item.text},
         {u"editText"_s, editableText(item.text)},
         {u"done"_s, item.done},
-        {u"priority"_s, todoPriority(line)},
+        {u"priority"_s, item.priority},
         {u"created"_s, line.created.value_or(QString())},
         {u"completed"_s, item.completed ? QVariant(*item.completed) : QVariant()},
         {u"group"_s, m_list.sections.at(item.section).title},

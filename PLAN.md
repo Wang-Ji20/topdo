@@ -279,7 +279,7 @@ long term.
 - [x] Spike: the phone's Qt Quick app in a browser. Chinese input fails;
       see [docs/design/web.md](docs/design/web.md), "The spike".
 - [x] Decide the TypeScript page: [docs/design/web.md](docs/design/web.md).
-- [ ] `core`: the todo column's list rules, out of `TodoModel`.
+- [x] `core`: what the todo column's rows show, out of `TodoModel` (`listrows.h`).
 - [ ] `src/web/`: the bridge (`listView`, `applyEdit`, `merge`) with golden tests.
 - [ ] `core.wasm`: the bridge built with Emscripten.
 - [ ] `web/`: the page: list, input line, tick, edit, remove; setup,

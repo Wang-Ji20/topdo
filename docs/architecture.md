@@ -47,7 +47,7 @@ file:   "(A) a\nx 2026-11-20 b\n"     (written back)
 
 `findTodos` reads a `Document` line by line and returns a `TodoList`: the
 sections (one per `+project`) and the todos, each todo pointing at its
-line, its parent todo (by `id:`/`p:` tags) and its section. It applies the line rules of
+line, its parent todo (by `id:`/`p:` tags), its section and its priority. It applies the line rules of
 [design/format.md](design/format.md) and nothing more.
 
 Edits are plain functions from a `Document` to the edited copy:
@@ -92,6 +92,13 @@ act on, neither `@waiting`, `@someday` nor later; `isLater` whether its
 start date `t:` is still to come ([design/recurring.md](design/recurring.md)).
 Both take today's date, so the lists change with the day while the
 todos stay pure values.
+
+`listrows.h` says what each row of the todo column shows, for the
+panel's `TodoModel` and later the web page's bridge
+([design/web.md](design/web.md)): `rowShown` (a row's title, tags,
+priority, dates, depth and folding in a view), `viewNamed` (the view a
+name such as `inbox` or `+Work` stands for) and `textIn` (the text a todo
+added in a view is written as).
 
 `recurring.h` holds the repeats of `rec:` tags
 ([design/recurring.md](design/recurring.md)): `parseRepeat`, `stepped` and

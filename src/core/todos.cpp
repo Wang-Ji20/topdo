@@ -12,6 +12,19 @@ namespace topdo {
 
 namespace {
 
+// A todo's priority letter: "(A) " of an open todo (rule 3), or the pri: tag a done one keeps
+// (rule 7), "A" to "Z". Empty for none.
+QString priorityOf(const TodoLine &line) {
+    if (line.priority) {
+        return {*line.priority};
+    }
+    const std::optional<QString> kept = tagValue(line.text, u"pri"_s);
+    if (kept && kept->size() == 1 && kept->at(0) >= u'A' && kept->at(0) <= u'Z') {
+        return *kept;
+    }
+    return {};
+}
+
 // The first valid "key:YYYY-MM-DD" tag: due: (rule 5), today: (rule 8), wait: (rule 20) or t:
 // (rule 21).
 std::optional<QDate> firstDate(const QString &text, QLatin1StringView key) {
@@ -167,6 +180,7 @@ TodoList findTodos(const Document &document) {
             .parent = -1,
             .section = 0,
             .done = parts.done,
+            .priority = priorityOf(parts),
             .text = parts.text,
             .title = withoutWords(parts.text, isHiddenWord),
             .projects = markedWords(parts.text, u'+'),

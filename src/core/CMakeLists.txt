@@ -14,6 +14,8 @@ add_library(topdocore STATIC
     gtd.h
     journal.cpp
     journal.h
+    listrows.cpp
+    listrows.h
     merge.cpp
     merge.h
     outcomes.cpp
