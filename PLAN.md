@@ -272,3 +272,11 @@ long term.
 - [x] Keys to set a priority.
 - [x] Split the largest QML files: TodoRow, DeadlineBars, UsageSummary.
 - [ ] Check in the real top bar.
+
+## Milestone 22: the web
+
+- [ ] Decide the web design: [docs/design/web.md](docs/design/web.md).
+- [ ] Spike: `TodoOpen` alone in a browser; check Chinese input, size and
+      start time (web.md, "Spike first").
+- [ ] `web/`: the phone app built for WebAssembly, files in IndexedDB.
+- [ ] The Worker serves the build as static assets.

@@ -22,6 +22,10 @@ records in 15-minute slots.
 `rest`: a session with `@body` belongs to it. The config file lists the
 areas wrap-up offers. See [design/wrapup.md](design/wrapup.md).
 
+**Cloudflare Access.** A Cloudflare service that puts a login, such as a
+code sent by email, in front of a web address. See
+[design/web.md](design/web.md).
+
 **CMake preset.** A named set of build settings in `CMakePresets.json`, used
 as `cmake --preset dev`.
 
@@ -54,6 +58,9 @@ without a completion date. The todo column folds these into a row of
 their own under the recent done todos; see
 [design/widget.md](design/widget.md).
 
+**Emscripten.** The compiler that turns C++ into WebAssembly. See
+[design/web.md](design/web.md).
+
 **Ensō.** A circle drawn in one brush stroke, from Zen. Wrap-up draws
 one that closes as more of the day is sorted.
 
@@ -77,6 +84,9 @@ project column follows it; see [design/gtd.md](design/gtd.md).
 
 **Inbox.** In GTD, what you wrote down and haven't sorted: an open
 top-level todo with no project and no context.
+
+**IndexedDB.** A browser's built-in database for a site's data. The web
+app keeps its todo folder there; see [design/web.md](design/web.md).
 
 **Journal.** One Markdown file a day, `journal/2026-11-28.md` in the
 todo folder, written in wrap-up or any editor. See
@@ -171,6 +181,10 @@ because everything left is waiting.
 **Start date.** A `t:2026-11-29` tag: the todo stays later until that
 day. todo.txt apps call it a threshold date.
 
+**Static assets.** Files a Cloudflare Worker hands out as they are,
+without running its code: the web app's page and program. See
+[design/web.md](design/web.md).
+
 **Subtask.** A todo with a `p:1` tag, under the todo with `id:1`.
 
 **Tag.** A `key:value` word in a todo, such as `due:2026-11-21`.
@@ -208,6 +222,10 @@ it. The phone app reads the day from it. See
 **Weekly review.** GTD's weekly pass over the lists: empty the inbox,
 give each project a next action, follow up what you wait for, look
 through Someday/Maybe.
+
+**WebAssembly (wasm).** A compact program format that browsers run at
+near native speed. The web app is topdo's C++ and QML built for it; see
+[design/web.md](design/web.md).
 
 **Word completion.** Tab on a `+project` or `@context` word in the input
 line writes the rest of a word the todo file already uses. See
