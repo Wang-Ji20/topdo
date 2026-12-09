@@ -1,6 +1,6 @@
 # topdo in a web browser
 
-Status: Draft, 2026-12-09. Extends [phone.md](phone.md) and
+Status: Decided, 2026-12-09. Extends [phone.md](phone.md) and
 [sync.md](sync.md).
 
 Decision: the phone app, built for WebAssembly, runs in any browser
@@ -127,13 +127,16 @@ wasm.
 
 ## Tools
 
-These need the maintainer's approval, and install under the home folder
-like the Android tools:
+The maintainer approved installing these (2026-12-09). Like the Android
+tools, they live under the home folder:
 
-| Tool | For |
-|---|---|
-| Emscripten (`emsdk`), the version Qt 6.12's documentation names | compiling C++ to wasm |
-| Qt 6.12.0 for WebAssembly, single-threaded, through `aqtinstall` | Qt built for the browser, same version as the phone's |
+| Tool | Where | For |
+|---|---|---|
+| Emscripten 5.0.5 through `emsdk`, the version Qt 6.12.0 asks for (`QT_EMCC_RECOMMENDED_VERSION`) | `~/emsdk` | compiling C++ to wasm |
+| Qt 6.12.0 for WebAssembly, single-threaded (`wasm_singlethread`), through `aqtinstall` | `~/Qt/6.12.0/wasm_singlethread` | Qt built for the browser; `~/Qt/6.12.0/gcc_64` is its host Qt, as for Android |
+
+`emsdk` is not added to the shell's startup files; a build first runs
+`source ~/emsdk/emsdk_env.sh`.
 
 ## Rejected options
 

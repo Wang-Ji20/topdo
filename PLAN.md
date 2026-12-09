@@ -275,7 +275,8 @@ long term.
 
 ## Milestone 22: the web
 
-- [ ] Decide the web design: [docs/design/web.md](docs/design/web.md).
+- [x] Decide the web design: [docs/design/web.md](docs/design/web.md).
+- [x] Install Emscripten 5.0.5 and Qt 6.12.0 for WebAssembly (web.md, "Tools").
 - [ ] Spike: `TodoOpen` alone in a browser; check Chinese input, size and
       start time (web.md, "Spike first").
 - [ ] `web/`: the phone app built for WebAssembly, files in IndexedDB.
