@@ -25,9 +25,9 @@ add_subdirectory(../src/qml qml)
 # app under their own names, so they find each other as on the desktop.
 set(SHARED_UI ${CMAKE_CURRENT_SOURCE_DIR}/../plasmoid/package/contents/ui)
 set(SHARED_QML_FILES)
-foreach(name IN ITEMS Style TodoOpen TodoDetail TodoInput ProjectColumn ProjectCards ProjectSummary ProjectTime
-                      ReviewView ColumnLabel DeadlineList KeySheet TodayColumn DayView MonthGrid Agenda
-                      SessionList)
+foreach(name IN ITEMS Style TodoOpen TodoRow TodoDetail TodoInput ProjectColumn ProjectCards ProjectSummary ProjectTime
+                      ReviewView ColumnLabel SectionLabel DeadlineList DeadlineBars KeySheet TodayColumn DayView
+                      MonthGrid Agenda UsageSummary SessionList)
     set_source_files_properties(${SHARED_UI}/${name}.qml PROPERTIES QT_RESOURCE_ALIAS ${name}.qml)
     list(APPEND SHARED_QML_FILES ${SHARED_UI}/${name}.qml)
 endforeach()
