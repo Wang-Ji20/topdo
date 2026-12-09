@@ -131,15 +131,15 @@ window has the focus; see [design/interaction.md](design/interaction.md).
 **Piece.** A stretch of the day in wrap-up: neighbouring active slots,
 or at least 30 minutes away. Sorting it into a tray writes a session.
 
-**pnpm.** A package manager for JavaScript, like npm but sharing one
-copy of each package. `worker/` and `web/` use it.
-
 **Plan for today.** A `today:2026-11-25` tag on a todo: you mean to do it
 that day. It counts only on that date. See
 [design/format.md](design/format.md).
 
 **Plasmoid.** A Plasma widget: a small program that lives in a panel or on
 the desktop. topdo's badge and popup are one plasmoid.
+
+**pnpm.** A package manager for JavaScript, like npm but sharing one
+copy of each package. `worker/` and `web/` use it.
 
 **Popup.** The window that opens when you click the badge, with the todo
 list.
