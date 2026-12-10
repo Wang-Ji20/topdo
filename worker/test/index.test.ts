@@ -5,11 +5,11 @@ import { beforeEach, describe, expect, it } from "vitest";
 const Url = "https://topdo.test/todo.txt";
 const Auth = { Authorization: "Bearer test-token" };
 
-function get(headers = Auth) {
+function get(headers: Record<string, string> = Auth) {
   return SELF.fetch(Url, { headers });
 }
 
-function put(body, headers) {
+function put(body: string, headers: Record<string, string>) {
   return SELF.fetch(Url, { method: "PUT", body, headers: { ...Auth, ...headers } });
 }
 
@@ -122,9 +122,9 @@ describe("the sync server", () => {
   it("writes over the version the writer read, and only that one", async () => {
     const created = await put("Buy milk\n", { "If-None-Match": "*" });
     const first = created.headers.get("ETag");
-    const desktop = await put("x Buy milk\n", { "If-Match": first });
+    const desktop = await put("x Buy milk\n", { "If-Match": first! });
     expect(desktop.status).toBe(200);
-    const phone = await put("Buy milk +Shop\n", { "If-Match": first });
+    const phone = await put("Buy milk +Shop\n", { "If-Match": first! });
     expect(phone.status).toBe(412);
     expect(await (await get()).text()).toBe("x Buy milk\n");
   });
