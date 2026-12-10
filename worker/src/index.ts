@@ -8,6 +8,7 @@
 // check is research-kit's gate, so the web page can sign in once and keep no token
 // (docs/design/web.md).
 import { fileRoutes, r2Store } from "research-kit/filestore";
+import { gate } from "research-kit/gate";
 import type { Rules } from "research-kit/filestore";
 
 export interface Env {
@@ -27,26 +28,11 @@ export const rules: Rules = {
   maxBytes: 1024 * 1024,
 };
 
-// Compares the bearer token with the TOKEN secret in constant time.
-function authorized(request: Request, env: Env): boolean {
-  const header = request.headers.get("Authorization") ?? "";
-  const encoder = new TextEncoder();
-  const given = encoder.encode(header);
-  const expected = encoder.encode(`Bearer ${env.TOKEN}`);
-  if (!env.TOKEN || given.byteLength !== expected.byteLength) {
-    return false;
-  }
-  return crypto.subtle.timingSafeEqual(given, expected);
-}
-
+// The apps send "Authorization: Bearer <TOKEN>"; the web page signs in once at /_auth/login and
+// then sends the gate's cookie. Without either, 401. The page's own files (web/dist) are served
+// before this code runs, so the page loads before it signs in.
 export default {
-  async fetch(request, env) {
-    if (!authorized(request, env)) {
-      return new Response("wrong or missing token\n", {
-        status: 401,
-        headers: { "Content-Type": "text/plain; charset=utf-8" },
-      });
-    }
-    return fileRoutes(request, rules, r2Store(env.BUCKET));
+  fetch(request, env) {
+    return gate(request, { token: env.TOKEN }, (passed) => fileRoutes(passed, rules, r2Store(env.BUCKET)));
   },
 } satisfies ExportedHandler<Env>;

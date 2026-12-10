@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Setup } from "./Setup";
 import type { Store } from "./storage";
-import { syncTodos, type SyncResult } from "./sync";
+import { signIn, syncTodos, type SyncResult } from "./sync";
 import { TodoList } from "./TodoList";
 import { todayKey, type Core, type Edit, type Row } from "./topdo";
 
@@ -18,7 +18,9 @@ type View = "" | "today";
 const tabs = new BroadcastChannel("topdo");
 
 export function App({ core, store }: { core: Core; store: Store }) {
-  const [token, setToken] = useState<string | null | undefined>(undefined);
+  // undefined until the first sync answers; false when the server refused this browser.
+  const [signedIn, setSignedIn] = useState<boolean | undefined>(undefined);
+  const [setupProblem, setSetupProblem] = useState("");
   const [file, setFile] = useState("");
   const [view, setView] = useState<View>("");
   const [typed, setTyped] = useState("");
@@ -31,27 +33,35 @@ export function App({ core, store }: { core: Core; store: Store }) {
   const reload = useCallback(async () => setFile((await store.get("file")) ?? ""), [store]);
 
   const syncNow = useCallback(async () => {
-    const saved = await store.get("token");
-    if (saved === null) return;
     setSync("syncing");
-    const deps = { store, merge: core.merge, fetch: window.fetch.bind(window), server: location.origin, token: saved };
-    setSync(await syncTodos(deps));
+    const deps = { store, merge: core.merge, fetch: window.fetch.bind(window), server: location.origin };
+    const result = await syncTodos(deps);
+    setSync(result);
+    // Offline, the list in IndexedDB stays in view; only a refusal asks for the token.
+    setSignedIn(result !== "wrong token");
     await reload();
     tabs.postMessage("changed");
   }, [core, store, reload]);
 
   useEffect(() => {
-    store.get("token").then(setToken);
     reload();
     tabs.onmessage = () => reload();
-  }, [store, reload]);
+    (async () => {
+      // Earlier versions of the page kept the token in IndexedDB. Sign in with it once, then
+      // forget it; offline, keep it for the next visit.
+      const old = await store.get("token");
+      if (old !== null && (await signIn(window.fetch.bind(window), location.origin, old)) !== "offline") {
+        await store.set("token", null);
+      }
+      await syncNow();
+    })();
+  }, [store, reload, syncNow]);
 
   useEffect(() => {
-    if (!token) return;
-    syncNow();
+    if (!signedIn) return;
     const every = window.setInterval(syncNow, EveryMs);
     return () => window.clearInterval(every);
-  }, [token, syncNow]);
+  }, [signedIn, syncNow]);
 
   const listed = useMemo(
     () => core.listView({ file, today, view, filter: typed.trim(), shown: { done: showDone, earlierDone: false, later: false }, folds: "" }),
@@ -83,13 +93,19 @@ export function App({ core, store }: { core: Core; store: Store }) {
     if (event.key === "Escape") setTyped("");
   };
 
-  if (token === undefined) return null;
-  if (token === null) {
+  if (signedIn === undefined) return null;
+  if (!signedIn) {
     return (
       <Setup
+        problem={setupProblem}
         onToken={async (entered) => {
-          await store.set("token", entered);
-          setToken(entered);
+          const result = await signIn(window.fetch.bind(window), location.origin, entered);
+          if (result !== "signed in") {
+            setSetupProblem(result === "wrong token" ? "That is not the token." : `Could not sign in: ${result}.`);
+            return;
+          }
+          setSetupProblem("");
+          await syncNow();
         }}
       />
     );

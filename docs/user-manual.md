@@ -300,8 +300,9 @@ pnpm build      # the page, into web/dist/
 
 The Worker serves `web/dist/` beside the sync paths (`[assets]` in
 `worker/wrangler.toml`), so build the page before you deploy the Worker.
-Open the Worker's address, enter the token once, and the browser keeps
-the list in its own storage and syncs it like any other device.
+Open the Worker's address, enter the token once, and the browser stays
+signed in for 30 days (a cookie; the page keeps no copy of the token),
+keeps the list in its own storage and syncs it like any other device.
 
 To try it locally without deploying:
 

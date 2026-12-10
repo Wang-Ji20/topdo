@@ -1,5 +1,6 @@
 // The page's files in IndexedDB, the browser's database for a site's data: the todo file, the
-// last synced version of it (the base, docs/design/sync.md) and its ETag, and the sync token. One
+// last synced version of it (the base, docs/design/sync.md) and its ETag. "token" is where earlier
+// versions kept the sync token; the page now only clears it (App.tsx). One
 // object store of strings by name, so a sync that writes the base never touches the file.
 export type Key = "file" | "base" | "version" | "token";
 

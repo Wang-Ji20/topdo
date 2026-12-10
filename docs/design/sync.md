@@ -40,7 +40,12 @@ the journal and `/phone/` for the phone's daily activity; see
 | `GET /todo.txt` | the file and its version (the R2 `ETag`); 404 if there is none yet |
 | `PUT /todo.txt` with `If-Match: <version>` | 200 and the new version, or 412 if the file has changed since that version |
 | `PUT /todo.txt` with `If-None-Match: *` | creates the file; 412 if it exists |
-| no or a wrong `Authorization: Bearer <token>` | 401 |
+| no or a wrong `Authorization: Bearer <token>`, and no sign-in cookie | 401 |
+| `POST /_auth/login` with `{"token": "<token>"}` | 200 and an HttpOnly cookie, kept 30 days, that stands in for the token; 401 if wrong. The web page uses it ([web.md](web.md#files-and-sync)) |
+
+The protocol is [research-kit](https://www.npmjs.com/package/research-kit)'s
+`filestore`, which was taken from this Worker; `worker/src/index.ts` gives
+it the file names. The token check is research-kit's `gate`.
 
 R2's conditional write makes the check atomic: `onlyIf: {etagMatches}`
 for an update, `onlyIf: {etagDoesNotMatch: "*"}` for a new file. So two

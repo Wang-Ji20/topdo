@@ -115,7 +115,11 @@ the test.
 ## Files and sync
 
 - **Setup.** The first visit asks for the token. The server is the page's
-  own address.
+  own address. The page signs in with it once at `/_auth/login` and keeps
+  no copy: the Worker's gate answers with an HttpOnly cookie, kept 30
+  days, which the browser sends with each sync and which no script on the
+  page can read. A token that an earlier version of the page kept in
+  IndexedDB signs in once, then is deleted.
 - **Storage.** The page keeps `todo.txt`, the last synced version (the
   base, [sync.md](sync.md)) and its ETag in **IndexedDB**, the browser's
   built-in database for a site's data. An edit is saved there before
@@ -204,8 +208,8 @@ install.
   It would keep strangers from loading the page and would expire a
   browser's login. The token already guards the list, so the first
   version goes without it.
-- **A token in a browser.** The token sits in the browser's storage. On
-  a shared computer, anyone at that browser can read the list until it
-  is cleared. A *forget this device* button may be enough.
+- **A shared computer.** The browser keeps the list in IndexedDB and the
+  sign-in cookie for 30 days, so anyone at that browser can read the list
+  until both are cleared. A *forget this device* button may be enough.
 - **Home-screen icon.** A web app manifest would let a phone add the page
   to its home screen like an app. It is cheap, but it gives no badge.

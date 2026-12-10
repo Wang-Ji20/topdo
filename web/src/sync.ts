@@ -9,7 +9,9 @@ export interface SyncDeps {
   merge(base: string, local: string, remote: string): string;
   fetch: typeof fetch;
   server: string; // the Worker's address, without a final "/"
-  token: string;
+  // The app's bearer token. The page has none: it signed in once (signIn), and the browser sends
+  // the gate's cookie with every request to its own address.
+  token?: string;
 }
 
 // How often a sync starts again when another device wrote in between (412), before it gives up.
@@ -31,7 +33,8 @@ function failure(status: number): SyncError {
 }
 
 async function request(deps: SyncDeps, init: RequestInit): Promise<Response> {
-  const headers = { ...init.headers, Authorization: `Bearer ${deps.token}` };
+  const auth: Record<string, string> = deps.token ? { Authorization: `Bearer ${deps.token}` } : {};
+  const headers = { ...init.headers, ...auth };
   try {
     return await deps.fetch(`${deps.server}/todo.txt`, { ...init, headers, cache: "no-store" });
   } catch {
@@ -90,6 +93,24 @@ async function syncPass(deps: SyncDeps): Promise<boolean> {
   await deps.store.set("base", merged);
   await deps.store.set("version", version);
   return true;
+}
+
+export type SignInResult = "signed in" | "wrong token" | "offline" | "failed";
+
+// Signs in at the Worker's gate: a right token sets an HttpOnly cookie, kept 30 days, that the
+// page's own requests then carry. The page keeps no token (docs/design/web.md, "Setup").
+export async function signIn(fetcher: typeof fetch, server: string, token: string): Promise<SignInResult> {
+  try {
+    const response = await fetcher(`${server}/_auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    });
+    if (response.ok) return "signed in";
+    return response.status === 401 ? "wrong token" : "failed";
+  } catch {
+    return "offline";
+  }
 }
 
 export async function syncTodos(deps: SyncDeps): Promise<SyncResult> {

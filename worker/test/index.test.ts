@@ -149,4 +149,24 @@ describe("the sync server", () => {
     expect((await SELF.fetch("https://topdo.test/other", { headers: Auth })).status).toBe(404);
     expect((await SELF.fetch(Url, { method: "DELETE", headers: Auth })).status).toBe(405);
   });
+
+  it("lets the web page sign in once and sync with the cookie", async () => {
+    const login = (token: string) =>
+      SELF.fetch("https://topdo.test/_auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+    const wrong = await login("guess");
+    expect(wrong.status).toBe(401);
+    expect(wrong.headers.get("Set-Cookie")).toBeNull();
+    const right = await login("test-token");
+    expect(right.status).toBe(200);
+    const cookie = (right.headers.get("Set-Cookie") ?? "").split(";")[0];
+    expect(cookie).toMatch(/^auth_token=/);
+    const created = await SELF.fetch(Url, { method: "PUT", body: "From the page\n", headers: { cookie, "If-None-Match": "*" } });
+    expect(created.status).toBe(200);
+    expect(await (await SELF.fetch(Url, { headers: { cookie } })).text()).toBe("From the page\n");
+    expect((await SELF.fetch(Url, { headers: { cookie: "auth_token=guess" } })).status).toBe(401);
+  });
 });

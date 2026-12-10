@@ -1,8 +1,9 @@
 // The page's sync (src/sync.ts) against a server in memory that answers as the Worker does
-// (worker/src/index.js): GET with an ETag, PUT only over the version it was given.
+// (worker/src/index.ts): GET with an ETag, PUT only over the version it was given, and the gate's
+// sign-in, whose cookie stands in for the token.
 import { beforeAll, describe, expect, test } from "vitest";
 import { memoryStore, type Store } from "../src/storage";
-import { syncTodos } from "../src/sync";
+import { signIn, syncTodos } from "../src/sync";
 import { loadCore, type Core } from "../src/topdo";
 
 class FakeWorker {
@@ -10,10 +11,17 @@ class FakeWorker {
   version = 0;
   // Runs before the next PUT is answered, as another device writing in between would.
   beforePut: (() => void) | null = null;
+  // Whether this browser holds the gate's cookie: set by a right sign-in.
+  cookie = false;
 
-  readonly fetch = async (_url: RequestInfo | URL, init: RequestInit = {}): Promise<Response> => {
+  readonly fetch = async (url: RequestInfo | URL, init: RequestInit = {}): Promise<Response> => {
     const headers = new Headers(init.headers);
-    if (headers.get("Authorization") !== "Bearer secret") return new Response("", { status: 401 });
+    if (String(url).endsWith("/_auth/login")) {
+      this.cookie = JSON.parse(String(init.body)).token === "secret";
+      return new Response("", { status: this.cookie ? 200 : 401 });
+    }
+    const bearer = headers.get("Authorization");
+    if (bearer === null ? !this.cookie : bearer !== "Bearer secret") return new Response("", { status: 401 });
     if (init.method === "GET") {
       if (this.text === null) return new Response("", { status: 404 });
       return new Response(this.text, { headers: { ETag: `"${this.version}"` } });
@@ -98,5 +106,24 @@ describe("syncTodos", () => {
     const result = await syncTodos({ store, merge: core.merge, fetch, server: "https://topdo.test", token: "secret" });
     expect(result).toBe("offline");
     expect(await store.get("file")).toBe("mine\n");
+  });
+
+  test("syncs with no token once the browser has signed in", async () => {
+    const server = new FakeWorker();
+    server.write("theirs\n");
+    const store = memoryStore({ file: "" });
+    const page = () => syncTodos({ store, merge: core.merge, fetch: server.fetch, server: "https://topdo.test" });
+    expect(await page()).toBe("wrong token");
+    expect(await signIn(server.fetch, "https://topdo.test", "wrong")).toBe("wrong token");
+    expect(await signIn(server.fetch, "https://topdo.test", "secret")).toBe("signed in");
+    expect(await page()).toBe("synced");
+    expect(await store.get("file")).toBe("theirs\n");
+  });
+
+  test("says offline when signing in can't reach the server", async () => {
+    const fetch = async () => {
+      throw new TypeError("Failed to fetch");
+    };
+    expect(await signIn(fetch, "https://topdo.test", "secret")).toBe("offline");
   });
 });
